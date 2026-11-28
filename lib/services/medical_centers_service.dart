@@ -229,9 +229,6 @@ class MedicalCentersService {
       final rows = await CentrosMedicosTable().queryRows(
         queryFn: (q) {
           var query = q;
-          if (estado != null && estado.trim().isNotEmpty) {
-            query = query.ilike('estado', '%${estado.trim()}%');
-          }
           if (ciudad != null && ciudad.trim().isNotEmpty) {
             query = query.ilike('ciudad', '%${ciudad.trim()}%');
           }

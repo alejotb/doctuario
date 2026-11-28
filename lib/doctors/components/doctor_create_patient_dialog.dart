@@ -129,27 +129,22 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
         'created_at': nowIso,
       };
 
-      try {
-        await docClient.from('pacientes').insert({
-          ...pacientePayload,
-          'es_foraneo': _esForaneo,
-          if (antecedentes.isNotEmpty) 'antecedentes': antecedentes,
-        });
-      } catch (err) {
-        debugPrint('Aviso guardando columnas extendidas en pacientes, insertando payload base: $err');
-        await docClient.from('pacientes').insert(pacientePayload);
-      }
+      await docClient.from('pacientes').insert(pacientePayload);
 
-      // 3. Crear primera historia clínica si ingresó antecedentes
+      // 3. Crear primera historia clínica si ingresó antecedentes (no bloqueante)
       if (antecedentes.isNotEmpty) {
-        await docClient.from('historias_clinicas').insert({
-          'id': const Uuid().v4(),
-          'id_paciente': newPatientId,
-          'id_doctor': widget.idDoctor,
-          'fecha': nowIso,
-          'motivo_consulta': 'Registro y apertura de expediente clínico',
-          'diagnostico': 'Antecedentes: $antecedentes',
-        });
+        try {
+          await docClient.from('historias_clinicas').insert({
+            'id': const Uuid().v4(),
+            'id_paciente': newPatientId,
+            'id_doctor': widget.idDoctor,
+            'created_at': nowIso,
+            'motivo_consulta': 'Registro y apertura de expediente clínico',
+            'diagnostico': 'Antecedentes: $antecedentes',
+          });
+        } catch (errHist) {
+          debugPrint('Nota creando historia clínica inicial: $errHist');
+        }
       }
 
       if (mounted) {

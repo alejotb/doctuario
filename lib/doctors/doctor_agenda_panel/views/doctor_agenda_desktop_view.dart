@@ -491,6 +491,7 @@ class _DoctorAgendaDesktopViewState extends State<DoctorAgendaDesktopView> {
                 pacientesExamenesMap: widget.pacientesExamenesMap,
                 onRevisarExamen: widget.onRevisarExamen,
               ),
+              const SizedBox(height: 84),
             ],
           ),
         ),

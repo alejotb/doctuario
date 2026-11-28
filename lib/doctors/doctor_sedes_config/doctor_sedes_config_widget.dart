@@ -5,6 +5,7 @@ import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../services/medical_centers_service.dart';
 import '../../services/venezuela_locations.dart';
 import '../../services/location_maps_service.dart';
+import '../../services/i18n_service.dart';
 import '../../components/map_location_picker_dialog.dart';
 import '../doctor_share_helper.dart';
 
@@ -230,12 +231,13 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
+    final isEs = I18nService.instance.isSpanish;
 
     return Scaffold(
       backgroundColor: theme.primaryBackground,
       appBar: AppBar(
         title: Text(
-          'Mis Consultorios y Horarios',
+          isEs ? 'Mis Consultorios y Horarios' : 'My Clinics & Schedules',
           style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         backgroundColor: theme.secondaryBackground,
@@ -243,14 +245,9 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
         elevation: 1,
         actions: [
           IconButton(
-            tooltip: 'Compartir Perfil y Horarios',
+            tooltip: isEs ? 'Compartir Perfil y Horarios' : 'Share Profile & Schedules',
             icon: const Icon(Icons.share, color: Colors.teal),
             onPressed: _compartirPerfil,
-          ),
-          IconButton(
-            tooltip: 'Nuevo Consultorio / Sede',
-            icon: const Icon(Icons.add_location_alt, color: Color(0xFF00796B)),
-            onPressed: () => _abrirModalSede(),
           ),
         ],
       ),
@@ -275,7 +272,7 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
         backgroundColor: theme.primary,
         icon: const Icon(Icons.add, color: Colors.white),
         label: Text(
-          'Agregar Consultorio',
+          isEs ? 'Agregar Consultorio' : 'Add Clinic',
           style: GoogleFonts.mooli(
               color: Colors.white, fontWeight: FontWeight.bold),
         ),
