@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../auth/supabase_auth/auth_util.dart';
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_util.dart';
@@ -422,7 +421,42 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
                         sedes: _sedes, sedeSeleccionadaId: _sedeSeleccionadaId,
                         onSedeChanged: (val) { setState(() => _sedeSeleccionadaId = val); _cargarDatos(); },
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => _mostrarDialogoNuevaCita(esEmergencia: true),
+                            icon: const Icon(Icons.emergency_rounded, size: 16, color: Color(0xFFE11D48)),
+                            label: Text(
+                              isEs ? 'Ingresar Urgencia' : 'Emergency Admission',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFBE123C)),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: const Color(0xFFFFF1F2),
+                              side: const BorderSide(color: Color(0xFFFECDD3)),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => DoctorDelayBroadcastDialog.show(context, idDoctor: widget.idDoctor, onNotificado: _cargarDatos),
+                            icon: const Icon(Icons.campaign_rounded, size: 16, color: Color(0xFFD97706)),
+                            label: Text(
+                              isEs ? 'Avisar Retraso / Salida' : 'Broadcast Delay / Exit',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFB45309)),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: const Color(0xFFFFFBEB),
+                              side: const BorderSide(color: Color(0xFFFDE68A)),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       AgendaResponsiveContent(
                         isDesktop: isDesktop, tituloMes: tituloMes, rangoSemanaStr: rangoSemanaStr,
                         inicioSemana: _inicioSemana, fechaSeleccionada: _fechaSeleccionada,
@@ -451,43 +485,6 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
                 );
               },
             ),
-      floatingActionButton: PopupMenuButton<String>(
-        tooltip: isEs ? 'Acciones Rápidas' : 'Quick Actions',
-        offset: const Offset(0, -320),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        color: const Color(0xFF1E293B),
-        onSelected: (val) async {
-          if (val == 'urgencia') _mostrarDialogoNuevaCita(esEmergencia: true);
-          if (val == 'retraso') DoctorDelayBroadcastDialog.show(context, idDoctor: widget.idDoctor, onNotificado: _cargarDatos);
-          if (val == 'receta' || val == 'orden' || val == 'reposo' || val == 'interconsulta') _abrirDocumentoModal(val);
-        },
-        itemBuilder: (ctx) => [
-          _menuItem('urgencia', Icons.emergency_rounded, const Color(0xFFE11D48), isEs ? 'Ingresar Urgencia' : 'Emergency Admission', isEs ? 'Atención directa' : 'Immediate care'),
-          _menuItem('receta', Icons.description_rounded, const Color(0xFF10B981), isEs ? 'Receta / Ficha' : 'Prescription / Chart', isEs ? 'Emisión e impresión' : 'Issue and print'),
-          _menuItem('orden', Icons.science_rounded, const Color(0xFF38BDF8), isEs ? 'Orden Médica' : 'Medical Order', isEs ? 'Lab y Rayos X' : 'Lab & Imaging'),
-          _menuItem('reposo', Icons.hotel_rounded, const Color(0xFFA78BFA), isEs ? 'Reposo Médico' : 'Sick Leave', isEs ? 'Permiso o incapacidad' : 'Medical leave certificate'),
-          _menuItem('interconsulta', Icons.alt_route_rounded, const Color(0xFF2DD4BF), isEs ? 'Interconsulta' : 'Referral', isEs ? 'Derivación médica' : 'Specialist referral'),
-          _menuItem('retraso', Icons.campaign_rounded, const Color(0xFFF59E0B), isEs ? 'Avisar Retraso / Salida' : 'Broadcast Delay / Exit', isEs ? 'Notificar sala de espera' : 'Notify waiting room'),
-        ],
-        child: Container(
-          height: 46,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFF0284C7), Color(0xFF0369A1)]),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [BoxShadow(color: const Color(0xFF0284C7).withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 3))],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.bolt_rounded, color: Colors.white, size: 20),
-              const SizedBox(width: 6),
-              Text(isEs ? 'Acciones' : 'Actions', style: GoogleFonts.mooli(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
-              const Icon(Icons.arrow_drop_up_rounded, color: Colors.white, size: 18),
-            ],
-          ),
-        ),
-      ),
       bottomNavigationBar: MediaQuery.of(context).size.width >= 900
           ? null
           : BottomNavigationBar(
@@ -514,29 +511,4 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
             ),
     );
   }
-
-  void _abrirDocumentoModal(String tipo) {
-    final isEs = I18nService.instance.isSpanish;
-    if (DoctorSubscriptionService.instance.isReadOnly) {
-      DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context);
-      return;
-    }
-    if (_citaSeleccionada != null) {
-      ClinicalHistoryQuickModal.show(context, idDoctor: widget.idDoctor, cita: _citaSeleccionada!, paciente: _pacienteSeleccionado, onConsultaFinalizada: _cargarDatos, tipoDocumentoInicial: tipo);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isEs ? 'Selecciona primero un paciente de la lista para emitir el documento.' : 'Please select a patient from the list first to issue the document.')));
-    }
-  }
-
-  PopupMenuItem<String> _menuItem(String val, IconData icon, Color color, String title, String sub) => PopupMenuItem<String>(
-    value: val,
-    child: Row(children: [
-      Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: color.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: color, size: 16)),
-      const SizedBox(width: 10),
-      Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text(title, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold)),
-        Text(sub, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10)),
-      ]),
-    ]),
-  );
 }

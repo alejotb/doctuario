@@ -326,6 +326,18 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
                   Navigator.pop(ctx);
                   widget.onVerHistoriaCompleta();
                 },
+                onOrdenMedica: () {
+                  Navigator.pop(ctx);
+                  widget.onOrdenMedica();
+                },
+                onReposoMedico: () {
+                  Navigator.pop(ctx);
+                  widget.onReposoMedico();
+                },
+                onInterconsulta: () {
+                  Navigator.pop(ctx);
+                  widget.onInterconsulta();
+                },
                 onVitalsActualizados: widget.onVitalsActualizados,
               ),
               if (paciente != null) ...[

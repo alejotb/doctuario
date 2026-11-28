@@ -20,6 +20,9 @@ class PatientInBoxCard extends StatelessWidget {
   final String idDoctor;
   final VoidCallback onAbrirFichaReceta;
   final VoidCallback onVerHistoriaCompleta;
+  final VoidCallback? onOrdenMedica;
+  final VoidCallback? onReposoMedico;
+  final VoidCallback? onInterconsulta;
   final VoidCallback? onVitalsActualizados;
   final VoidCallback? onIniciarConsulta;
 
@@ -33,6 +36,9 @@ class PatientInBoxCard extends StatelessWidget {
     required this.idDoctor,
     required this.onAbrirFichaReceta,
     required this.onVerHistoriaCompleta,
+    this.onOrdenMedica,
+    this.onReposoMedico,
+    this.onInterconsulta,
     this.onVitalsActualizados,
     this.onIniciarConsulta,
   });
@@ -338,26 +344,60 @@ class PatientInBoxCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
                   children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                        icon: const Icon(Icons.edit_note_rounded, size: 15),
-                        label: Text(isEs ? 'Receta / Ficha' : 'Prescription', style: const TextStyle(fontSize: 11.5)),
-                        onPressed: onAbrirFichaReceta,
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
+                      icon: const Icon(Icons.description_rounded, size: 15, color: Color(0xFF10B981)),
+                      label: Text(isEs ? 'Receta' : 'Prescription', style: const TextStyle(fontSize: 11.5)),
+                      onPressed: onAbrirFichaReceta,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                        icon: const Icon(Icons.history_edu_rounded, size: 15),
-                        label: Text(isEs ? 'Historia Completa' : 'Full History', style: const TextStyle(fontSize: 11.5)),
-                        onPressed: onVerHistoriaCompleta,
+                    if (onOrdenMedica != null)
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        icon: const Icon(Icons.science_rounded, size: 15, color: Color(0xFF0284C7)),
+                        label: Text(isEs ? 'Orden Médica' : 'Medical Order', style: const TextStyle(fontSize: 11.5)),
+                        onPressed: onOrdenMedica,
                       ),
-                    ),
+                    if (onReposoMedico != null)
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        icon: const Icon(Icons.hotel_rounded, size: 15, color: Color(0xFF7C3AED)),
+                        label: Text(isEs ? 'Reposo' : 'Sick Leave', style: const TextStyle(fontSize: 11.5)),
+                        onPressed: onReposoMedico,
+                      ),
+                    if (onInterconsulta != null)
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        icon: const Icon(Icons.alt_route_rounded, size: 15, color: Color(0xFF0D9488)),
+                        label: Text(isEs ? 'Interconsulta' : 'Referral', style: const TextStyle(fontSize: 11.5)),
+                        onPressed: onInterconsulta,
+                      ),
                   ],
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                    icon: const Icon(Icons.history_edu_rounded, size: 15),
+                    label: Text(isEs ? 'Historia Completa' : 'Full History', style: const TextStyle(fontSize: 11.5)),
+                    onPressed: onVerHistoriaCompleta,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 SizedBox(

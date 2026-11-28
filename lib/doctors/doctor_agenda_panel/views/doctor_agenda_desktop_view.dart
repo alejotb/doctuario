@@ -474,6 +474,9 @@ class _DoctorAgendaDesktopViewState extends State<DoctorAgendaDesktopView> {
                 idDoctor: widget.idDoctor,
                 onAbrirFichaReceta: widget.onAbrirFichaReceta,
                 onVerHistoriaCompleta: widget.onVerHistoriaCompleta,
+                onOrdenMedica: widget.onOrdenMedica,
+                onReposoMedico: widget.onReposoMedico,
+                onInterconsulta: widget.onInterconsulta,
                 onVitalsActualizados: widget.onVitalsActualizados,
               ),
               if (widget.pacienteSeleccionado != null) ...[

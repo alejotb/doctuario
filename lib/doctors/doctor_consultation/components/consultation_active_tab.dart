@@ -40,7 +40,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
 
   List<String> _estudiosDoctor = [], _estudiosSeleccionados = [];
   List<Map<String, dynamic>> _examenesSubidos = [];
-  bool _isLoading = true, _isSavingDraft = false, _isFinalizing = false, _subiendoArchivo = false;
+  bool _isLoading = true, _isSavingDraft = false, _isFinalizing = false, _subiendoArchivo = false, _mostrarEstudios = false;
   Timer? _autoSaveTimer;
 
   @override
@@ -122,7 +122,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     for (final c in [_motivoCtrl, _evolucionCtrl, _diagnosticoCtrl, _tratamientoCtrl, _paCtrl, _fcCtrl, _tempCtrl, _spo2Ctrl]) {
       c.addListener(_programarAutoGuardado);
     }
-    if (mounted) setState(() => _isLoading = false);
+    if (mounted) {
+      setState(() {
+        _mostrarEstudios = _estudiosSeleccionados.isNotEmpty || _examenesSubidos.isNotEmpty;
+        _isLoading = false;
+      });
+    }
   }
 
   Future<void> _guardarBorradorManual({bool mostrarSnack = true}) async {
@@ -324,14 +329,32 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(children: [
-                const Icon(Icons.biotech_rounded, color: Color(0xFF0D9488), size: 20),
-                const SizedBox(width: 8),
-                Text('Estudios y Exámenes de ESTA Consulta', style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B))),
-              ]),
-              if (_subiendoArchivo) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+              Expanded(
+                child: Row(children: [
+                  const Icon(Icons.biotech_rounded, color: Color(0xFF0D9488), size: 20),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Estudios y Exámenes de ESTA Consulta',
+                      style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ]),
+              ),
+              if (_subiendoArchivo)
+                const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                ),
+              Switch.adaptive(
+                value: _mostrarEstudios,
+                activeTrackColor: const Color(0xFF0D9488),
+                onChanged: (v) => setState(() => _mostrarEstudios = v),
+              ),
             ],
           ),
+          if (_mostrarEstudios) ...[
           const SizedBox(height: 6),
           Text('Selecciona los estudios de esta cita y sube los resultados directamente para vincularlos.', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
           const SizedBox(height: 12),
@@ -451,6 +474,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                 );
               }).toList(),
             ),
+          ],
           ],
         ],
       ),

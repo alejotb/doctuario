@@ -276,25 +276,94 @@ class _DoctorPacientesListWidgetState extends State<DoctorPacientesListWidget> {
     return filtrados;
   }
 
-  /// Despliega el selector de rango de fecha para filtrar por última cita
+  /// Despliega un selector compacto de fecha / rango para filtrar por última cita
   Future<void> _seleccionarRangoFechas() async {
     final DateTime now = DateTime.now();
-    final picked = await showDateRangePicker(
+    final hoy = DateTime(now.year, now.month, now.day);
+    await showDialog<void>(
       context: context,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(now.year + 1),
-      initialDateRange: _filtroRangoFechas ??
-          DateTimeRange(
-            start: now.subtract(const Duration(days: 30)),
-            end: now,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.date_range_rounded, color: Color(0xFF0284C7), size: 20),
+            SizedBox(width: 8),
+            Text('Filtrar por fecha de cita', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ActionChip(
+                  label: const Text('Hoy'),
+                  onPressed: () {
+                    setState(() => _filtroRangoFechas = DateTimeRange(start: hoy, end: hoy));
+                    Navigator.pop(ctx);
+                  },
+                ),
+                ActionChip(
+                  label: const Text('Últimos 7 días'),
+                  onPressed: () {
+                    setState(() => _filtroRangoFechas = DateTimeRange(start: hoy.subtract(const Duration(days: 7)), end: hoy));
+                    Navigator.pop(ctx);
+                  },
+                ),
+                ActionChip(
+                  label: const Text('Últimos 30 días'),
+                  onPressed: () {
+                    setState(() => _filtroRangoFechas = DateTimeRange(start: hoy.subtract(const Duration(days: 30)), end: hoy));
+                    Navigator.pop(ctx);
+                  },
+                ),
+                ActionChip(
+                  label: const Text('Este mes'),
+                  onPressed: () {
+                    setState(() => _filtroRangoFechas = DateTimeRange(start: DateTime(now.year, now.month, 1), end: hoy));
+                    Navigator.pop(ctx);
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.calendar_today_rounded, size: 16),
+              label: const Text('Elegir un día específico'),
+              onPressed: () async {
+                Navigator.pop(ctx);
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: _filtroRangoFechas?.start ?? hoy,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime(now.year + 1),
+                );
+                if (picked != null && mounted) {
+                  setState(() => _filtroRangoFechas = DateTimeRange(start: picked, end: picked));
+                }
+              },
+            ),
+          ],
+        ),
+        actions: [
+          if (_filtroRangoFechas != null)
+            TextButton(
+              onPressed: () {
+                _limpiarFiltroFechas();
+                Navigator.pop(ctx);
+              },
+              child: const Text('Limpiar'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cerrar'),
           ),
-      helpText: 'Filtrar por fecha de última cita',
-      cancelText: 'Cancelar',
-      confirmText: 'Aplicar',
+        ],
+      ),
     );
-    if (picked != null) {
-      setState(() => _filtroRangoFechas = picked);
-    }
   }
 
   void _limpiarFiltroFechas() {
