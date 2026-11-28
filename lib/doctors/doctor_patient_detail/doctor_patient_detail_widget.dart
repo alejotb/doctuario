@@ -408,88 +408,94 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
           ? const Center(
               child: CircularProgressIndicator(color: Color(0xFF0284C7)),
             )
-          : Column(
-              children: [
-                // 1. Cabecera con datos del paciente (Componente modular)
-                PatientHeaderCard(
-                  paciente: _usuarioPaciente,
-                  esPrimeraConsulta: esPrimeraConsulta,
-                  onEditarFamiliarColega: _abrirModalEditarFamiliarColega,
-                  onEditarPaciente: _abrirModalEditarPaciente,
-                  ultimaConsulta: ultConsulta,
-                  proximaConsulta: proxConsulta,
-                ),
+          : NestedScrollView(
+              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      // 1. Cabecera con datos del paciente (Componente modular)
+                      PatientHeaderCard(
+                        paciente: _usuarioPaciente,
+                        esPrimeraConsulta: esPrimeraConsulta,
+                        onEditarFamiliarColega: _abrirModalEditarFamiliarColega,
+                        onEditarPaciente: _abrirModalEditarPaciente,
+                        ultimaConsulta: ultConsulta,
+                        proximaConsulta: proxConsulta,
+                      ),
 
-                // 2. Resumen privado con IA (Componente modular)
-                AiClinicalSummaryCard(
-                  controller: _resumenPrivadoCtrl,
-                  generandoConIA: _generandoConIA,
-                  guardandoResumen: _guardandoResumen,
-                  resumenModificado: _resumenModificado,
-                  onGenerarConIA: _generarResumenConIA,
-                  onGuardarResumen: _guardarResumenPrivado,
-                ),
-
-                // 3. Barra de pestañas
-                Container(
-                  color: FlutterFlowTheme.of(context).secondaryBackground,
-                  child: TabBar(
-                    controller: _tabController,
-                    labelColor: const Color(0xFF0284C7),
-                    unselectedLabelColor: FlutterFlowTheme.of(context).secondaryText,
-                    indicatorColor: const Color(0xFF0284C7),
-                    indicatorWeight: 3,
-                    isScrollable: true,
-                    labelStyle: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 12.5),
-                    tabs: [
-                      Tab(icon: const Icon(Icons.history_edu, size: 18), text: 'Historia (${_historiasClinicas.length})'),
-                      Tab(icon: const Icon(Icons.biotech_outlined, size: 18), text: 'Estudios (${_examenesMedicos.length})'),
-                      Tab(icon: const Icon(Icons.calendar_month, size: 18), text: 'Consultas (${_citas.length})'),
-                      const Tab(icon: Icon(Icons.monitor_heart_outlined, size: 18), text: 'Signos & Antecedentes'),
+                      // 2. Resumen privado con IA (Componente modular)
+                      AiClinicalSummaryCard(
+                        controller: _resumenPrivadoCtrl,
+                        generandoConIA: _generandoConIA,
+                        guardandoResumen: _guardandoResumen,
+                        resumenModificado: _resumenModificado,
+                        onGenerarConIA: _generarResumenConIA,
+                        onGuardarResumen: _guardarResumenPrivado,
+                      ),
                     ],
                   ),
                 ),
-                const Divider(height: 1),
-
-                // 4. Vistas de cada pestaña (Componentes modulares)
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      PatientHistoryTab(
-                        historias: _historiasClinicas,
-                        paciente: _usuarioPaciente,
-                        doctorActualUsuario: _doctorActualUsuario,
-                        doctorActualInfo: _doctorActualInfo,
-                        doctoresMap: _doctoresMap,
-                        doctoresInfoMap: _doctoresInfoMap,
-                        idDoctorActual: widget.idDoctor,
-                        onNuevaHistoria: _abrirDialogoNuevaHistoria,
-                      ),
-                      PatientStudiesTab(
-                        examenes: _examenesMedicos,
-                        paciente: _usuarioPaciente,
-                        doctorActualUsuario: _doctorActualUsuario,
-                        doctorActualInfo: _doctorActualInfo,
-                        doctoresMap: _doctoresMap,
-                        onSubirEstudio: _abrirModalSubirEstudio,
-                        onEditarHallazgo: _abrirModalEditarHallazgo,
-                        onVerArchivo: _abrirArchivoEstudio,
-                        onMarcarRevisado: _marcarEstudioRevisado,
-                      ),
-                      PatientConsultasTab(
-                        citas: _citas,
-                        triageMap: _triageMap,
-                        doctoresMap: _doctoresMap,
-                      ),
-                      PatientVitalsTab(
-                        ultimoTriage: _triageMap.values.isNotEmpty ? _triageMap.values.first : null,
-                        onActualizarSignos: () {},
-                      ),
-                    ],
+                SliverToBoxAdapter(
+                  child: Container(
+                    color: FlutterFlowTheme.of(context).secondaryBackground,
+                    child: Column(
+                      children: [
+                        TabBar(
+                          controller: _tabController,
+                          labelColor: const Color(0xFF0284C7),
+                          unselectedLabelColor: FlutterFlowTheme.of(context).secondaryText,
+                          indicatorColor: const Color(0xFF0284C7),
+                          indicatorWeight: 3,
+                          isScrollable: true,
+                          labelStyle: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 12.5),
+                          tabs: [
+                            Tab(icon: const Icon(Icons.history_edu, size: 18), text: 'Historia (${_historiasClinicas.length})'),
+                            Tab(icon: const Icon(Icons.biotech_outlined, size: 18), text: 'Estudios (${_examenesMedicos.length})'),
+                            Tab(icon: const Icon(Icons.calendar_month, size: 18), text: 'Consultas (${_citas.length})'),
+                            const Tab(icon: Icon(Icons.monitor_heart_outlined, size: 18), text: 'Signos & Antecedentes'),
+                          ],
+                        ),
+                        const Divider(height: 1),
+                      ],
+                    ),
                   ),
                 ),
               ],
+              body: TabBarView(
+                controller: _tabController,
+                children: [
+                  PatientHistoryTab(
+                    historias: _historiasClinicas,
+                    paciente: _usuarioPaciente,
+                    doctorActualUsuario: _doctorActualUsuario,
+                    doctorActualInfo: _doctorActualInfo,
+                    doctoresMap: _doctoresMap,
+                    doctoresInfoMap: _doctoresInfoMap,
+                    idDoctorActual: widget.idDoctor,
+                    onNuevaHistoria: _abrirDialogoNuevaHistoria,
+                  ),
+                  PatientStudiesTab(
+                    examenes: _examenesMedicos,
+                    paciente: _usuarioPaciente,
+                    doctorActualUsuario: _doctorActualUsuario,
+                    doctorActualInfo: _doctorActualInfo,
+                    doctoresMap: _doctoresMap,
+                    onSubirEstudio: _abrirModalSubirEstudio,
+                    onEditarHallazgo: _abrirModalEditarHallazgo,
+                    onVerArchivo: _abrirArchivoEstudio,
+                    onMarcarRevisado: _marcarEstudioRevisado,
+                  ),
+                  PatientConsultasTab(
+                    citas: _citas,
+                    triageMap: _triageMap,
+                    doctoresMap: _doctoresMap,
+                  ),
+                  PatientVitalsTab(
+                    ultimoTriage: _triageMap.values.isNotEmpty ? _triageMap.values.first : null,
+                    onActualizarSignos: () {},
+                  ),
+                ],
+              ),
             ),
     );
   }

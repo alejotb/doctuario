@@ -316,110 +316,51 @@ class PatientHeaderCard extends StatelessWidget {
         : 'Ninguna programada';
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Row(
         children: [
-          // Última Consulta
           Expanded(
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE2E8F0),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.history_rounded, size: 16, color: Color(0xFF475569)),
-                ),
-                const SizedBox(width: 8),
+                const Icon(Icons.history_rounded, size: 15, color: Color(0xFF475569)),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'ÚLTIMA CONSULTA',
-                        style: GoogleFonts.mooli(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF64748B),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
+                      Text('Última consulta', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
                       Text(
                         ultStr,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: ultDt != null ? theme.primaryText : Colors.grey.shade500,
-                        ),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ultDt != null ? theme.primaryText : Colors.grey.shade500),
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      if (ultimaConsulta?.estado != null) ...[
-                        const SizedBox(height: 1),
-                        Text(
-                          'Estado: ${ultimaConsulta!.estado}',
-                          style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
-                        ),
-                      ],
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          Container(height: 38, width: 1, color: const Color(0xFFCBD5E1)),
-          const SizedBox(width: 12),
-          // Próxima Consulta
+          Container(height: 24, width: 1, color: const Color(0xFFCBD5E1), margin: const EdgeInsets.symmetric(horizontal: 8)),
           Expanded(
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: proxDt != null ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    Icons.event_available_rounded,
-                    size: 16,
-                    color: proxDt != null ? const Color(0xFF16A34A) : Colors.grey.shade400,
-                  ),
-                ),
-                const SizedBox(width: 8),
+                Icon(Icons.event_available_rounded, size: 15, color: proxDt != null ? const Color(0xFF16A34A) : Colors.grey.shade400),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'PRÓXIMA CONSULTA',
-                        style: GoogleFonts.mooli(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: proxDt != null ? const Color(0xFF15803D) : const Color(0xFF64748B),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
+                      Text('Próxima consulta', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: proxDt != null ? const Color(0xFF15803D) : Colors.grey.shade600)),
                       Text(
                         proxStr,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: proxDt != null ? const Color(0xFF0F172A) : Colors.grey.shade500,
-                        ),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: proxDt != null ? const Color(0xFF166534) : Colors.grey.shade500),
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      if (proximaConsulta?.modalidadAtencion != null) ...[
-                        const SizedBox(height: 1),
-                        Text(
-                          'Modo: ${proximaConsulta!.modalidadAtencion}',
-                          style: const TextStyle(fontSize: 10, color: Color(0xFF0284C7)),
-                        ),
-                      ],
                     ],
                   ),
                 ),
