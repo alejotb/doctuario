@@ -441,35 +441,37 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                       ],
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: esRevisado ? const Color(0xFF065F46) : const Color(0xFF854D0E),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          esRevisado ? Icons.check_circle : Icons.schedule,
-                          color: Colors.white,
-                          size: 13,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          esRevisado
-                              ? (isEs ? 'Revisado' : 'Reviewed')
-                              : (isEs ? 'Pendiente' : 'Pending'),
-                          style: const TextStyle(
+                  if (widget.puedeMarcarRevisado) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: esRevisado ? const Color(0xFF065F46) : const Color(0xFF854D0E),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            esRevisado ? Icons.check_circle : Icons.schedule,
                             color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                            size: 13,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 5),
+                          Text(
+                            esRevisado
+                                ? (isEs ? 'Revisado' : 'Reviewed')
+                                : (isEs ? 'Pendiente' : 'Pending'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
+                    const SizedBox(width: 10),
+                  ],
                   IconButton(
                     icon: const Icon(Icons.close_rounded, color: Colors.white70),
                     tooltip: 'Cerrar',
@@ -488,52 +490,54 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildViewerContent(),
-                      const SizedBox(height: 16),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.psychology_alt_rounded,
-                                  size: 18,
-                                  color: Color(0xFF0284C7),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  isEs ? 'Hallazgos Clínicos y Dictamen' : 'Clinical Findings',
-                                  style: GoogleFonts.mooli(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF0F172A),
+                      if (widget.puedeMarcarRevisado) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.psychology_alt_rounded,
+                                    size: 18,
+                                    color: Color(0xFF0284C7),
                                   ),
-                                ),
-                              ],
-                            ),
-                            const Divider(height: 18),
-                            Text(
-                              _hallazgosActuales.isNotEmpty
-                                  ? _hallazgosActuales
-                                  : (isEs
-                                      ? 'Sin hallazgos clínicos registrados aún.'
-                                      : 'No findings recorded yet.'),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                height: 1.45,
-                                color: Color(0xFF334155),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    isEs ? 'Hallazgos Clínicos y Dictamen' : 'Clinical Findings',
+                                    style: GoogleFonts.mooli(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                          ],
+                              const Divider(height: 18),
+                              Text(
+                                _hallazgosActuales.isNotEmpty
+                                    ? _hallazgosActuales
+                                    : (isEs
+                                        ? 'Sin hallazgos clínicos registrados aún.'
+                                        : 'No findings recorded yet.'),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  height: 1.45,
+                                  color: Color(0xFF334155),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -578,20 +582,22 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                               : const Icon(Icons.done_all_rounded, size: 16),
                           label: Text(isEs ? 'Marcar Revisado' : 'Mark Reviewed'),
                         ),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF0284C7),
-                          side: const BorderSide(color: Color(0xFFBAE6FD)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                      if (widget.puedeMarcarRevisado)
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF0284C7),
+                            side: const BorderSide(color: Color(0xFFBAE6FD)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                           ),
+                          onPressed: _imprimirReporte,
+                          icon: const Icon(Icons.print_outlined, size: 16),
+                          label: Text(isEs ? 'Imprimir Informe' : 'Print Report'),
                         ),
-                        onPressed: _imprimirReporte,
-                        icon: const Icon(Icons.print_outlined, size: 16),
-                        label: Text(isEs ? 'Imprimir Informe' : 'Print Report'),
-                      ),
                       if (widget.examen.archivoUrl != null &&
-                          widget.examen.archivoUrl!.isNotEmpty)
+                          widget.examen.archivoUrl!.isNotEmpty &&
+                          (widget.puedeMarcarRevisado || (widget.examen.getField<bool>('compartir_con_paciente') ?? true)))
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFF0F766E),
@@ -616,10 +622,11 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                           icon: const Icon(Icons.download_rounded, size: 16),
                           label: Text(isEs ? 'Abrir / Descargar Original' : 'Download Original'),
                         ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: Text(isEs ? 'Cerrar' : 'Close'),
-                      ),
+                      if (widget.puedeMarcarRevisado)
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text(isEs ? 'Cerrar' : 'Close'),
+                        ),
                     ],
                   ),
                 ],

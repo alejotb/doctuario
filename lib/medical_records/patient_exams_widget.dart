@@ -50,7 +50,14 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
 
   List<ExamenesMedicosRow> get _examenesFiltrados {
     final q = VenezuelaLocations.normalize(_searchCtrl.text);
+    final currentUid = SupaFlow.client.auth.currentUser?.id;
     final list = _examenes.where((ex) {
+      final subidoPorElPaciente = ex.subidoPorUsuarioId != null &&
+          (ex.subidoPorUsuarioId == widget.idPaciente || ex.subidoPorUsuarioId == currentUid);
+      if (!subidoPorElPaciente) {
+        final compartido = ex.getField<bool>('compartir_con_paciente') ?? true;
+        if (!compartido || ex.estado != 'revisado') return false;
+      }
       if (_tipoFiltro != 'todos') {
         final t = VenezuelaLocations.normalize(ex.tipoExamen ?? '');
         if (!t.contains(VenezuelaLocations.normalize(_tipoFiltro))) return false;
@@ -495,7 +502,7 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                                         })
                                       : null,
                                   onActualizado: _cargarExamenes,
-                                  puedeMarcarRevisado: widget.puedeSubir,
+                                  puedeMarcarRevisado: false,
                                 );
                               },
                             ),
@@ -522,7 +529,7 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                                   })
                                 : null,
                             onActualizado: _cargarExamenes,
-                            puedeMarcarRevisado: widget.puedeSubir,
+                            puedeMarcarRevisado: false,
                           );
                         },
                       ),
