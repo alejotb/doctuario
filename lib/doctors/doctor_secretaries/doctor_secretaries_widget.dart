@@ -182,8 +182,6 @@ class _DoctorSecretariesWidgetState extends State<DoctorSecretariesWidget> {
       body: _isLoading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
         onRefresh: _cargarDatos,
         child: ListView(padding: const EdgeInsets.all(20), children: [
-          _buildHeaderCard(isEs),
-          const SizedBox(height: 18),
           if (_pendientes.isNotEmpty) ...[_buildPendingSection(isEs), const SizedBox(height: 20)],
           _buildSearchAndAssignCard(isEs),
           const SizedBox(height: 22),
@@ -192,20 +190,6 @@ class _DoctorSecretariesWidgetState extends State<DoctorSecretariesWidget> {
       ),
     );
   }
-
-  Widget _buildHeaderCard(bool isEs) => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2E8F0))),
-    child: Row(children: [
-      Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFE0F2FE), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.support_agent_rounded, color: Color(0xFF0284C7), size: 28)),
-      const SizedBox(width: 14),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(isEs ? 'Gestión de Secretarias' : 'Secretary Management', style: GoogleFonts.mooli(fontSize: 19, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A))),
-        const SizedBox(height: 3),
-        Text(isEs ? 'Busca y asigna recepcionistas o aprueba solicitudes pendientes de tus sedes.' : 'Search and assign receptionists or approve pending requests.', style: GoogleFonts.mooli(fontSize: 12.5, color: const Color(0xFF64748B))),
-      ])),
-    ]),
-  );
 
   Widget _buildPendingSection(bool isEs) => Container(
     padding: const EdgeInsets.all(16),

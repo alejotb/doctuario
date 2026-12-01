@@ -47,7 +47,6 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
   TimeOfDay _horaSeleccionada = const TimeOfDay(hour: 9, minute: 0);
 
   final _motivoCtrl = TextEditingController();
-  final _sintomasCtrl = TextEditingController();
   final _doctorRefCtrl = TextEditingController();
   String _lazoFamiliar = 'Hijo(a)';
   String _ciudadPaciente = '';
@@ -84,8 +83,8 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
       _sedes = await DoctorSedesTable().queryRows(
         queryFn: (q) => q.eq('id_doctor', _resolvedDoctorId),
       );
-      if (_sedeSeleccionadaId == null && _sedes.isNotEmpty) {
-        _sedeSeleccionadaId = _sedes.first.id;
+      if (_sedes.isNotEmpty) {
+        _detectarSedeParaFecha(_fechaSeleccionada);
       }
 
       final currentUserId = SupaFlow.client.auth.currentUser?.id;
@@ -106,6 +105,28 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  void _detectarSedeParaFecha(DateTime fecha) {
+    if (_sedes.isEmpty) return;
+    if (_sedes.length == 1) {
+      _sedeSeleccionadaId = _sedes.first.id;
+      return;
+    }
+    const diasCortos = ['', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
+    const diasLargos = ['', 'lunes', 'martes', 'miércoles', 'miercoles', 'jueves', 'viernes', 'sábado', 'sabado', 'domingo'];
+    final dIdx = fecha.weekday;
+    for (final s in _sedes) {
+      final d = (s.diasAtencion ?? '').toLowerCase();
+      if (d.contains(diasCortos[dIdx]) ||
+          d.contains(diasLargos[dIdx]) ||
+          (d.contains('lunes a viernes') && dIdx <= 5) ||
+          d.contains('todos los d')) {
+        _sedeSeleccionadaId = s.id;
+        return;
+      }
+    }
+    _sedeSeleccionadaId ??= _sedes.first.id;
   }
 
   DoctorSedesRow? get _sedeSeleccionada {
@@ -141,7 +162,7 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
 
     if (_sedeSeleccionadaId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor selecciona una sede de atención.')),
+        const SnackBar(content: Text('El médico aún no tiene una sede configurada para esta fecha.')),
       );
       return;
     }
@@ -179,22 +200,23 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
         _horaSeleccionada.minute,
       );
 
+      final motivoTexto = _motivoCtrl.text.trim();
       final res = await AppointmentSyncService.instance.solicitarCitaPaciente(
         idDoctor: _resolvedDoctorId,
         idPaciente: currentUserId,
         idSede: _sedeSeleccionadaId!,
         fechaHora: fechaHoraCompleta,
         modalidadAtencion: modalidad,
-        motivo: _motivoCtrl.text.trim().isEmpty ? 'Consulta Médica Presencial' : _motivoCtrl.text.trim(),
+        motivo: motivoTexto.isEmpty ? 'Consulta Médica Presencial' : motivoTexto,
         duracionMinutos: 30,
         tratoEspecial: _esFamiliarMedico,
       );
 
-      if (_sintomasCtrl.text.trim().isNotEmpty && _triageResult != null) {
+      if (motivoTexto.isNotEmpty && _triageResult != null) {
         await SymptomTriageService().guardarTriage(
           idPaciente: currentUserId,
           idCita: res['id'] as String,
-          descripcionSintomas: _sintomasCtrl.text.trim(),
+          descripcionSintomas: motivoTexto,
           resultado: _triageResult!,
         );
       }
@@ -300,38 +322,10 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Text('1. Sede de Consulta:', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    initialValue: _sedeSeleccionadaId,
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: FlutterFlowTheme.of(context).secondaryBackground,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    items: _sedes.map((s) => DropdownMenuItem(value: s.id, child: Text('${s.nombreSede ?? "Consultorio"} (${s.ciudad ?? ""})', overflow: TextOverflow.ellipsis))).toList(),
-                    onChanged: (val) => setState(() => _sedeSeleccionadaId = val),
+                  Text(
+                    esOrdenLlegada ? '1. Fecha de Consulta:' : '1. Fecha y Horario de Atención:',
+                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold),
                   ),
-                  if (sedeActual != null) ...[
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.grey.shade200)),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(child: Text(sedeActual.direccion ?? 'Consultorio', style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis)),
-                          if ((sedeActual.direccion != null && sedeActual.direccion!.isNotEmpty) || (sedeActual.latitud != null && sedeActual.longitud != null))
-                            InkWell(
-                              onTap: () => LocationMapsService.abrirGoogleMaps(direccion: sedeActual.direccion, ciudad: sedeActual.ciudad, estado: sedeActual.estado, latitud: sedeActual.latitud, longitud: sedeActual.longitud),
-                              child: const Text('Ver Mapa', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue)),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  Text('2. Fecha y Horario de Atención:', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -342,45 +336,103 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                           label: Text('${_fechaSeleccionada.day}/${_fechaSeleccionada.month}/${_fechaSeleccionada.year}'),
                           onPressed: () async {
                             final f = await showDatePicker(context: context, initialDate: _fechaSeleccionada, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 90)));
-                            if (f != null) setState(() => _fechaSeleccionada = f);
+                            if (f != null) {
+                              setState(() {
+                                _fechaSeleccionada = f;
+                                _detectarSedeParaFecha(f);
+                              });
+                            }
                           },
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                          icon: const Icon(Icons.access_time, size: 18),
-                          label: Text(esOrdenLlegada ? 'Orden llegada' : _horaSeleccionada.format(context)),
-                          onPressed: esOrdenLlegada ? null : () async {
-                            final h = await showTimePicker(context: context, initialTime: _horaSeleccionada);
-                            if (h != null) setState(() => _horaSeleccionada = h);
-                          },
+                      if (!esOrdenLlegada) ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                            icon: const Icon(Icons.access_time, size: 18),
+                            label: Text(_horaSeleccionada.format(context)),
+                            onPressed: () async {
+                              final h = await showTimePicker(context: context, initialTime: _horaSeleccionada);
+                              if (h != null) setState(() => _horaSeleccionada = h);
+                            },
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
+                  if (esOrdenLlegada) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0FDF4),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.groups_rounded, size: 16, color: Color(0xFF15803D)),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Atención por orden de llegada (no requiere seleccionar hora).',
+                              style: TextStyle(fontSize: 12, color: Color(0xFF166534), fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (sedeActual != null) ...[
+                    const SizedBox(height: 18),
+                    Text('2. Lugar de Consulta:', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.grey.shade200)),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.location_on_rounded, size: 20, color: Color(0xFF0284C7)),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  sedeActual.nombreSede ?? 'Consultorio',
+                                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                                ),
+                                if ((sedeActual.direccion ?? '').trim().isNotEmpty || (sedeActual.ciudad ?? '').trim().isNotEmpty)
+                                  Text(
+                                    [
+                                      if ((sedeActual.direccion ?? '').trim().isNotEmpty) sedeActual.direccion!.trim(),
+                                      if ((sedeActual.ciudad ?? '').trim().isNotEmpty) sedeActual.ciudad!.trim(),
+                                    ].join(' • '),
+                                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if ((sedeActual.direccion != null && sedeActual.direccion!.isNotEmpty) || (sedeActual.latitud != null && sedeActual.longitud != null))
+                            TextButton(
+                              onPressed: () => LocationMapsService.abrirGoogleMaps(direccion: sedeActual.direccion, ciudad: sedeActual.ciudad, estado: sedeActual.estado, latitud: sedeActual.latitud, longitud: sedeActual.longitud),
+                              child: const Text('Ver Mapa', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
-                  Text('3. Motivo y Síntomas (Opcional):', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                  Text('3. ¿Qué sientes o cuál es el motivo de tu consulta?', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _motivoCtrl,
-                    decoration: InputDecoration(
-                      labelText: 'Motivo principal de consulta',
-                      hintText: 'Ej. Chequeo general, control, dolor...',
-                      filled: true,
-                      fillColor: FlutterFlowTheme.of(context).secondaryBackground,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _sintomasCtrl,
-                    maxLines: 2,
+                    maxLines: 3,
                     onChanged: _evaluarSintomas,
                     decoration: InputDecoration(
-                      labelText: 'Describe tus síntomas para orientar al doctor',
-                      hintText: 'Ej. Fiebre desde hace 2 días...',
+                      labelText: 'Describe tus síntomas o motivo',
+                      hintText: 'Ej. Fiebre desde hace 2 días, dolor de garganta, control...',
                       filled: true,
                       fillColor: FlutterFlowTheme.of(context).secondaryBackground,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

@@ -236,10 +236,6 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
     return Scaffold(
       backgroundColor: theme.primaryBackground,
       appBar: AppBar(
-        title: Text(
-          isEs ? 'Mis Consultorios y Horarios' : 'My Clinics & Schedules',
-          style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
         backgroundColor: theme.secondaryBackground,
         foregroundColor: theme.primaryText,
         elevation: 1,

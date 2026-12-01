@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../services/doctor_subscription_service.dart';
-import '../../services/i18n_service.dart';
 import '../../services/special_treatment_service.dart';
 import '../../services/venezuela_locations.dart';
 import '../components/doctor_create_patient_dialog.dart';
@@ -383,43 +382,6 @@ class _DoctorPacientesListWidgetState extends State<DoctorPacientesListWidget> {
           : Column(
               children: [
                 const DoctorReadOnlyBannerWidget(),
-                Builder(
-                  builder: (context) {
-                    final isEs = I18nService.instance.isSpanish;
-                    return Container(
-                      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE0F2FE),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.people_alt_rounded, color: Color(0xFF0284C7), size: 22),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(
-                              isEs ? 'Directorio de Pacientes' : 'Patient Directory',
-                              style: GoogleFonts.mooli(fontSize: 17, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
-                            ),
-                            Text(
-                              isEs ? 'Busca expedientes, filtra por fecha de cita o registra nuevos pacientes.' : 'Search records, filter by visit date, or register new patients.',
-                              style: GoogleFonts.mooli(fontSize: 11.5, color: const Color(0xFF64748B)),
-                            ),
-                          ]),
-                        ),
-                      ]),
-                    );
-                  },
-                ),
                 // Barra de Búsqueda y Acciones Rápidas
                 Container(
                   padding:
