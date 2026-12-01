@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
+import '../../flutter_flow/flutter_flow_util.dart';
+import '../../index.dart';
 import '../../services/symptom_triage_service.dart';
 import '../../services/location_maps_service.dart';
 import '../../services/appointment_sync_service.dart';
@@ -245,6 +247,14 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
     );
   }
 
+  void _volverAtras() {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      context.goNamed(HomeWidget.routeName);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final sedeActual = _sedeSeleccionada;
@@ -253,6 +263,11 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
     return Scaffold(
       backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Volver',
+          onPressed: _volverAtras,
+        ),
         title: Text('Confirmar Solicitud de Cita', style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 17)),
         backgroundColor: FlutterFlowTheme.of(context).secondaryBackground,
         foregroundColor: FlutterFlowTheme.of(context).primaryText,
@@ -436,6 +451,19 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                     borderRadius: 12.0,
                     icon: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
                     onPressed: _solicitarCita,
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _isSaving ? null : _volverAtras,
+                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                      label: const Text('Cancelar y Volver'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
                   ),
                 ],
               ),

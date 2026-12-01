@@ -52,6 +52,7 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
   String? _secureUrl;
   bool _cargandoUrl = true;
   bool _guardandoRevisado = false;
+  bool _ocultarPdfTemporal = false;
   late String _estadoActual;
   late String _hallazgosActuales;
 
@@ -170,127 +171,138 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
       {'label': '90 Días (3 Meses)', 'seconds': 90 * 24 * 3600},
     ];
 
-    await showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE0F2FE),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.share_rounded, color: Color(0xFF0284C7), size: 20),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Compartir Examen Médico',
-                  style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+    if (mounted) setState(() => _ocultarPdfTemporal = true);
+    try {
+      await showDialog(
+        context: context,
+        barrierDismissible: true,
+        builder: (ctx) => StatefulBuilder(
+          builder: (context, setModalState) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Row(
               children: [
-                const Text(
-                  'Nota: El paciente y su médico tratante SIEMPRE tienen acceso permanente a este estudio dentro de Doctuario.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF0369A1), fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Si deseas enviar este examen a un médico externo o familiar fuera de la plataforma, elige por cuánto tiempo estará activo el enlace:',
-                  style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
-                ),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<int>(
-                  initialValue: duracionSegundos,
-                  decoration: InputDecoration(
-                    labelText: 'Vigencia del enlace compartido',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE0F2FE),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  items: opcionesDuracion
-                      .map((o) => DropdownMenuItem<int>(
-                            value: o['seconds'] as int,
-                            child: Text(o['label'] as String, style: const TextStyle(fontSize: 13)),
-                          ))
-                      .toList(),
-                  onChanged: (val) {
-                    if (val != null) {
-                      setModalState(() {
-                        duracionSegundos = val;
-                        enlaceGenerado = null;
-                      });
-                    }
-                  },
+                  child: const Icon(Icons.share_rounded, color: Color(0xFF0284C7), size: 20),
                 ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0284C7),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    onPressed: generando
-                        ? null
-                        : () async {
-                            setModalState(() => generando = true);
-                            final link = await MedicalExamService.getSecureExamUrl(
-                              rawUrl,
-                              expiresIn: duracionSegundos,
-                            );
-                            await Clipboard.setData(ClipboardData(text: link));
-                            setModalState(() {
-                              enlaceGenerado = link;
-                              generando = false;
-                            });
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('🔗 Enlace seguro copiado al portapapeles.'),
-                                  backgroundColor: Colors.teal,
-                                ),
-                              );
-                            }
-                          },
-                    icon: generando
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.copy_rounded, size: 17),
-                    label: Text(
-                      enlaceGenerado == null
-                          ? 'Generar y Copiar Enlace Seguro'
-                          : '¡Enlace Copiado! (Clic para copiar de nuevo)',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Compartir Examen Médico',
+                    style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                  tooltip: 'Cerrar',
+                  onPressed: () => Navigator.of(ctx).pop(),
                 ),
               ],
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cerrar'),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Si deseas enviar este examen a un médico externo o familiar, elige la vigencia del enlace:',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                  ),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<int>(
+                    initialValue: duracionSegundos,
+                    decoration: InputDecoration(
+                      labelText: 'Vigencia del enlace compartido',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                    items: opcionesDuracion
+                        .map((o) => DropdownMenuItem<int>(
+                              value: o['seconds'] as int,
+                              child: Text(o['label'] as String, style: const TextStyle(fontSize: 13)),
+                            ))
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setModalState(() {
+                          duracionSegundos = val;
+                          enlaceGenerado = null;
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0284C7),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      onPressed: generando
+                          ? null
+                          : () async {
+                              setModalState(() => generando = true);
+                              final link = await MedicalExamService.getSecureExamUrl(
+                                rawUrl,
+                                expiresIn: duracionSegundos,
+                              );
+                              await Clipboard.setData(ClipboardData(text: link));
+                              setModalState(() {
+                                enlaceGenerado = link;
+                                generando = false;
+                              });
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('🔗 Enlace seguro copiado al portapapeles.'),
+                                    backgroundColor: Colors.teal,
+                                  ),
+                                );
+                              }
+                            },
+                      icon: generando
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.copy_rounded, size: 17),
+                      label: Text(
+                        enlaceGenerado == null
+                            ? 'Generar y Copiar Enlace Seguro'
+                            : '¡Enlace Copiado! (Clic para copiar de nuevo)',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Nota: El paciente y su médico siempre tendrán acceso.',
+                    style: TextStyle(fontSize: 11.5, color: Color(0xFF0369A1), fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
             ),
-          ],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Cerrar'),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    } finally {
+      if (mounted) setState(() => _ocultarPdfTemporal = false);
+    }
   }
 
   void _imprimirReporte() {
@@ -734,6 +746,12 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
     }
 
     if (_esPdf) {
+      if (_ocultarPdfTemporal) {
+        return const SizedBox(
+          height: 460,
+          child: Center(child: CircularProgressIndicator()),
+        );
+      }
       return buildEmbeddedPdfViewer(
         pdfUrl: targetUrl,
         onOpenExternal: _abrirEnlaceExterno,
