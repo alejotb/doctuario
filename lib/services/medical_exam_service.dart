@@ -320,6 +320,62 @@ class MedicalExamService {
     }
   }
 
+  /// Actualiza metadatos de un examen médico (título, tipo, fecha, paciente, visibilidad)
+  Future<void> actualizarExamen({
+    required String idExamen,
+    required String titulo,
+    required String tipoExamen,
+    required DateTime fechaEstudio,
+    bool? compartirConPaciente,
+    String? idPaciente,
+  }) async {
+    final updateData = <String, dynamic>{
+      'titulo': titulo,
+      'tipo_examen': tipoExamen,
+      'especialidad': tipoExamen,
+      'fecha_estudio': fechaEstudio.toIso8601String().split('T').first,
+      if (compartirConPaciente != null) 'compartir_con_paciente': compartirConPaciente,
+      if (idPaciente != null && idPaciente.isNotEmpty) 'id_paciente': idPaciente,
+    };
+    final client = DualDatabaseConfig.instance.patientClient;
+    try {
+      await client.from('examenes_medicos').update(updateData).eq('id', idExamen);
+    } catch (e) {
+      final errStr = e.toString();
+      if (errStr.contains('PGRST204') || errStr.contains('compartir_con_paciente')) {
+        final fallback = Map<String, dynamic>.from(updateData)..remove('compartir_con_paciente');
+        await client.from('examenes_medicos').update(fallback).eq('id', idExamen);
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  /// Elimina un examen médico de la base de datos y su archivo de Storage si existe
+  Future<void> eliminarExamen({
+    required String idExamen,
+    String? archivoUrl,
+  }) async {
+    final client = DualDatabaseConfig.instance.patientClient;
+    await client.from('examenes_medicos').delete().eq('id', idExamen);
+
+    if (archivoUrl != null && archivoUrl.trim().isNotEmpty) {
+      try {
+        final uri = Uri.tryParse(archivoUrl);
+        if (uri != null && uri.pathSegments.isNotEmpty) {
+          final segments = uri.pathSegments;
+          final bucketIdx = segments.indexOf(bucketName);
+          if (bucketIdx != -1 && bucketIdx + 1 < segments.length) {
+            final filePath = segments.sublist(bucketIdx + 1).join('/');
+            await SupaFlow.client.storage.from(bucketName).remove([filePath]);
+          }
+        }
+      } catch (e) {
+        debugPrint('Nota eliminando archivo de storage: $e');
+      }
+    }
+  }
+
   /// Obtiene la lista de exámenes de un paciente con soporte de visibilidad y acceso para familiares
   Future<List<ExamenesMedicosRow>> obtenerExamenesPaciente(
     String idPaciente, {

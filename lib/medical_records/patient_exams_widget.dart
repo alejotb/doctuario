@@ -6,6 +6,7 @@ import '../backend/supabase/supabase.dart';
 import '../flutter_flow/flutter_flow_theme.dart';
 import '../services/doctor_subscription_service.dart';
 import '../services/medical_exam_service.dart';
+import '../services/patient_account_linking_service.dart';
 import '../services/venezuela_locations.dart';
 import '../doctors/components/medical_exam_viewer_dialog.dart';
 
@@ -35,10 +36,14 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
   final TextEditingController _searchCtrl = TextEditingController();
   String _tipoFiltro = 'todos';
   String _orden = 'fecha_desc'; // 'fecha_desc', 'fecha_asc', 'nombre_asc', 'tipo_asc'
+  List<Map<String, String>> _perfilesFamiliares = [];
 
   @override
   void initState() {
     super.initState();
+    _perfilesFamiliares = [
+      {'id': widget.idPaciente, 'nombre': widget.nombrePaciente ?? 'Yo (Titular)'},
+    ];
     _cargarExamenes();
   }
 
@@ -51,9 +56,10 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
   List<ExamenesMedicosRow> get _examenesFiltrados {
     final q = VenezuelaLocations.normalize(_searchCtrl.text);
     final currentUid = SupaFlow.client.auth.currentUser?.id;
+    final idsPropios = _perfilesFamiliares.map((p) => p['id']!).toSet()..add(widget.idPaciente);
     final list = _examenes.where((ex) {
       final subidoPorElPaciente = ex.subidoPorUsuarioId != null &&
-          (ex.subidoPorUsuarioId == widget.idPaciente || ex.subidoPorUsuarioId == currentUid);
+          (idsPropios.contains(ex.subidoPorUsuarioId) || ex.subidoPorUsuarioId == currentUid);
       if (!subidoPorElPaciente) {
         final compartido = ex.getField<bool>('compartir_con_paciente') ?? true;
         if (!compartido || ex.estado != 'revisado') return false;
@@ -89,12 +95,40 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
   Future<void> _cargarExamenes() async {
     setState(() => _isLoading = true);
     try {
+      final currentUid = SupaFlow.client.auth.currentUser?.id;
       final currentUserEmail = SupaFlow.client.auth.currentUser?.email;
-      _examenes = await MedicalExamService().obtenerExamenesPaciente(
-        widget.idPaciente,
-        correoUsuario: currentUserEmail,
-        soloCompartidos: !widget.puedeSubir,
-      );
+
+      final perfiles = <Map<String, String>>[
+        {'id': widget.idPaciente, 'nombre': widget.nombrePaciente ?? 'Yo (Titular)'},
+      ];
+      if (widget.puedeSubir && currentUid != null && currentUid.isNotEmpty) {
+        try {
+          final familiares = await PatientAccountLinkingService().obtenerFamiliaresDependientes(currentUid);
+          for (final f in familiares) {
+            if (!perfiles.any((p) => p['id'] == f.idPaciente)) {
+              perfiles.add({
+                'id': f.idPaciente,
+                'nombre': '${f.nombre} (${f.parentesco})',
+              });
+            }
+          }
+        } catch (_) {}
+      }
+      _perfilesFamiliares = perfiles;
+
+      final allExams = <ExamenesMedicosRow>[];
+      final seenIds = <String>{};
+      for (final p in perfiles) {
+        final list = await MedicalExamService().obtenerExamenesPaciente(
+          p['id']!,
+          correoUsuario: currentUserEmail,
+          soloCompartidos: !widget.puedeSubir,
+        );
+        for (final ex in list) {
+          if (seenIds.add(ex.id)) allExams.add(ex);
+        }
+      }
+      _examenes = allExams;
     } catch (e) {
       debugPrint('Error cargando exámenes: $e');
     } finally {
@@ -122,6 +156,7 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
     String tipoExamen = 'Laboratorio';
     DateTime fechaRealizado = DateTime.now();
     bool compartirConDoctores = true;
+    String idPacienteDestino = widget.idPaciente;
 
     if (!mounted) return;
     final confirmado = await showDialog<bool>(
@@ -142,6 +177,26 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (_perfilesFamiliares.length > 1) ...[
+                  DropdownButtonFormField<String>(
+                    initialValue: idPacienteDestino,
+                    decoration: const InputDecoration(
+                      labelText: '¿Para quién es este examen?',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.person_outline_rounded, size: 18),
+                    ),
+                    items: _perfilesFamiliares
+                        .map((p) => DropdownMenuItem<String>(
+                              value: p['id'],
+                              child: Text(p['nombre'] ?? 'Paciente', overflow: TextOverflow.ellipsis),
+                            ))
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) setModalState(() => idPacienteDestino = val);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 TextField(
                   controller: tituloController,
                   decoration: const InputDecoration(
@@ -235,7 +290,7 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
     try {
       final currentUserId = SupaFlow.client.auth.currentUser?.id;
       await MedicalExamService().subirExamen(
-        idPaciente: widget.idPaciente,
+        idPaciente: idPacienteDestino,
         subidoPorUsuarioId: currentUserId,
         titulo: tituloController.text.trim(),
         tipoExamen: tipoExamen,
@@ -265,6 +320,200 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
       }
     } finally {
       if (mounted) setState(() => _isUploading = false);
+    }
+  }
+
+  Future<void> _editarExamen(ExamenesMedicosRow ex) async {
+    final tituloController = TextEditingController(text: ex.titulo ?? '');
+    const tipos = [
+      'Laboratorio',
+      'Imagenología (Rayos X / TAC / RMN)',
+      'Cardiología (ECG / Ecocardiograma)',
+      'Ecografía / Ultrasonido',
+      'Biopsia / Patología',
+      'Otro',
+    ];
+    String tipoExamen = tipos.contains(ex.tipoExamen) ? ex.tipoExamen! : 'Otro';
+    DateTime fechaRealizado = ex.fechaEstudio ?? DateTime.now();
+    bool compartirConDoctores = ex.getField<bool>('compartir_con_paciente') ?? true;
+    String idPacienteDestino = _perfilesFamiliares.any((p) => p['id'] == ex.idPaciente)
+        ? ex.idPaciente!
+        : widget.idPaciente;
+
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Row(
+            children: [
+              Icon(Icons.edit_outlined, color: Color(0xFF0284C7)),
+              SizedBox(width: 8),
+              Text('Editar Examen', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_perfilesFamiliares.length > 1) ...[
+                  DropdownButtonFormField<String>(
+                    initialValue: idPacienteDestino,
+                    decoration: const InputDecoration(
+                      labelText: '¿Para quién es este examen?',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.person_outline_rounded, size: 18),
+                    ),
+                    items: _perfilesFamiliares
+                        .map((p) => DropdownMenuItem<String>(
+                              value: p['id'],
+                              child: Text(p['nombre'] ?? 'Paciente', overflow: TextOverflow.ellipsis),
+                            ))
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) setModalState(() => idPacienteDestino = val);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  controller: tituloController,
+                  decoration: const InputDecoration(
+                    labelText: 'Título del Estudio / Examen',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: tipoExamen,
+                  decoration: const InputDecoration(
+                    labelText: 'Tipo de Examen',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: tipos.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+                  onChanged: (val) {
+                    if (val != null) setModalState(() => tipoExamen = val);
+                  },
+                ),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: fechaRealizado,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime.now(),
+                    );
+                    if (picked != null) {
+                      setModalState(() => fechaRealizado = picked);
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                      labelText: 'Fecha en que se realizó',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.calendar_today_rounded, size: 18),
+                    ),
+                    child: Text(
+                      '${fechaRealizado.day.toString().padLeft(2, '0')}/${fechaRealizado.month.toString().padLeft(2, '0')}/${fechaRealizado.year}',
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  activeThumbColor: Colors.teal,
+                  title: const Text(
+                    'Compartir con mis doctores',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  value: compartirConDoctores,
+                  onChanged: (val) => setModalState(() => compartirConDoctores = val),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7)),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Guardar Cambios', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmado != true) return;
+    try {
+      await MedicalExamService().actualizarExamen(
+        idExamen: ex.id,
+        titulo: tituloController.text.trim().isEmpty ? (ex.titulo ?? 'Examen') : tituloController.text.trim(),
+        tipoExamen: tipoExamen,
+        fechaEstudio: fechaRealizado,
+        compartirConPaciente: compartirConDoctores,
+        idPaciente: idPacienteDestino,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('✅ Examen actualizado.'), backgroundColor: Colors.teal),
+        );
+        _cargarExamenes();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al actualizar: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  Future<void> _eliminarExamen(ExamenesMedicosRow ex) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Eliminar Examen', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        content: Text('¿Estás seguro de que deseas eliminar "${ex.titulo ?? 'este examen'}"? Esta acción no se puede deshacer.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Eliminar', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true) return;
+    try {
+      await MedicalExamService().eliminarExamen(
+        idExamen: ex.id,
+        archivoUrl: ex.archivoUrl,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('🗑️ Examen eliminado.'), backgroundColor: Colors.orange),
+        );
+        _cargarExamenes();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al eliminar: $e'), backgroundColor: Colors.red),
+        );
+      }
     }
   }
 
@@ -516,6 +765,20 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                                 }
                               },
                             ),
+                            if (widget.puedeSubir) ...[
+                              IconButton(
+                                tooltip: 'Editar examen',
+                                icon: const Icon(Icons.edit_outlined,
+                                    color: Color(0xFF64748B), size: 20),
+                                onPressed: () => _editarExamen(ex),
+                              ),
+                              IconButton(
+                                tooltip: 'Eliminar examen',
+                                icon: const Icon(Icons.delete_outline_rounded,
+                                    color: Colors.redAccent, size: 20),
+                                onPressed: () => _eliminarExamen(ex),
+                              ),
+                            ],
                           ],
                         ),
                         onTap: () {

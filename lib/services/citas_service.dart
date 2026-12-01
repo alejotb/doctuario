@@ -46,117 +46,162 @@ class CitasService {
         return null;
       }
 
-      // 1. Buscar primero citas futuras activas (a partir de hoy)
-      final ahoraUtc = DateTime.now().subtract(const Duration(hours: 2)).toUtc().toIso8601String();
-      List<dynamic> citasRecords = await SupaFlow.client
+      // 1. Buscar únicamente citas activas desde el día de hoy hacia adelante
+      final now = DateTime.now();
+      final inicioDeHoyUtc = DateTime(now.year, now.month, now.day).toUtc().toIso8601String();
+      final List<dynamic> citasRecords = await SupaFlow.client
           .from('citas')
           .select('*')
           .eq('id_paciente', currentId)
-          .gte('fecha_hora', ahoraUtc)
-          .neq('estado', 'cancelada')
-          .neq('estado', 'atendida')
+          .gte('fecha_hora', inicioDeHoyUtc)
+          .not('estado', 'in', '("cancelada","atendida","no_asistio","rechazada")')
           .order('fecha_hora', ascending: true)
           .limit(1);
-
-      // 2. Si no hay citas futuras, buscar la más reciente activa
-      if (citasRecords.isEmpty) {
-        citasRecords = await SupaFlow.client
-            .from('citas')
-            .select('*')
-            .eq('id_paciente', currentId)
-            .neq('estado', 'cancelada')
-            .order('fecha_hora', ascending: false)
-            .limit(1);
-      }
 
       if (citasRecords.isEmpty) {
         return null;
       }
 
-      final citaData = Map<String, dynamic>.from(citasRecords.first);
-      final doctorId = citaData['id_doctor']?.toString() ?? '';
-
-      // Obtener datos del doctor
-      Map<String, dynamic>? doctorData;
-      Map<String, dynamic>? userData;
-
-      if (doctorId.isNotEmpty) {
-        try {
-          final List<dynamic> docRes = await SupaFlow.client
-              .from('doctores')
-              .select('*')
-              .eq('id', doctorId)
-              .limit(1);
-          if (docRes.isNotEmpty) {
-            doctorData = Map<String, dynamic>.from(docRes.first);
-          }
-
-          final List<dynamic> userRes = await SupaFlow.client
-              .from('usuarios')
-              .select('*')
-              .eq('id', doctorId)
-              .limit(1);
-          if (userRes.isNotEmpty) {
-            userData = Map<String, dynamic>.from(userRes.first);
-          }
-        } catch (e) {
-          debugPrint('Error obteniendo doctor de la cita: $e');
-        }
-      }
-
-      final rawName = userData?['nombre']?.toString() ?? 'Dr. Especialista';
-      final doctorName = rawName.startsWith('Dr.') || rawName.startsWith('Dra.')
-          ? rawName
-          : 'Dr. $rawName';
-
-      final specialty = doctorData?['especialidad']?.toString() ?? 'Medicina General';
-      final motivo = citaData['motivo']?.toString();
-      final consultationType = (motivo != null && motivo.isNotEmpty)
-          ? motivo
-          : (isSpanish ? 'Consulta de $specialty' : '$specialty Consultation');
-
-      final photo = userData?['foto_url']?.toString() ??
-          'https://images.unsplash.com/photo-1622253692010-333f2da6031d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=600';
-
-      final phone = userData?['telefono']?.toString() ?? '+58 412 1234567';
-      final location = userData?['ciudad_origen']?.toString() ?? 'Consultorio Principal';
-      final status = citaData['estado']?.toString() ?? 'programada';
-
-      DateTime dt = DateTime.now().add(const Duration(days: 2));
-      if (citaData['fecha_hora'] != null) {
-        try {
-          dt = DateTime.parse(citaData['fecha_hora'].toString()).toLocal();
-        } catch (_) {}
-      }
-
-      // Formateo de fecha
-      final dayName = _getDayName(dt.weekday, isSpanish);
-      final monthName = _getMonthName(dt.month, isSpanish);
-      final formattedDate = '$dayName - ${dt.day} de $monthName';
-
-      // Formateo de hora
-      final startTimeStr = DateFormat('hh:mm a').format(dt);
-      final endDt = dt.add(Duration(minutes: (citaData['duracion_minutos'] as int?) ?? 45));
-      final endTimeStr = DateFormat('hh:mm a').format(endDt);
-      final formattedTime = '$startTimeStr - $endTimeStr';
-
-      return AppointmentItem(
-        id: citaData['id']?.toString() ?? '',
-        doctorId: doctorId,
-        doctorName: doctorName,
-        doctorPhoto: photo,
-        consultationType: consultationType,
-        dateTime: dt,
-        formattedDate: formattedDate,
-        formattedTime: formattedTime,
-        doctorPhone: phone,
-        location: location,
-        status: status,
+      return await _mapAppointmentItem(
+        Map<String, dynamic>.from(citasRecords.first),
+        isSpanish: isSpanish,
       );
     } catch (e) {
       debugPrint('Error en CitasService.getUpcomingAppointment: $e');
       return null;
     }
+  }
+
+  /// Obtiene todas las citas del paciente y marca como 'no_asistio' las pasadas sin atender
+  Future<List<AppointmentItem>> getMyAppointments({bool isSpanish = true}) async {
+    try {
+      final currentId = currentUserUid.isNotEmpty
+          ? currentUserUid
+          : (SupaFlow.client.auth.currentUser?.id ?? '');
+      if (currentId.isEmpty) return [];
+
+      final List<dynamic> rows = await SupaFlow.client
+          .from('citas')
+          .select('*')
+          .eq('id_paciente', currentId)
+          .order('fecha_hora', ascending: false);
+
+      final now = DateTime.now();
+      final inicioDeHoy = DateTime(now.year, now.month, now.day);
+      final List<AppointmentItem> items = [];
+
+      for (final raw in rows) {
+        final citaData = Map<String, dynamic>.from(raw as Map);
+        DateTime dt = now;
+        if (citaData['fecha_hora'] != null) {
+          dt = DateTime.tryParse(citaData['fecha_hora'].toString())?.toLocal() ?? now;
+        }
+        final estadoActual = (citaData['estado']?.toString() ?? '').toLowerCase().trim();
+        if (dt.isBefore(inicioDeHoy) &&
+            (estadoActual == 'solicitada' ||
+                estadoActual == 'confirmada' ||
+                estadoActual == 'en_espera' ||
+                estadoActual.isEmpty)) {
+          citaData['estado'] = 'no_asistio';
+          try {
+            await SupaFlow.client
+                .from('citas')
+                .update({'estado': 'no_asistio'})
+                .eq('id', citaData['id'].toString());
+          } catch (_) {}
+        }
+        final item = await _mapAppointmentItem(citaData, isSpanish: isSpanish);
+        items.add(item);
+      }
+      return items;
+    } catch (e) {
+      debugPrint('Error en CitasService.getMyAppointments: $e');
+      return [];
+    }
+  }
+
+  Future<AppointmentItem> _mapAppointmentItem(
+    Map<String, dynamic> citaData, {
+    bool isSpanish = true,
+  }) async {
+    final doctorId = citaData['id_doctor']?.toString() ?? '';
+
+    Map<String, dynamic>? doctorData;
+    Map<String, dynamic>? userData;
+
+    if (doctorId.isNotEmpty) {
+      try {
+        final List<dynamic> docRes = await SupaFlow.client
+            .from('doctores')
+            .select('*')
+            .eq('id', doctorId)
+            .limit(1);
+        if (docRes.isNotEmpty) {
+          doctorData = Map<String, dynamic>.from(docRes.first);
+        }
+
+        final List<dynamic> userRes = await SupaFlow.client
+            .from('usuarios')
+            .select('*')
+            .eq('id', doctorId)
+            .limit(1);
+        if (userRes.isNotEmpty) {
+          userData = Map<String, dynamic>.from(userRes.first);
+        }
+      } catch (e) {
+        debugPrint('Error obteniendo doctor de la cita: $e');
+      }
+    }
+
+    final rawName = userData?['nombre']?.toString() ?? 'Especialista';
+    final doctorName = rawName.startsWith('Dr.') || rawName.startsWith('Dra.')
+        ? rawName
+        : 'Dr. $rawName';
+
+    final specialty = doctorData?['especialidad']?.toString() ?? 'Medicina General';
+    final motivo = citaData['motivo']?.toString();
+    final consultationType = (motivo != null && motivo.isNotEmpty)
+        ? motivo
+        : (isSpanish ? 'Consulta de $specialty' : '$specialty Consultation');
+
+    final photo = userData?['foto_url']?.toString() ??
+        'https://images.unsplash.com/photo-1622253692010-333f2da6031d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=600';
+
+    final phone = userData?['telefono']?.toString() ?? '';
+    final location = userData?['ciudad_origen']?.toString() ?? 'Consultorio Principal';
+    final status = citaData['estado']?.toString() ?? 'programada';
+
+    DateTime dt = DateTime.now();
+    if (citaData['fecha_hora'] != null) {
+      try {
+        dt = DateTime.parse(citaData['fecha_hora'].toString()).toLocal();
+      } catch (_) {}
+    }
+
+    final dayName = _getDayName(dt.weekday, isSpanish);
+    final monthName = _getMonthName(dt.month, isSpanish);
+    final formattedDate = isSpanish
+        ? '$dayName - ${dt.day} de $monthName'
+        : '$dayName - $monthName ${dt.day}';
+
+    final startTimeStr = DateFormat('hh:mm a').format(dt);
+    final endDt = dt.add(Duration(minutes: (citaData['duracion_minutos'] as int?) ?? 45));
+    final endTimeStr = DateFormat('hh:mm a').format(endDt);
+    final formattedTime = '$startTimeStr - $endTimeStr';
+
+    return AppointmentItem(
+      id: citaData['id']?.toString() ?? '',
+      doctorId: doctorId,
+      doctorName: doctorName,
+      doctorPhoto: photo,
+      consultationType: consultationType,
+      dateTime: dt,
+      formattedDate: formattedDate,
+      formattedTime: formattedTime,
+      doctorPhone: phone,
+      location: location,
+      status: status,
+    );
   }
 
   static String _getDayName(int weekday, bool isSpanish) {
