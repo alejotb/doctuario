@@ -122,12 +122,12 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     if (isMobile) {
       return AppBar(
-        centerTitle: true,
+        centerTitle: false,
+        titleSpacing: 4,
         backgroundColor: Colors.white,
         foregroundColor: FlutterFlowTheme.of(context).primaryText,
         elevation: 0.5,
         title: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               width: 28,
@@ -147,10 +147,10 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                 doctorTitleFormatted,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             _buildDisponibilidadBadge(),
           ],
         ),

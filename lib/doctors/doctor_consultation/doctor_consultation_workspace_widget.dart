@@ -185,30 +185,41 @@ class _DoctorConsultationWorkspaceWidgetState
           ],
         ),
         actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 14),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.cloud_done_rounded,
-                    size: 15, color: Color(0xFF10B981)),
-                const SizedBox(width: 6),
-                Text(
-                  isEs ? 'Auto-guardado activo' : 'Auto-save active',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF475569),
+          Builder(
+            builder: (ctx) {
+              final isCompact = MediaQuery.of(ctx).size.width < 600;
+              final label = isEs ? 'Auto-guardado activo' : 'Auto-save active';
+              return Tooltip(
+                message: label,
+                child: Container(
+                  margin: EdgeInsets.only(right: isCompact ? 10 : 14),
+                  padding: EdgeInsets.symmetric(horizontal: isCompact ? 8 : 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.cloud_done_rounded,
+                          size: 15, color: Color(0xFF10B981)),
+                      if (!isCompact) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF475569),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ],
         bottom: TabBar(

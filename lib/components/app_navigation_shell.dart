@@ -153,9 +153,11 @@ class AppNavigationShell extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.location_on_rounded, size: 15, color: Color(0xFF0284C7)),
               const SizedBox(width: 4),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: isMobile ? 85 : (desktopMaxWidth ?? 240)),
-                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.mooli(fontSize: isMobile ? 11.5 : 12.5, fontWeight: FontWeight.w600, color: theme.primaryText)),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: isMobile ? 56 : (desktopMaxWidth ?? 240)),
+                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.mooli(fontSize: isMobile ? 11.5 : 12.5, fontWeight: FontWeight.w600, color: theme.primaryText)),
+                ),
               ),
               const SizedBox(width: 4),
               const Icon(Icons.edit_rounded, size: 13, color: Color(0xFF0284C7)),
@@ -296,15 +298,35 @@ class AppNavigationShell extends StatelessWidget {
                 ),
               )
             : AppBar(
-                backgroundColor: theme.secondaryBackground, elevation: 0.5, centerTitle: false, automaticallyImplyLeading: false,
-                title: _buildBrandLogo(context, size: 28, fontSz: 16, sub: doctorSubtitle),
+                backgroundColor: theme.secondaryBackground,
+                elevation: 0.5,
+                centerTitle: false,
+                automaticallyImplyLeading: false,
+                titleSpacing: 10,
+                title: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: _buildBrandLogo(context, size: 26, fontSz: 15, sub: doctorSubtitle),
+                ),
                 actions: [
                   if (actions != null) ...actions!,
-                  if (showLocationSelector) ...[Center(child: _buildLocationSelector(context, isMobile: true)), const SizedBox(width: 4)],
-                  Center(child: _buildThemeToggle(context)), const SizedBox(width: 4),
-                  Center(child: _buildLanguageSwitcher(context)), const SizedBox(width: 4),
-                  _buildNotificationBell(context), const SizedBox(width: 4),
-                  Center(child: _buildUserAvatar(context)), const SizedBox(width: 8),
+                  if (showLocationSelector) ...[
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 108),
+                        child: _buildLocationSelector(context, isMobile: true),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Center(child: _buildThemeToggle(context)),
+                  const SizedBox(width: 4),
+                  Center(child: _buildLanguageSwitcher(context)),
+                  const SizedBox(width: 4),
+                  _buildNotificationBell(context),
+                  const SizedBox(width: 4),
+                  Center(child: _buildUserAvatar(context)),
+                  const SizedBox(width: 8),
                 ],
               ),
         body: body,
