@@ -42,7 +42,9 @@ jobs:
             **/node_modules/**
 
       - name: Deploy build/web to second domain folder (if FTP_TARGET_DIR_2 is set)
-        if: secrets.FTP_TARGET_DIR_2 != ''
+        if: env.FTP_TARGET_DIR_2 != ''
+        env:
+          FTP_TARGET_DIR_2: ${{ secrets.FTP_TARGET_DIR_2 }}
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER_2 || secrets.FTP_SERVER }}
