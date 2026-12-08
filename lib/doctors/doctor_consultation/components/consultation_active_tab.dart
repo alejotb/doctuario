@@ -35,12 +35,16 @@ class ConsultationActiveTab extends StatefulWidget {
 class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   final _motivoCtrl = TextEditingController(), _evolucionCtrl = TextEditingController();
   final _diagnosticoCtrl = TextEditingController(), _tratamientoCtrl = TextEditingController();
+  final _textoCompletoCtrl = TextEditingController();
+  final _medicamentosCtrl = TextEditingController(), _tiempoTratamientoCtrl = TextEditingController(), _diasReposoCtrl = TextEditingController();
   final _paCtrl = TextEditingController(), _fcCtrl = TextEditingController();
   final _tempCtrl = TextEditingController(), _spo2Ctrl = TextEditingController();
 
   List<String> _estudiosDoctor = [], _estudiosSeleccionados = [];
   List<Map<String, dynamic>> _examenesSubidos = [];
   bool _isLoading = true, _isSavingDraft = false, _isFinalizing = false, _subiendoArchivo = false, _mostrarEstudios = false;
+  bool _modoTextoCompleto = false, _mostrarDocumentos = false;
+  String _tipoDocumento = 'receta';
   Timer? _autoSaveTimer;
 
   @override
@@ -52,7 +56,11 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   @override
   void dispose() {
     _autoSaveTimer?.cancel();
-    for (final c in [_motivoCtrl, _evolucionCtrl, _diagnosticoCtrl, _tratamientoCtrl, _paCtrl, _fcCtrl, _tempCtrl, _spo2Ctrl]) {
+    for (final c in [
+      _motivoCtrl, _evolucionCtrl, _diagnosticoCtrl, _tratamientoCtrl,
+      _textoCompletoCtrl, _medicamentosCtrl, _tiempoTratamientoCtrl, _diasReposoCtrl,
+      _paCtrl, _fcCtrl, _tempCtrl, _spo2Ctrl,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -102,6 +110,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     if (borrador != null && borrador.tieneContenido) {
       _motivoCtrl.text = borrador.motivo; _evolucionCtrl.text = borrador.evolucion;
       _diagnosticoCtrl.text = borrador.diagnostico; _tratamientoCtrl.text = borrador.tratamiento;
+      _textoCompletoCtrl.text = borrador.textoCompleto;
+      _medicamentosCtrl.text = borrador.medicamentos;
+      _tiempoTratamientoCtrl.text = borrador.tiempoTratamiento;
+      _diasReposoCtrl.text = borrador.diasReposo;
+      _modoTextoCompleto = borrador.modoTextoCompleto;
+      _tipoDocumento = borrador.tipoDocumento;
       _estudiosSeleccionados = List.from(borrador.estudiosSeleccionados);
       _examenesSubidos = List.from(borrador.examenesSubidos);
     } else {
@@ -119,12 +133,17 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       }
     } catch (_) {}
 
-    for (final c in [_motivoCtrl, _evolucionCtrl, _diagnosticoCtrl, _tratamientoCtrl, _paCtrl, _fcCtrl, _tempCtrl, _spo2Ctrl]) {
+    for (final c in [
+      _motivoCtrl, _evolucionCtrl, _diagnosticoCtrl, _tratamientoCtrl,
+      _textoCompletoCtrl, _medicamentosCtrl, _tiempoTratamientoCtrl, _diasReposoCtrl,
+      _paCtrl, _fcCtrl, _tempCtrl, _spo2Ctrl,
+    ]) {
       c.addListener(_programarAutoGuardado);
     }
     if (mounted) {
       setState(() {
         _mostrarEstudios = _estudiosSeleccionados.isNotEmpty || _examenesSubidos.isNotEmpty;
+        _mostrarDocumentos = _medicamentosCtrl.text.trim().isNotEmpty || _diasReposoCtrl.text.trim().isNotEmpty;
         _isLoading = false;
       });
     }
@@ -141,6 +160,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       diagnostico: _diagnosticoCtrl.text.trim(), tratamiento: _tratamientoCtrl.text.trim(),
       signosVitales: vitalsStr, estudiosSeleccionados: _estudiosSeleccionados,
       examenesSubidos: _examenesSubidos,
+      modoTextoCompleto: _modoTextoCompleto,
+      textoCompleto: _textoCompletoCtrl.text.trim(),
+      tipoDocumento: _tipoDocumento,
+      medicamentos: _medicamentosCtrl.text.trim(),
+      tiempoTratamiento: _tiempoTratamientoCtrl.text.trim(),
+      diasReposo: _diasReposoCtrl.text.trim(),
     );
 
     if (mounted) {
@@ -199,11 +224,116 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     }
   }
 
+  Future<void> _eliminarEstudio(String nombreEstudio, Map<String, dynamic> examen) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Eliminar estudio', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+        content: Text('¿Deseas eliminar "$nombreEstudio" y su archivo adjunto de esta consulta? Esta acción no se puede deshacer.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true) return;
+
+    try {
+      final idEx = examen['id']?.toString() ?? '';
+      if (idEx.isNotEmpty) {
+        await MedicalExamService().eliminarExamen(
+          idExamen: idEx,
+          archivoUrl: examen['archivo_url']?.toString(),
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _examenesSubidos.removeWhere((e) => e['id'] == examen['id']);
+        _estudiosSeleccionados.removeWhere((e) => e.toLowerCase() == nombreEstudio.toLowerCase());
+      });
+      await _guardarBorradorManual(mostrarSnack: false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('🗑️ Estudio "$nombreEstudio" eliminado.'), backgroundColor: const Color(0xFF475569)),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al eliminar estudio: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  String get _tituloDocumentoActual {
+    switch (_tipoDocumento) {
+      case 'orden':
+        return 'Orden Médica (Estudios / Laboratorio)';
+      case 'reposo':
+        return 'Reposo Médico / Constancia';
+      case 'interconsulta':
+        return 'Interconsulta / Derivación Médica';
+      case 'receta':
+      default:
+        return 'Receta Médica y Plan de Tratamiento';
+    }
+  }
+
+  void _abrirVistaPreviaDocumento() {
+    final diag = _modoTextoCompleto
+        ? (_textoCompletoCtrl.text.trim().isNotEmpty ? _textoCompletoCtrl.text.trim().split('\n').first : '')
+        : _diagnosticoCtrl.text.trim();
+    final trat = _tratamientoCtrl.text.trim();
+    final meds = _medicamentosCtrl.text.trim();
+    final estudiosTxt = _estudiosSeleccionados.isNotEmpty ? 'Estudios solicitados: ${_estudiosSeleccionados.join(', ')}' : '';
+
+    String contenido = '';
+    if (_tipoDocumento == 'orden') {
+      contenido = [if (estudiosTxt.isNotEmpty) estudiosTxt, if (trat.isNotEmpty) trat, if (_modoTextoCompleto && _textoCompletoCtrl.text.trim().isNotEmpty) _textoCompletoCtrl.text.trim()].join('\n\n');
+    } else if (_tipoDocumento == 'reposo') {
+      final dias = _diasReposoCtrl.text.trim();
+      contenido = [
+        if (dias.isNotEmpty) 'Se indica reposo médico por $dias días.',
+        if (diag.isNotEmpty) 'Diagnóstico: $diag',
+        if (trat.isNotEmpty) trat,
+      ].join('\n\n');
+    } else {
+      contenido = _modoTextoCompleto
+          ? _textoCompletoCtrl.text.trim()
+          : [if (trat.isNotEmpty) trat, if (estudiosTxt.isNotEmpty) estudiosTxt].join('\n\n');
+    }
+
+    MedicalPrintPreviewDialog.show(
+      context,
+      tituloDocumento: _tituloDocumentoActual,
+      doctorNombre: 'Doctor',
+      pacienteNombre: widget.paciente?.nombre ?? 'Paciente',
+      pacienteIdentificacion: widget.paciente?.cedula,
+      diagnostico: diag.isNotEmpty ? diag : null,
+      contenidoPrincipal: contenido.isNotEmpty ? contenido : 'Emisión de $_tituloDocumentoActual.',
+      medicamentos: meds.isNotEmpty ? meds : (trat.isNotEmpty ? trat : null),
+      tiempoTratamiento: _tiempoTratamientoCtrl.text.trim().isNotEmpty ? _tiempoTratamientoCtrl.text.trim() : null,
+      diasReposo: _diasReposoCtrl.text.trim().isNotEmpty ? _diasReposoCtrl.text.trim() : null,
+    );
+  }
+
   Future<void> _finalizarConsulta() async {
-    final diag = _diagnosticoCtrl.text.trim(), evo = _evolucionCtrl.text.trim(), mot = _motivoCtrl.text.trim();
-    if (mot.isEmpty && diag.isEmpty && evo.isEmpty) {
+    final fullText = _textoCompletoCtrl.text.trim();
+    final diag = _modoTextoCompleto
+        ? (fullText.isNotEmpty ? fullText.split('\n').first : '')
+        : _diagnosticoCtrl.text.trim();
+    final evo = _modoTextoCompleto ? fullText : _evolucionCtrl.text.trim();
+    final mot = _motivoCtrl.text.trim();
+    final trat = _tratamientoCtrl.text.trim();
+
+    if (mot.isEmpty && diag.isEmpty && evo.isEmpty && fullText.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Por favor ingresa al menos el motivo o diagnóstico de la consulta.'), backgroundColor: Colors.orange,
+        content: Text('Por favor ingresa al menos el motivo, evolución o diagnóstico de la consulta.'), backgroundColor: Colors.orange,
       ));
       return;
     }
@@ -229,18 +359,34 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       final pacId = widget.cita.idPaciente;
       if (pacId != null) {
         final vitalsStr = 'PA: ${_paCtrl.text.trim()} | FC: ${_fcCtrl.text.trim()} | T: ${_tempCtrl.text.trim()} | SpO2: ${_spo2Ctrl.text.trim()}';
+        final meds = _medicamentosCtrl.text.trim();
+        final tratFinal = [
+          if (meds.isNotEmpty) 'Medicamentos: $meds',
+          if (_tiempoTratamientoCtrl.text.trim().isNotEmpty) 'Duración: ${_tiempoTratamientoCtrl.text.trim()}',
+          if (trat.isNotEmpty) trat,
+          if (_modoTextoCompleto && trat.isEmpty && meds.isEmpty) fullText,
+        ].join(' | ');
+
         await ClinicalHistoryService().guardarHistoriaClinica(
           idPaciente: pacId, idDoctor: widget.idDoctor, idCita: widget.cita.id,
           motivoConsulta: mot.isNotEmpty ? mot : 'Consulta Médica', sintomas: evo,
-          examenFisico: vitalsStr, diagnostico: diag.isNotEmpty ? diag : mot,
-          tratamiento: _tratamientoCtrl.text.trim(),
+          examenFisico: vitalsStr, diagnostico: diag.isNotEmpty ? diag : (mot.isNotEmpty ? mot : 'Consulta Médica'),
+          tratamiento: tratFinal,
+          datosAdicionalesJson: {
+            'tipo_documento': _tipoDocumento,
+            'modo_texto_completo': _modoTextoCompleto,
+            if (_diasReposoCtrl.text.trim().isNotEmpty) 'dias_reposo': _diasReposoCtrl.text.trim(),
+            if (meds.isNotEmpty) 'medicamentos': meds,
+            if (_tiempoTratamientoCtrl.text.trim().isNotEmpty) 'tiempo_tratamiento': _tiempoTratamientoCtrl.text.trim(),
+            if (_estudiosSeleccionados.isNotEmpty) 'estudios_solicitados': _estudiosSeleccionados,
+          },
         );
       }
 
       final docClient = DualDatabaseConfig.instance.doctorClient;
       await docClient.from('citas').update({
         'estado': 'completada', 'es_borrador': false, 'borrador_consulta': null,
-        'notas_medicas': _diagnosticoCtrl.text.trim().isNotEmpty ? 'Dx: ${_diagnosticoCtrl.text.trim()}' : null,
+        'notas_medicas': diag.isNotEmpty ? 'Dx: $diag' : null,
       }).eq('id', widget.cita.id);
 
       await DoctorConsultationDraftService.instance.limpiarBorrador(widget.cita.id);
@@ -295,25 +441,240 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) return const Center(child: CircularProgressIndicator());
-    return ListView(padding: const EdgeInsets.all(20), children: [_buildSeccionClinica(), const SizedBox(height: 20), _buildSeccionEstudios(), const SizedBox(height: 24), _buildBarraAccionesInferior()]);
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        _buildSeccionSignosVitales(),
+        const SizedBox(height: 16),
+        _buildSeccionClinica(),
+        const SizedBox(height: 16),
+        _buildSeccionDocumentos(),
+        const SizedBox(height: 16),
+        _buildSeccionEstudios(),
+        const SizedBox(height: 24),
+        _buildBarraAccionesInferior(),
+      ],
+    );
   }
+
+  Widget _buildSeccionSignosVitales() => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.monitor_heart_rounded, color: Color(0xFFE11D48), size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  'Signos Vitales de Esta Consulta',
+                  style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final itemWidth = constraints.maxWidth >= 640
+                    ? (constraints.maxWidth - 36) / 4
+                    : (constraints.maxWidth - 12) / 2;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  children: [
+                    SizedBox(width: itemWidth, child: _buildInput('Presión Arterial (PA)', _paCtrl, 'Ej: 120/80 mmHg')),
+                    SizedBox(width: itemWidth, child: _buildInput('Frec. Cardíaca (FC)', _fcCtrl, 'Ej: 76 lpm')),
+                    SizedBox(width: itemWidth, child: _buildInput('Temperatura (°C)', _tempCtrl, 'Ej: 36.5 °C')),
+                    SizedBox(width: itemWidth, child: _buildInput('Saturación (SpO2)', _spo2Ctrl, 'Ej: 98 %')),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      );
 
   Widget _buildSeccionClinica() => Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [const Icon(Icons.medical_information_rounded, color: Color(0xFF0284C7), size: 20), const SizedBox(width: 8), Text('Evolución y Diagnóstico de Hoy', style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)))]),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.medical_information_rounded, color: Color(0xFF0284C7), size: 20),
+                const SizedBox(width: 8),
+                Text('Evolución y Diagnóstico de Hoy', style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B))),
+              ],
+            ),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment<bool>(value: false, icon: Icon(Icons.view_agenda_outlined, size: 15), label: Text('Por Bloques', style: TextStyle(fontSize: 12))),
+                ButtonSegment<bool>(value: true, icon: Icon(Icons.notes_rounded, size: 15), label: Text('Texto Completo', style: TextStyle(fontSize: 12))),
+              ],
+              selected: {_modoTextoCompleto},
+              onSelectionChanged: (sel) {
+                setState(() => _modoTextoCompleto = sel.first);
+                _guardarBorradorManual(mostrarSnack: false);
+              },
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 14),
         _buildInput('Motivo de Consulta', _motivoCtrl, 'Ej: Dolor abdominal recurrente, fiebre...', maxLines: 1),
         const SizedBox(height: 10),
-        _buildInput('Evolución / Síntomas Actuales', _evolucionCtrl, 'Descripción del estado del paciente en la consulta de hoy...', maxLines: 3),
-        const SizedBox(height: 10),
-        _buildInput('Diagnóstico', _diagnosticoCtrl, 'Ej: Gastroenteritis aguda, Hipertensión arterial...', maxLines: 2),
-        const SizedBox(height: 10),
-        _buildInput('Tratamiento / Récipe Médico / Indicaciones', _tratamientoCtrl, 'Medicamentos, dosis, frecuencia y cuidados indicados...', maxLines: 4),
+        if (_modoTextoCompleto) ...[
+          _buildInput(
+            'Nota Clínica Completa (Evolución, Diagnóstico e Indicaciones)',
+            _textoCompletoCtrl,
+            'Redacta la evolución completa del paciente en párrafos libres...',
+            maxLines: 9,
+          ),
+        ] else ...[
+          _buildInput('Evolución / Síntomas Actuales', _evolucionCtrl, 'Descripción del estado del paciente en la consulta de hoy...', maxLines: 3),
+          const SizedBox(height: 10),
+          _buildInput('Diagnóstico', _diagnosticoCtrl, 'Ej: Gastroenteritis aguda, Hipertensión arterial...', maxLines: 2),
+          const SizedBox(height: 10),
+          _buildInput('Tratamiento / Récipe Médico / Indicaciones', _tratamientoCtrl, 'Medicamentos, dosis, frecuencia y cuidados indicados...', maxLines: 4),
+        ],
       ]),
     );
+
+  Widget _buildSeccionDocumentos() {
+    const tipos = <Map<String, dynamic>>[
+      {'id': 'receta', 'label': 'Receta Médica', 'icon': Icons.medication_rounded},
+      {'id': 'orden', 'label': 'Orden de Exámenes', 'icon': Icons.assignment_rounded},
+      {'id': 'reposo', 'label': 'Reposo Médico', 'icon': Icons.hotel_rounded},
+      {'id': 'interconsulta', 'label': 'Interconsulta', 'icon': Icons.send_rounded},
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFDDD6FE)),
+        boxShadow: [BoxShadow(color: const Color(0xFF7C3AED).withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(children: [
+                  const Icon(Icons.description_rounded, color: Color(0xFF7C3AED), size: 20),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Documentos Médicos de Esta Consulta',
+                      style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ]),
+              ),
+              Switch.adaptive(
+                value: _mostrarDocumentos,
+                activeTrackColor: const Color(0xFF7C3AED),
+                onChanged: (v) => setState(() => _mostrarDocumentos = v),
+              ),
+            ],
+          ),
+          if (_mostrarDocumentos) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Prepara e imprime recetas, órdenes de estudios, reposos o interconsultas directamente desde aquí.',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: tipos.map((t) {
+                final selected = _tipoDocumento == t['id'];
+                return ChoiceChip(
+                  avatar: Icon(t['icon'] as IconData, size: 16, color: selected ? const Color(0xFF6D28D9) : const Color(0xFF64748B)),
+                  label: Text(
+                    t['label'] as String,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                      color: selected ? const Color(0xFF5B21B6) : const Color(0xFF334155),
+                    ),
+                  ),
+                  selected: selected,
+                  selectedColor: const Color(0xFFEDE9FE),
+                  backgroundColor: const Color(0xFFF8FAFC),
+                  side: BorderSide(color: selected ? const Color(0xFF7C3AED) : const Color(0xFFCBD5E1)),
+                  onSelected: (_) {
+                    setState(() => _tipoDocumento = t['id'] as String);
+                    _guardarBorradorManual(mostrarSnack: false);
+                  },
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 12),
+            if (_tipoDocumento == 'receta') ...[
+              _buildInput('Medicamentos y Dosis (para el Récipe)', _medicamentosCtrl, 'Ej: Amoxicilina 500mg cada 8h, Ibuprofeno 400mg...', maxLines: 2),
+              const SizedBox(height: 10),
+              _buildInput('Duración del Tratamiento', _tiempoTratamientoCtrl, 'Ej: 7 días', maxLines: 1),
+            ] else if (_tipoDocumento == 'reposo') ...[
+              _buildInput('Días de Reposo Médico', _diasReposoCtrl, 'Ej: 3', maxLines: 1),
+            ] else if (_tipoDocumento == 'orden') ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Text(
+                  _estudiosSeleccionados.isEmpty
+                      ? 'Tip: Selecciona los estudios abajo en "Estudios y Exámenes" para incluirlos automáticamente en la orden.'
+                      : 'Estudios incluidos en la orden: ${_estudiosSeleccionados.join(', ')}',
+                  style: TextStyle(fontSize: 12, color: _estudiosSeleccionados.isEmpty ? Colors.grey.shade600 : const Color(0xFF0F172A)),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF7C3AED),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                icon: const Icon(Icons.print_rounded, size: 17),
+                label: Text('Previsualizar / Imprimir ${_tituloDocumentoActual.split(' ').first}'),
+                onPressed: _abrirVistaPreviaDocumento,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
   Widget _buildSeccionEstudios() {
     return Container(
@@ -457,6 +818,11 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                           icon: const Icon(Icons.upload_file_rounded, size: 18, color: Color(0xFF64748B)),
                           onPressed: () => _subirArchivoParaEstudio(est),
                         ),
+                        IconButton(
+                          tooltip: 'Eliminar estudio',
+                          icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+                          onPressed: () => _eliminarEstudio(est, subido.first),
+                        ),
                       ] else ...[
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
@@ -467,6 +833,16 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                           icon: const Icon(Icons.attach_file_rounded, size: 14),
                           label: const Text('Subir Resultado'),
                           onPressed: () => _subirArchivoParaEstudio(est),
+                        ),
+                        IconButton(
+                          tooltip: 'Quitar de esta consulta',
+                          icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
+                          onPressed: () {
+                            setState(() {
+                              _estudiosSeleccionados.removeWhere((e) => e.toLowerCase() == est.toLowerCase());
+                            });
+                            _guardarBorradorManual(mostrarSnack: false);
+                          },
                         ),
                       ],
                     ],

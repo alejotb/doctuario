@@ -15,6 +15,12 @@ class ConsultaBorrador {
   final String signosVitales;
   final List<String> estudiosSeleccionados;
   final List<Map<String, dynamic>> examenesSubidos;
+  final bool modoTextoCompleto;
+  final String textoCompleto;
+  final String tipoDocumento;
+  final String medicamentos;
+  final String tiempoTratamiento;
+  final String diasReposo;
   final DateTime fechaActualizacion;
 
   const ConsultaBorrador({
@@ -28,6 +34,12 @@ class ConsultaBorrador {
     this.signosVitales = '',
     this.estudiosSeleccionados = const [],
     this.examenesSubidos = const [],
+    this.modoTextoCompleto = false,
+    this.textoCompleto = '',
+    this.tipoDocumento = 'receta',
+    this.medicamentos = '',
+    this.tiempoTratamiento = '',
+    this.diasReposo = '',
     required this.fechaActualizacion,
   });
 
@@ -42,6 +54,12 @@ class ConsultaBorrador {
         'signos_vitales': signosVitales,
         'estudios_seleccionados': estudiosSeleccionados,
         'examenes_subidos': examenesSubidos,
+        'modo_texto_completo': modoTextoCompleto,
+        'texto_completo': textoCompleto,
+        'tipo_documento': tipoDocumento,
+        'medicamentos': medicamentos,
+        'tiempo_tratamiento': tiempoTratamiento,
+        'dias_reposo': diasReposo,
         'fecha_actualizacion': fechaActualizacion.toUtc().toIso8601String(),
       };
 
@@ -82,6 +100,12 @@ class ConsultaBorrador {
       signosVitales: map['signos_vitales']?.toString() ?? '',
       estudiosSeleccionados: estudios,
       examenesSubidos: examenes,
+      modoTextoCompleto: map['modo_texto_completo'] == true,
+      textoCompleto: map['texto_completo']?.toString() ?? '',
+      tipoDocumento: map['tipo_documento']?.toString() ?? 'receta',
+      medicamentos: map['medicamentos']?.toString() ?? '',
+      tiempoTratamiento: map['tiempo_tratamiento']?.toString() ?? '',
+      diasReposo: map['dias_reposo']?.toString() ?? '',
       fechaActualizacion: fecha,
     );
   }
@@ -91,6 +115,9 @@ class ConsultaBorrador {
       evolucion.trim().isNotEmpty ||
       diagnostico.trim().isNotEmpty ||
       tratamiento.trim().isNotEmpty ||
+      textoCompleto.trim().isNotEmpty ||
+      medicamentos.trim().isNotEmpty ||
+      diasReposo.trim().isNotEmpty ||
       estudiosSeleccionados.isNotEmpty ||
       examenesSubidos.isNotEmpty;
 }
@@ -119,6 +146,12 @@ class DoctorConsultationDraftService {
     String signosVitales = '',
     List<String> estudiosSeleccionados = const [],
     List<Map<String, dynamic>> examenesSubidos = const [],
+    bool modoTextoCompleto = false,
+    String textoCompleto = '',
+    String tipoDocumento = 'receta',
+    String medicamentos = '',
+    String tiempoTratamiento = '',
+    String diasReposo = '',
   }) async {
     final borrador = ConsultaBorrador(
       idCita: idCita,
@@ -131,6 +164,12 @@ class DoctorConsultationDraftService {
       signosVitales: signosVitales,
       estudiosSeleccionados: estudiosSeleccionados,
       examenesSubidos: examenesSubidos,
+      modoTextoCompleto: modoTextoCompleto,
+      textoCompleto: textoCompleto,
+      tipoDocumento: tipoDocumento,
+      medicamentos: medicamentos,
+      tiempoTratamiento: tiempoTratamiento,
+      diasReposo: diasReposo,
       fechaActualizacion: DateTime.now(),
     );
 
