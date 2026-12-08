@@ -302,23 +302,10 @@ class AppNavigationShell extends StatelessWidget {
                 elevation: 0.5,
                 centerTitle: false,
                 automaticallyImplyLeading: false,
-                titleSpacing: 10,
-                title: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: _buildBrandLogo(context, size: 26, fontSz: 15, sub: doctorSubtitle),
-                ),
+                titleSpacing: 12,
+                title: _buildBrandLogo(context, size: 26, fontSz: 15.5, sub: doctorSubtitle),
                 actions: [
                   if (actions != null) ...actions!,
-                  if (showLocationSelector) ...[
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 108),
-                        child: _buildLocationSelector(context, isMobile: true),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                  ],
                   Center(child: _buildThemeToggle(context)),
                   const SizedBox(width: 4),
                   Center(child: _buildLanguageSwitcher(context)),
@@ -328,6 +315,28 @@ class AppNavigationShell extends StatelessWidget {
                   Center(child: _buildUserAvatar(context)),
                   const SizedBox(width: 8),
                 ],
+                bottom: showLocationSelector
+                    ? PreferredSize(
+                        preferredSize: const Size.fromHeight(44),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                          decoration: BoxDecoration(
+                            color: theme.secondaryBackground,
+                            border: Border(
+                              bottom: BorderSide(color: theme.alternate, width: 0.5),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _buildLocationSelector(context, isMobile: false, desktopMaxWidth: 500),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : null,
               ),
         body: body,
         bottomNavigationBar: isDesktop ? null : Container(
