@@ -417,15 +417,36 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
         actions: [
           OutlinedButton.icon(
             icon: const Icon(Icons.print_rounded, size: 16), label: const Text('Imprimir Récipe'),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              MedicalPrintPreviewDialog.show(
-                context, tituloDocumento: 'Receta Médica y Plan de Tratamiento', doctorNombre: 'Doctor',
+              final trat = _tratamientoCtrl.text.trim();
+              final meds = _medicamentosCtrl.text.trim();
+              final diag = _modoTextoCompleto
+                  ? (_textoCompletoCtrl.text.trim().isNotEmpty ? _textoCompletoCtrl.text.trim().split('\n').first : '')
+                  : _diagnosticoCtrl.text.trim();
+              await MedicalPrintPreviewDialog.show(
+                context,
+                tituloDocumento: _tituloDocumentoActual,
+                doctorNombre: 'Doctor',
                 pacienteNombre: widget.paciente?.nombre ?? 'Paciente',
-                contenidoPrincipal: _tratamientoCtrl.text.trim().isNotEmpty ? _tratamientoCtrl.text.trim() : 'Tratamiento indicado.',
-                diagnostico: _diagnosticoCtrl.text.trim(), medicamentos: _tratamientoCtrl.text.trim(),
+                pacienteIdentificacion: widget.paciente?.cedula,
+                contenidoPrincipal: trat.isNotEmpty
+                    ? trat
+                    : (_modoTextoCompleto && _textoCompletoCtrl.text.trim().isNotEmpty
+                        ? _textoCompletoCtrl.text.trim()
+                        : 'Tratamiento indicado.'),
+                diagnostico: diag,
+                medicamentos: meds.isNotEmpty ? meds : trat,
+                tiempoTratamiento: _tiempoTratamientoCtrl.text.trim().isNotEmpty
+                    ? _tiempoTratamientoCtrl.text.trim()
+                    : null,
+                diasReposo: _diasReposoCtrl.text.trim().isNotEmpty
+                    ? _diasReposoCtrl.text.trim()
+                    : null,
               );
-              widget.onConsultaFinalizada();
+              if (mounted) {
+                widget.onConsultaFinalizada();
+              }
             },
           ),
           ElevatedButton(

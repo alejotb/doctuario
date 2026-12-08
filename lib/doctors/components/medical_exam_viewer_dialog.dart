@@ -305,35 +305,44 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
     }
   }
 
-  void _imprimirReporte() {
+  Future<void> _imprimirReporte() async {
     final fechaStr = widget.examen.fechaEstudio != null
         ? DateFormat('dd/MM/yyyy').format(widget.examen.fechaEstudio!)
         : 'No especificada';
     final targetUrl = _secureUrl ?? widget.examen.archivoUrl;
+    final hallazgos = widget.examen.hallazgos?.trim();
+    final notas = widget.examen.notas?.trim();
+    final textoResumen = [
+      'ESTUDIO: ${widget.examen.titulo ?? "Estudio Clínico"}',
+      'Categoría: ${widget.examen.tipoExamen ?? "General"} • Fecha: $fechaStr',
+      if (hallazgos != null && hallazgos.isNotEmpty) '\nHallazgos:\n$hallazgos',
+      if (notas != null && notas.isNotEmpty && notas != hallazgos) '\nNotas:\n$notas',
+    ].join('\n');
 
-    MedicalReportPrinterService.instance.mostrarReporteImprimible(
-      context: context,
-      tituloDocumento: 'Informe de Estudio Médico',
-      paciente: widget.paciente,
-      doctorUsuario: SupaFlow.client.auth.currentUser != null
-          ? UsuariosRow({
-              'id': SupaFlow.client.auth.currentUser!.id,
-              'nombre': 'Médico Tratante',
-            })
-          : null,
-      doctorInfo: null,
-      contenidoCuerpo: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'ESTUDIO: ${widget.examen.titulo ?? "Estudio Clínico"}',
-            style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Categoría: ${widget.examen.tipoExamen ?? "General"} • Fecha: $fechaStr',
-            style: const TextStyle(fontSize: 12, color: Colors.black54),
-          ),
+    if (_esPdf && mounted) {
+      setState(() => _ocultarPdfTemporal = true);
+    }
+
+    try {
+      await MedicalReportPrinterService.instance.mostrarReporteImprimible(
+        context: context,
+        tituloDocumento: 'Informe de Estudio Médico',
+        paciente: widget.paciente,
+        doctorUsuario: null,
+        doctorInfo: null,
+        textoLibreInicial: textoResumen,
+        contenidoCuerpo: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'ESTUDIO: ${widget.examen.titulo ?? "Estudio Clínico"}',
+              style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Categoría: ${widget.examen.tipoExamen ?? "General"} • Fecha: $fechaStr',
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
+            ),
           if (_esImagen && targetUrl != null && targetUrl.isNotEmpty) ...[
             const SizedBox(height: 14),
             ClipRRect(
@@ -377,6 +386,11 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
       ),
       notasPie: 'Documento expedido mediante la plataforma clínica Doctuario / MediConnect.',
     );
+    } finally {
+      if (_esPdf && mounted) {
+        setState(() => _ocultarPdfTemporal = false);
+      }
+    }
   }
 
   @override

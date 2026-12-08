@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../backend/supabase/supabase.dart';
+import 'web_print_helper.dart';
 
 /// Servicio para generar, previsualizar e imprimir reportes médicos
 /// (Historias Clínicas, Evoluciones y Resultados de Estudios) con membrete/logo.
@@ -35,7 +36,8 @@ class MedicalReportPrinterService {
         ((docInfoEfectivo?.logoUrl?.trim().isEmpty ?? true) ||
             (docInfoEfectivo?.especialidad?.trim().isEmpty ?? true))) {
       try {
-        final res = await SupaFlow.client
+        final docClient = DualDatabaseConfig.instance.doctorClient;
+        final res = await docClient
             .from('doctores')
             .select()
             .eq('id', docId)
@@ -59,11 +61,14 @@ class MedicalReportPrinterService {
       } catch (_) {}
     }
 
+    final metaLogo = SupaFlow.client.auth.currentUser?.userMetadata?['logo_url']
+        ?.toString()
+        .trim();
     final effectiveLogo = (logoUrl != null && logoUrl.trim().isNotEmpty)
         ? logoUrl.trim()
         : ((docInfoEfectivo?.logoUrl?.trim().isNotEmpty ?? false)
             ? docInfoEfectivo!.logoUrl!.trim()
-            : null);
+            : ((metaLogo != null && metaLogo.isNotEmpty) ? metaLogo : null));
 
     bool esMediaHoja = false;
     bool usarTextoLibre = false;
@@ -120,17 +125,44 @@ class MedicalReportPrinterService {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             TextButton.icon(
-                              onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      esMediaHoja
-                                          ? '📄 Preparando impresión en Media Hoja...'
-                                          : '📄 Preparando impresión en Hoja Completa...',
-                                    ),
-                                    duration: const Duration(seconds: 2),
-                                  ),
+                              onPressed: () async {
+                                final nombreDoc = docUsrEfectivo?.nombre ??
+                                    SupaFlow.client.auth.currentUser
+                                        ?.userMetadata?['nombre']
+                                        ?.toString() ??
+                                    'Doctor Tratante';
+                                final docNombreFmt = nombreDoc.startsWith('Dr')
+                                    ? nombreDoc
+                                    : 'Dr(a). $nombreDoc';
+                                final cuerpo = textoLibreCtrl.text.trim().isNotEmpty
+                                    ? textoLibreCtrl.text.trim()
+                                    : (notasPie ?? tituloDocumento);
+                                await printHtmlDocument(
+                                  tituloDocumento: tituloDocumento,
+                                  doctorNombre: docNombreFmt,
+                                  doctorEspecialidad: docInfoEfectivo?.especialidad,
+                                  doctorColegiatura: docInfoEfectivo?.nroColegiatura,
+                                  doctorClinica: docInfoEfectivo?.clinicasReferencia,
+                                  logoUrl: effectiveLogo,
+                                  pacienteNombre: paciente?.nombre ?? 'Paciente',
+                                  pacienteIdentificacion: paciente?.cedula,
+                                  fechaStr: DateFormat('dd/MM/yyyy - hh:mm a')
+                                      .format(DateTime.now()),
+                                  cuerpoTexto: cuerpo,
+                                  esMediaHoja: esMediaHoja,
                                 );
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        esMediaHoja
+                                            ? '🖨️ Documento enviado a impresión (Media Hoja).'
+                                            : '🖨️ Documento enviado a impresión (Hoja Completa).',
+                                      ),
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                                }
                               },
                               icon: const Icon(Icons.print, size: 18),
                               label: const Text('Imprimir'),
