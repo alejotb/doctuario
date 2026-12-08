@@ -52,21 +52,25 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
   String? _secureUrl;
   bool _cargandoUrl = true;
   bool _guardandoRevisado = false;
+  bool _guardandoHallazgos = false;
   bool _ocultarPdfTemporal = false;
   late String _estadoActual;
   late String _hallazgosActuales;
+  late final TextEditingController _hallazgosCtrl;
 
   @override
   void initState() {
     super.initState();
     _estadoActual = widget.examen.estado ?? 'por_revisar';
     _hallazgosActuales = widget.examen.hallazgos ?? widget.examen.notas ?? '';
+    _hallazgosCtrl = TextEditingController(text: _hallazgosActuales);
     _resolverUrl();
   }
 
   @override
   void dispose() {
     _transformController.dispose();
+    _hallazgosCtrl.dispose();
     super.dispose();
   }
 
@@ -113,15 +117,52 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
     return url.contains('.pdf');
   }
 
+  Future<void> _guardarHallazgos() async {
+    final texto = _hallazgosCtrl.text.trim();
+    setState(() => _guardandoHallazgos = true);
+    try {
+      await MedicalExamService().guardarHallazgosYRevisar(
+        idExamen: widget.examen.id,
+        hallazgos: texto,
+      );
+      if (mounted) {
+        setState(() {
+          _hallazgosActuales = texto;
+          _estadoActual = 'revisado';
+          _guardandoHallazgos = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('✅ Hallazgos guardados en el estudio.'),
+            backgroundColor: Colors.teal,
+          ),
+        );
+        widget.onActualizado?.call();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _guardandoHallazgos = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al guardar hallazgos: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _marcarRevisado() async {
+    final texto = _hallazgosCtrl.text.trim();
     setState(() => _guardandoRevisado = true);
     try {
       await MedicalExamService().marcarComoRevisado(
         idExamen: widget.examen.id,
-        hallazgos: _hallazgosActuales,
+        hallazgos: texto,
       );
       if (mounted) {
         setState(() {
+          _hallazgosActuales = texto;
           _estadoActual = 'revisado';
           _guardandoRevisado = false;
         });
@@ -518,36 +559,84 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Icon(
-                                    Icons.psychology_alt_rounded,
-                                    size: 18,
-                                    color: Color(0xFF0284C7),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.psychology_alt_rounded,
+                                        size: 18,
+                                        color: Color(0xFF0284C7),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        isEs ? 'Hallazgos Clínicos y Dictamen' : 'Clinical Findings',
+                                        style: GoogleFonts.mooli(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: const Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    isEs ? 'Hallazgos Clínicos y Dictamen' : 'Clinical Findings',
-                                    style: GoogleFonts.mooli(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: const Color(0xFF0F172A),
+                                  if (widget.puedeMarcarRevisado)
+                                    TextButton.icon(
+                                      onPressed: _guardandoHallazgos ? null : _guardarHallazgos,
+                                      icon: _guardandoHallazgos
+                                          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                                          : const Icon(Icons.save_outlined, size: 16),
+                                      label: Text(
+                                        _guardandoHallazgos
+                                            ? (isEs ? 'Guardando...' : 'Saving...')
+                                            : (isEs ? 'Guardar Hallazgos' : 'Save Findings'),
+                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                      ),
                                     ),
-                                  ),
                                 ],
                               ),
                               const Divider(height: 18),
-                              Text(
-                                _hallazgosActuales.isNotEmpty
-                                    ? _hallazgosActuales
-                                    : (isEs
-                                        ? 'Sin hallazgos clínicos registrados aún.'
-                                        : 'No findings recorded yet.'),
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  height: 1.45,
-                                  color: Color(0xFF334155),
+                              if (widget.puedeMarcarRevisado)
+                                TextField(
+                                  controller: _hallazgosCtrl,
+                                  maxLines: 4,
+                                  minLines: 2,
+                                  onChanged: (v) => _hallazgosActuales = v,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    height: 1.45,
+                                    color: Color(0xFF1E293B),
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: isEs
+                                        ? 'Escribe aquí los hallazgos clínicos, interpretación o dictamen del estudio...'
+                                        : 'Write clinical findings or interpretation here...',
+                                    hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+                                    filled: true,
+                                    fillColor: const Color(0xFFF8FAFC),
+                                    contentPadding: const EdgeInsets.all(12),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                    ),
+                                  ),
+                                )
+                              else
+                                Text(
+                                  _hallazgosActuales.isNotEmpty
+                                      ? _hallazgosActuales
+                                      : (isEs
+                                          ? 'Sin hallazgos clínicos registrados aún.'
+                                          : 'No findings recorded yet.'),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    height: 1.45,
+                                    color: Color(0xFF334155),
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ),

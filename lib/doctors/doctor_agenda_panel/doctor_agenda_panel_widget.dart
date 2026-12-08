@@ -296,8 +296,16 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
           .compareTo(b.fechaEntrega ?? b.createdAt.add(const Duration(days: 7))));
       final idsPacientesExamenes = _examenesPendientes.map((e) => e.idPaciente).whereType<String>().toSet().toList();
       if (idsPacientesExamenes.isNotEmpty) {
-        final usuariosEx = await UsuariosTable().queryRows(queryFn: (q) => q.inFilter('id', idsPacientesExamenes));
-        _pacientesExamenesMap = {for (var u in usuariosEx) u.id: u};
+        final faltantesEx = idsPacientesExamenes.where((id) => !_pacientesMap.containsKey(id) || (_pacientesMap[id]?.nombre?.trim().isEmpty ?? true)).toList();
+        if (faltantesEx.isNotEmpty) {
+          await _llenarPacientesMap(faltantesEx);
+        }
+        _pacientesExamenesMap = {
+          for (final id in idsPacientesExamenes)
+            if (_pacientesMap.containsKey(id)) id: _pacientesMap[id]!,
+        };
+      } else {
+        _pacientesExamenesMap = {};
       }
     } catch (e) {
       debugPrint('Error cargando agenda del doctor: $e');

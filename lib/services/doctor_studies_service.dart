@@ -164,19 +164,23 @@ class DoctorStudiesService {
 
       if (storedJson != null && storedJson.isNotEmpty) {
         final List<dynamic> decoded = jsonDecode(storedJson);
-        return decoded
+        final lista = decoded
             .map((item) =>
                 DoctorEstudioConfig.fromJson(Map<String, dynamic>.from(item)))
             .toList();
+        lista.sort((a, b) => (b.activo ? 1 : 0).compareTo(a.activo ? 1 : 0));
+        return lista;
       }
     } catch (e) {
       debugPrint('Error leyendo estudios configurados en SharedPreferences: $e');
     }
 
     // Si aún no ha configurado sus estudios, retornamos la plantilla predeterminada
-    return List<DoctorEstudioConfig>.from(
+    final defaults = List<DoctorEstudioConfig>.from(
       estudiosPredeterminados.map((e) => e.copyWith()),
     );
+    defaults.sort((a, b) => (b.activo ? 1 : 0).compareTo(a.activo ? 1 : 0));
+    return defaults;
   }
 
   /// Retorna únicamente los estudios que el doctor tiene marcados como activos
