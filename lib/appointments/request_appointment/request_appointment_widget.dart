@@ -167,6 +167,19 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
       return;
     }
 
+    final now = DateTime.now();
+    final hoy = DateTime(now.year, now.month, now.day);
+    final fechaElegida = DateTime(_fechaSeleccionada.year, _fechaSeleccionada.month, _fechaSeleccionada.day);
+    if (fechaElegida.isBefore(hoy)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pueden solicitar citas en fechas anteriores al día de hoy.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isSaving = true);
     try {
       final sede = _sedeSeleccionada;

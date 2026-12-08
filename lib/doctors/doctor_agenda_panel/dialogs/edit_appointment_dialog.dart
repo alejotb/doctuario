@@ -290,10 +290,12 @@ class _EditAppointmentDialogState extends State<EditAppointmentDialog> {
                 Expanded(
                   child: InkWell(
                     onTap: () async {
+                      final now = DateTime.now();
+                      final hoy = DateTime(now.year, now.month, now.day);
                       final pickedDate = await showDatePicker(
                         context: context,
-                        initialDate: _fechaSeleccionada,
-                        firstDate: DateTime(2025),
+                        initialDate: _fechaSeleccionada.isBefore(hoy) ? hoy : _fechaSeleccionada,
+                        firstDate: hoy,
                         lastDate: DateTime(2030),
                       );
                       if (pickedDate != null) {

@@ -93,7 +93,10 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
     super.initState();
     _esSobrecita = widget.esSobrecita;
     _sedesLocales = List.from(widget.sedes);
-    _fechaCita = widget.initialFecha;
+    final now = DateTime.now();
+    final hoy = DateTime(now.year, now.month, now.day);
+    final initDay = DateTime(widget.initialFecha.year, widget.initialFecha.month, widget.initialFecha.day);
+    _fechaCita = initDay.isBefore(hoy) ? hoy : widget.initialFecha;
     _horaSeleccionadaStr = widget.initialHora ?? '08:30 AM';
     if (!_horasDisponibles.contains(_horaSeleccionadaStr)) _horaSeleccionadaStr = _horasDisponibles.first;
     _motivoCtrl = TextEditingController(text: widget.esEmergencia ? 'Atención de Urgencia en Consultorio' : 'Consulta Médica Presencial');
@@ -140,7 +143,8 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
             .eq('id', widget.idDoctor)
             .maybeSingle();
         if (docRes != null && docRes['limite_pacientes_dia'] != null) {
-          cupo = int.tryParse(docRes['limite_pacientes_dia'].toString()) ?? 15;
+          final parsed = int.tryParse(docRes['limite_pacientes_dia'].toString()) ?? 15;
+          if (parsed > 0) cupo = parsed;
         }
         final horRes = await client
             .from('horarios_disponibilidad')
@@ -149,7 +153,8 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
             .eq('dia_semana', _fechaCita.weekday)
             .maybeSingle();
         if (horRes != null && horRes['cupo_maximo'] != null) {
-          cupo = int.tryParse(horRes['cupo_maximo'].toString()) ?? cupo;
+          final parsedH = int.tryParse(horRes['cupo_maximo'].toString()) ?? cupo;
+          if (parsedH > 0) cupo = parsedH;
         }
       } catch (_) {}
 
@@ -169,6 +174,9 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
           _horasOcupadas = ocupadas;
           _citasDelDiaCount = count;
           _cupoMaximoDia = cupo;
+          if (_citasDelDiaCount < _cupoMaximoDia && _horasLibres.isNotEmpty && !widget.esSobrecita) {
+            _esSobrecita = false;
+          }
           final dropdownItems = _horasParaDropdown;
           if (!dropdownItems.contains(_horaSeleccionadaStr) && dropdownItems.isNotEmpty) {
             _horaSeleccionadaStr = dropdownItems.first;
@@ -304,6 +312,19 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
     }
     if (sedeElegidaId == null) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Por favor registra o selecciona la sede de atención.')));
+      return;
+    }
+
+    final nowCheck = DateTime.now();
+    final hoyCheck = DateTime(nowCheck.year, nowCheck.month, nowCheck.day);
+    final fechaElegidaCheck = DateTime(_fechaCita.year, _fechaCita.month, _fechaCita.day);
+    if (fechaElegidaCheck.isBefore(hoyCheck)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('No se pueden agendar citas en fechas anteriores al día de hoy.'),
+          backgroundColor: Colors.redAccent,
+        ));
+      }
       return;
     }
 
