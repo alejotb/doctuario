@@ -221,6 +221,13 @@ class PatientAccountLinkingService {
         return const ResultadoVinculacion(exitoso: false, mensaje: 'No se encontró ningún paciente sin vincular con esa cédula o teléfono.');
       }
       final pac = Map<String, dynamic>.from(res.first as Map);
+      final repActual = pac['id_usuario_representante']?.toString();
+      if (repActual != null && repActual.isNotEmpty && repActual != idRepresentante) {
+        return const ResultadoVinculacion(
+          exitoso: false,
+          mensaje: 'Este paciente ya se encuentra vinculado a otro representante familiar.',
+        );
+      }
       final pacId = pac['id'].toString();
       final ok = await asociarFamiliarDependiente(
         idRepresentante: idRepresentante,

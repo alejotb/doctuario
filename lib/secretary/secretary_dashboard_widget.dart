@@ -108,7 +108,9 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
         _doctorSeleccionadoId = _doctoresAsignados.first.id;
         _sedeSeleccionadaId = docContexts.first.idSedeAsignada;
       } else {
-        final asignaciones = await SecretariaDoctoresTable().queryRows(queryFn: (q) => q.eq('id_secretaria', widget.idSecretaria));
+        final asignaciones = await SecretariaDoctoresTable().queryRows(
+          queryFn: (q) => q.eq('id_secretaria', widget.idSecretaria).eq('activo', true),
+        );
         final ids = asignaciones.map((a) => a.idDoctor).whereType<String>().toList();
         if (ids.isNotEmpty) {
           _doctoresAsignados = await UsuariosTable().queryRows(queryFn: (q) => q.inFilter('id', ids));

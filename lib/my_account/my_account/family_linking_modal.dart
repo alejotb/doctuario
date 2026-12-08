@@ -103,12 +103,11 @@ class _FamilyLinkingModalState extends State<FamilyLinkingModal> {
       return;
     }
     setState(() => _procesando = true);
-    final esTel = dato.length >= 10 && !dato.contains('-');
     final res = await _svc.vincularCuentaPorCedulaOTelefono(
       idUsuarioAuth: widget.idUsuario,
       nombreUsuario: widget.nombreUsuario,
-      cedula: esTel ? '' : dato,
-      telefono: esTel ? dato : widget.telefonoUsuario,
+      cedula: dato.startsWith('+') ? '' : dato,
+      telefono: dato.startsWith('+') ? dato : (widget.telefonoUsuario?.isNotEmpty == true ? widget.telefonoUsuario : dato),
       email: widget.emailUsuario,
     );
     if (mounted) {
@@ -171,6 +170,22 @@ class _FamilyLinkingModalState extends State<FamilyLinkingModal> {
   }
 
   Future<void> _desvincular(FamiliarDependiente fam) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Desvincular familiar'),
+        content: Text('¿Deseas desvincular a "${fam.nombre}" de tu grupo familiar?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Desvincular'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true) return;
     final ok = await _svc.desvincularFamiliar(fam.idPaciente);
     if (mounted) {
       _mostrarMensaje(ok ? '${fam.nombre} desvinculado.' : 'Error al desvincular.', ok);
