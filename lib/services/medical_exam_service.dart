@@ -179,9 +179,6 @@ class MedicalExamService {
           ),
         );
 
-    final publicUrl =
-        SupaFlow.client.storage.from(bucketName).getPublicUrl(storagePath);
-
     // Calcular fecha de entrega si no fue especificada
     DateTime fechaEntregaFinal = fechaEntrega ?? (fechaEstudio ?? DateTime.now()).add(const Duration(days: 7));
     if (fechaEntrega == null) {
@@ -210,7 +207,7 @@ class MedicalExamService {
       'titulo': titulo,
       'tipo_examen': tipoExamen,
       'especialidad': especialidad ?? tipoExamen,
-      'archivo_url': publicUrl,
+      'archivo_url': storagePath,
       'formato': formatoFinal,
       'fecha_estudio':
           (fechaEstudio ?? DateTime.now()).toIso8601String().split('T').first,
@@ -361,14 +358,20 @@ class MedicalExamService {
 
     if (archivoUrl != null && archivoUrl.trim().isNotEmpty) {
       try {
-        final uri = Uri.tryParse(archivoUrl);
-        if (uri != null && uri.pathSegments.isNotEmpty) {
-          final segments = uri.pathSegments;
-          final bucketIdx = segments.indexOf(bucketName);
-          if (bucketIdx != -1 && bucketIdx + 1 < segments.length) {
-            final filePath = segments.sublist(bucketIdx + 1).join('/');
-            await SupaFlow.client.storage.from(bucketName).remove([filePath]);
+        String filePath = archivoUrl.trim();
+        if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
+          final uri = Uri.tryParse(filePath);
+          filePath = '';
+          if (uri != null && uri.pathSegments.isNotEmpty) {
+            final segments = uri.pathSegments;
+            final bucketIdx = segments.indexOf(bucketName);
+            if (bucketIdx != -1 && bucketIdx + 1 < segments.length) {
+              filePath = segments.sublist(bucketIdx + 1).join('/');
+            }
           }
+        }
+        if (filePath.isNotEmpty) {
+          await SupaFlow.client.storage.from(bucketName).remove([filePath]);
         }
       } catch (e) {
         debugPrint('Nota eliminando archivo de storage: $e');

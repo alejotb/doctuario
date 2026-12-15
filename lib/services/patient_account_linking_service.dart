@@ -97,26 +97,32 @@ class PatientAccountLinkingService {
     String? telefono,
     String? email,
   }) async {
-    final cleanCedula = cedula.trim().replaceAll(RegExp(r'[^\w\d]'), '');
-    final cleanTlf = (telefono ?? '').trim().replaceAll(RegExp(r'[^\d+]'), '');
-    if (cleanCedula.isEmpty && cleanTlf.isEmpty) {
+    final rawCedula = cedula.trim().replaceAll(RegExp(r'[%_,()]'), '');
+    final cleanCedula = rawCedula.replaceAll(RegExp(r'[^\w\d]'), '');
+    final rawTlf = (telefono ?? '').trim().replaceAll(RegExp(r'[%_,()]'), '');
+    final cleanTlf = rawTlf.replaceAll(RegExp(r'[^\d+]'), '');
+    final cedulaValida = cleanCedula.length >= 6;
+    final tlfValido = cleanTlf.replaceAll('+', '').length >= 7;
+
+    if (!cedulaValida && !tlfValido) {
       return const ResultadoVinculacion(
         exitoso: false,
-        mensaje: 'Ingresa una cédula o teléfono válido para buscar tu historial.',
+        mensaje: 'Ingresa una cédula (mín. 6 caracteres) o teléfono válido (mín. 7 dígitos).',
       );
     }
 
     try {
       final client = DualDatabaseConfig.instance.patientClient;
       final filters = <String>[];
-      if (cleanCedula.isNotEmpty) {
-        filters.add('cedula.eq.$cedula');
-        filters.add('cedula.eq.$cleanCedula');
-        filters.add('cedula.ilike.%$cleanCedula%');
+      if (cedulaValida) {
+        if (rawCedula.isNotEmpty) filters.add('cedula.eq.$rawCedula');
+        if (cleanCedula != rawCedula) filters.add('cedula.eq.$cleanCedula');
       }
-      if (cleanTlf.length >= 7) {
-        final tail = cleanTlf.substring(cleanTlf.length - 7);
-        filters.add('telefono.ilike.%$tail%');
+      if (tlfValido) {
+        if (rawTlf.isNotEmpty) filters.add('telefono.eq.$rawTlf');
+        final digitsOnly = cleanTlf.replaceAll('+', '');
+        final tail = digitsOnly.substring(digitsOnly.length - 7);
+        filters.add('telefono.ilike.%$tail');
       }
 
       final pacientesCoincidentes = await client
@@ -204,17 +210,23 @@ class PatientAccountLinkingService {
     required String parentesco,
     bool esMenorEdad = false,
   }) async {
-    final raw = cedulaOTelefono.trim();
+    final raw = cedulaOTelefono.trim().replaceAll(RegExp(r'[%_,()]'), '');
     final digits = raw.replaceAll(RegExp(r'[^\w\d]'), '');
-    if (digits.length < 5) {
-      return const ResultadoVinculacion(exitoso: false, mensaje: 'Ingresa una cédula o teléfono válido (mínimo 5 caracteres).');
+    if (digits.length < 6) {
+      return const ResultadoVinculacion(exitoso: false, mensaje: 'Ingresa una cédula o teléfono válido (mínimo 6 caracteres).');
     }
     try {
       final client = DualDatabaseConfig.instance.patientClient;
+      final filters = <String>[
+        'cedula.eq.$raw',
+        if (digits != raw) 'cedula.eq.$digits',
+        'telefono.eq.$raw',
+        if (digits.length >= 7) 'telefono.ilike.%${digits.substring(digits.length - 7)}',
+      ];
       final res = await client
           .from('pacientes')
           .select('id, nombre, id_usuario_representante')
-          .or('cedula.eq.$raw,cedula.ilike.%$digits%,telefono.ilike.%$digits%')
+          .or(filters.join(','))
           .neq('id', idRepresentante)
           .limit(1);
       if (res.isEmpty) {

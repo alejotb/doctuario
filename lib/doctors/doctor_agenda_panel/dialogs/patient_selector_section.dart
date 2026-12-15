@@ -69,8 +69,15 @@ class _PatientSelectorSectionState extends State<PatientSelectorSection> {
             VenezuelaLocations.containsIgnoreAccents(row.telefono, qNorm);
       }
 
+      final qSafe = q.replaceAll(RegExp(r'[%_,()]'), '');
+      const cols = 'id, nombre, cedula, telefono, email, fecha_nacimiento, tipo_sangre';
+
       try {
-        final resPac = await docClient.from('pacientes').select().limit(120);
+        final resPac = await docClient
+            .from('pacientes')
+            .select(cols)
+            .or('nombre.ilike.%$qSafe%,cedula.ilike.%$qSafe%,telefono.ilike.%$qSafe%')
+            .limit(15);
         for (final d in (resPac as List)) {
           final map = Map<String, dynamic>.from(d as Map);
           final row = UsuariosRow(map);
@@ -86,21 +93,27 @@ class _PatientSelectorSectionState extends State<PatientSelectorSection> {
         debugPrint('Búsqueda en pacientes fallback: $e');
       }
 
-      try {
-        final resUsr = await docClient.from('usuarios').select().limit(120);
-        for (final d in (resUsr as List)) {
-          final map = Map<String, dynamic>.from(d as Map);
-          final row = UsuariosRow(map);
-          if (matchesRow(row)) {
-            final ced = (row.cedula ?? '').trim().toLowerCase();
-            if (!mergedById.containsKey(row.id) && (ced.isEmpty || !seenCedulas.contains(ced))) {
-              mergedById[row.id] = row;
-              if (ced.isNotEmpty) seenCedulas.add(ced);
+      if (mergedById.length < 10) {
+        try {
+          final resUsr = await docClient
+              .from('usuarios')
+              .select(cols)
+              .or('nombre.ilike.%$qSafe%,cedula.ilike.%$qSafe%,telefono.ilike.%$qSafe%')
+              .limit(15);
+          for (final d in (resUsr as List)) {
+            final map = Map<String, dynamic>.from(d as Map);
+            final row = UsuariosRow(map);
+            if (matchesRow(row)) {
+              final ced = (row.cedula ?? '').trim().toLowerCase();
+              if (!mergedById.containsKey(row.id) && (ced.isEmpty || !seenCedulas.contains(ced))) {
+                mergedById[row.id] = row;
+                if (ced.isNotEmpty) seenCedulas.add(ced);
+              }
+              if (mergedById.length >= 15) break;
             }
-            if (mergedById.length >= 15) break;
           }
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
 
       if (mounted) {
         setState(() {
