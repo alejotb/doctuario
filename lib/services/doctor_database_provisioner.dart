@@ -258,17 +258,28 @@ ALTER TABLE triage_consultas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE centros_medicos ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Doctor y secretaria gestionan historias" ON historias_clinicas;
-CREATE POLICY "Doctor y secretaria gestionan historias" ON historias_clinicas FOR ALL TO authenticated
-USING (auth.uid() = id_doctor OR EXISTS (SELECT 1 FROM secretaria_doctores WHERE id_secretaria = auth.uid() AND id_doctor = historias_clinicas.id_doctor))
+CREATE POLICY "Doctor gestiona historias" ON historias_clinicas FOR ALL TO authenticated
+USING (auth.uid() = id_doctor)
 WITH CHECK (auth.uid() = id_doctor);
 
+CREATE POLICY "Secretaria activa lee historias" ON historias_clinicas FOR SELECT TO authenticated
+USING (EXISTS (SELECT 1 FROM secretaria_doctores WHERE id_secretaria = auth.uid() AND id_doctor = historias_clinicas.id_doctor AND activo = true));
+
 DROP POLICY IF EXISTS "Acceso a examenes en base clinica" ON examenes_medicos;
-CREATE POLICY "Acceso a examenes en base clinica" ON examenes_medicos FOR ALL TO authenticated
-USING (auth.uid() = id_doctor OR auth.uid() = id_paciente OR EXISTS (SELECT 1 FROM secretaria_doctores WHERE id_secretaria = auth.uid() AND id_doctor = examenes_medicos.id_doctor));
+CREATE POLICY "Acceso a examenes en base clinica" ON examenes_medicos FOR SELECT TO authenticated
+USING (auth.uid() = id_doctor OR auth.uid() = id_paciente OR EXISTS (SELECT 1 FROM secretaria_doctores WHERE id_secretaria = auth.uid() AND id_doctor = examenes_medicos.id_doctor AND activo = true));
+
+CREATE POLICY "Doctor gestiona examenes" ON examenes_medicos FOR ALL TO authenticated
+USING (auth.uid() = id_doctor)
+WITH CHECK (auth.uid() = id_doctor);
 
 DROP POLICY IF EXISTS "Acceso a citas en base clinica" ON citas;
-CREATE POLICY "Acceso a citas en base clinica" ON citas FOR ALL TO authenticated
-USING (auth.uid() = id_doctor OR auth.uid() = id_paciente OR EXISTS (SELECT 1 FROM secretaria_doctores WHERE id_secretaria = auth.uid() AND id_doctor = citas.id_doctor));
+CREATE POLICY "Acceso a citas en base clinica" ON citas FOR SELECT TO authenticated
+USING (auth.uid() = id_doctor OR auth.uid() = id_paciente OR EXISTS (SELECT 1 FROM secretaria_doctores WHERE id_secretaria = auth.uid() AND id_doctor = citas.id_doctor AND activo = true));
+
+CREATE POLICY "Doctor gestiona citas" ON citas FOR ALL TO authenticated
+USING (auth.uid() = id_doctor)
+WITH CHECK (auth.uid() = id_doctor);
 
 DROP POLICY IF EXISTS "Doctor gestiona plantillas" ON plantillas_historia;
 CREATE POLICY "Doctor gestiona plantillas" ON plantillas_historia FOR ALL TO authenticated
@@ -306,10 +317,37 @@ VALUES ('images', 'images', true)
 ON CONFLICT (id) DO UPDATE SET public = true;
 
 DROP POLICY IF EXISTS "Acceso seguro a examenes de clinica" ON storage.objects;
-CREATE POLICY "Acceso seguro a examenes de clinica"
-ON storage.objects FOR ALL TO authenticated
-USING (bucket_id IN ('examenes', 'documentos_medicos') AND auth.uid() IS NOT NULL)
-WITH CHECK (bucket_id IN ('examenes', 'documentos_medicos') AND auth.uid() IS NOT NULL);
+CREATE POLICY "Lectura segura de examenes de clinica"
+ON storage.objects FOR SELECT TO authenticated
+USING (
+  bucket_id IN ('examenes', 'documentos_medicos')
+  AND (
+    (storage.foldername(name))[2] = auth.uid()::text
+    OR owner = auth.uid()
+    OR EXISTS (
+      SELECT 1 FROM examenes_medicos e
+      WHERE e.id_paciente::text = (storage.foldername(name))[2]
+        AND (
+          e.id_doctor = auth.uid()
+          OR EXISTS (
+            SELECT 1 FROM secretaria_doctores sd
+            WHERE sd.id_secretaria = auth.uid() AND sd.id_doctor = e.id_doctor AND sd.activo = true
+          )
+        )
+    )
+  )
+);
+
+CREATE POLICY "Subida segura de examenes de clinica"
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id IN ('examenes', 'documentos_medicos')
+  AND (
+    (storage.foldername(name))[2] = auth.uid()::text
+    OR EXISTS (SELECT 1 FROM doctores d WHERE d.id = auth.uid())
+    OR EXISTS (SELECT 1 FROM secretaria_doctores sd WHERE sd.id_secretaria = auth.uid() AND sd.activo = true)
+  )
+);
 ''';
 
   /// Aprovisiona automáticamente todo el ecosistema de base de datos para un nuevo médico
