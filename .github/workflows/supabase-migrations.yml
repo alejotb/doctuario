@@ -29,4 +29,4 @@ jobs:
           PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF || 'zrvpssjlxhumgldltsbq' }}
         run: |
           supabase link --project-ref "$PROJECT_REF"
-          supabase db push --remote --password "$SUPABASE_DB_PASSWORD"
+          supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
