@@ -44,8 +44,6 @@ class DualDatabaseConfig {
         defaultValue: _kDefaultDoctorDbAnonKey,
       );
 
-  SupabaseClient? _doctorClient;
-  SupabaseClient? _patientClient;
   bool _initialized = false;
 
   /// El sistema opera en arquitectura de Base de Datos Única (sin instancias separadas).
@@ -63,9 +61,15 @@ class DualDatabaseConfig {
   /// Inicializa los clientes de la base de datos unificada.
   Future<void> initializeClients() async {
     try {
-      _patientClient = Supabase.instance.client;
-      _doctorClient = Supabase.instance.client;
       await loadPersistedViewMode();
+      // Limpiar posibles respaldos legacy de credenciales locales
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final legacyKeys = prefs.getKeys().where((k) => k.startsWith('admin_vault_doctor_')).toList();
+        for (final k in legacyKeys) {
+          await prefs.remove(k);
+        }
+      } catch (_) {}
       _initialized = true;
       debugPrint('DualDatabaseConfig: Operando en arquitectura de Base de Datos Única.');
     } catch (e) {
@@ -128,16 +132,13 @@ class DualDatabaseConfig {
   void conectarBaseDatosDoctor({
     required String dbUrl,
     required String dbAnonKey,
-  }) {
-    _doctorClient = Supabase.instance.client;
-  }
+  }) {}
 
   /// Consulta en la Base de Datos Central la suscripción/tenant del doctor.
   /// En la arquitectura centralizada unificada siempre conecta con el cliente principal.
   Future<Map<String, dynamic>?> consultarYConectarTenantDoctor(
     String idDoctor,
   ) async {
-    _doctorClient = Supabase.instance.client;
     try {
       final List<dynamic> rows = await patientClient
           .from('doctores_tenants')
@@ -160,7 +161,9 @@ class DualDatabaseConfig {
     };
   }
 
-  /// Resuelve el rol real del usuario con respaldo ante errores RLS (ej. 42P17).
+  /// Resuelve el rol real del usuario exclusivamente desde fuentes controladas por el servidor
+  /// (tabla `usuarios`, `appMetadata` firmado por servidor, o vínculos activos en BD).
+  /// Nunca confía en `userMetadata` ni en `SharedPreferences`/`localStorage` para conceder roles privilegiados.
   Future<String> resolveUserRole(User? user) async {
     if (user == null) return 'paciente';
     final uid = user.id;
@@ -172,7 +175,7 @@ class DualDatabaseConfig {
       return r;
     }
 
-    final metaRole = normalize(user.userMetadata?['rol']?.toString());
+    // appMetadata solo puede ser escrito por el servidor (service_role)
     final appRole = normalize(user.appMetadata['rol']?.toString());
 
     try {
@@ -206,29 +209,17 @@ class DualDatabaseConfig {
               }
             } catch (_) {}
           }
-
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('prontudoc_user_role_$uid', dbRole);
-          if (metaRole != dbRole) {
-            try {
-              await patientClient.auth.updateUser(UserAttributes(data: {'rol': dbRole}));
-            } catch (_) {}
-          }
           return dbRole;
         }
       }
     } catch (e) {
-      debugPrint('Respaldo de rol activado por error en tabla usuarios: $e');
+      debugPrint('Error consultando rol en tabla usuarios (degradando de forma segura): $e');
     }
 
-    if (appRole.isNotEmpty && appRole != 'paciente') return appRole;
-    if (metaRole.isNotEmpty && metaRole != 'paciente' && metaRole != 'secretaria') return metaRole;
-
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final savedRole = normalize(prefs.getString('prontudoc_user_role_$uid'));
-      if (savedRole.isNotEmpty && savedRole != 'paciente' && savedRole != 'secretaria') return savedRole;
-    } catch (_) {}
+    // Respaldos seguros ÚNICAMENTE desde claims de servidor o tablas autoritativas
+    if (appRole == 'administrador' || appRole == 'doctor' || appRole == 'secretaria') {
+      return appRole;
+    }
 
     try {
       final docRows = await patientClient.from('doctores').select('id').eq('id', uid).limit(1);
@@ -245,11 +236,7 @@ class DualDatabaseConfig {
       if (secRows.isNotEmpty) return 'secretaria';
     } catch (_) {}
 
-    final persistedMode = normalize(_activeViewMode);
-    if (persistedMode == 'administrador' || persistedMode == 'doctor') {
-      return persistedMode;
-    }
-    return metaRole.isNotEmpty && metaRole != 'secretaria' ? metaRole : 'paciente';
+    return 'paciente';
   }
 
   /// Helper para aplicar aislamiento multi-doctor en bases de datos compartidas por grupos médicos.

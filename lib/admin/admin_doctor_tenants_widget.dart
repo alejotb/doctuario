@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
+import '/flutter_flow/nav/nav.dart';
+import '/my_account/home/home_widget.dart';
 import '/services/admin_tenant_service.dart';
 import '/services/i18n_service.dart';
 import 'components/admin_doctor_config_sheet_widget.dart';
@@ -19,16 +22,31 @@ class AdminDoctorTenantsWidget extends StatefulWidget {
 
 class _AdminDoctorTenantsWidgetState extends State<AdminDoctorTenantsWidget> {
   bool _isLoading = true;
+  bool _autorizado = false;
   bool _soloPendientes = true;
   List<DoctorPendingRequest> _solicitudes = [];
 
   @override
   void initState() {
     super.initState();
-    _cargarSolicitudes();
+    _verificarYCargar();
+  }
+
+  Future<void> _verificarYCargar() async {
+    final user = SupaFlow.client.auth.currentUser;
+    final rol = await DualDatabaseConfig.instance.resolveUserRole(user);
+    if (rol != 'administrador') {
+      if (mounted) {
+        context.goNamed(HomeWidget.routeName);
+      }
+      return;
+    }
+    _autorizado = true;
+    await _cargarSolicitudes();
   }
 
   Future<void> _cargarSolicitudes() async {
+    if (!_autorizado) return;
     setState(() => _isLoading = true);
     final items = await AdminTenantService.instance.listarSolicitudesDoctores(
       soloPendientes: _soloPendientes,

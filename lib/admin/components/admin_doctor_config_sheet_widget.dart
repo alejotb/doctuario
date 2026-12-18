@@ -4,6 +4,7 @@ import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/services/admin_tenant_service.dart';
 import '/services/i18n_service.dart';
+import '/services/security_vault_service.dart';
 
 /// Modal interactivo para aprobar doctores, asignar plan comercial (Fundador, Pro, Clínicas)
 /// y gestionar el estado financiero y activación del consultorio en la Base Central.
@@ -22,6 +23,10 @@ class AdminDoctorConfigSheetWidget extends StatefulWidget {
     DoctorPendingRequest doc, {
     VoidCallback? onUpdated,
   }) async {
+    final user = SupaFlow.client.auth.currentUser;
+    if (user == null) return;
+    final rol = await DualDatabaseConfig.instance.resolveUserRole(user);
+    if (rol != 'administrador' || !context.mounted) return;
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -38,8 +43,6 @@ class AdminDoctorConfigSheetWidget extends StatefulWidget {
 }
 
 class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWidget> {
-  late final TextEditingController _urlController;
-  late final TextEditingController _anonKeyController;
   late final TextEditingController _precioController;
 
   late String _selectedPlan;
@@ -48,7 +51,7 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
   late bool _estaAprobado;
 
   bool _isSaving = false;
-  bool _isTesting = false;
+  bool _isSendingReset = false;
   String? _testResultMsg;
   bool? _testResultOk;
 
@@ -63,8 +66,6 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
   @override
   void initState() {
     super.initState();
-    _urlController = TextEditingController(text: widget.doc.dbUrl ?? '');
-    _anonKeyController = TextEditingController(text: widget.doc.dbAnonKey ?? '');
     _selectedPlan = widget.doc.plan;
     _selectedEstadoPago = widget.doc.estadoPago;
     _modoSoloLectura = widget.doc.modoSoloLectura;
@@ -97,8 +98,6 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
 
   @override
   void dispose() {
-    _urlController.dispose();
-    _anonKeyController.dispose();
     _precioController.dispose();
     super.dispose();
   }
@@ -122,12 +121,11 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
       idDoctor: widget.doc.idDoctor,
       nombreDoctor: widget.doc.nombre,
       activo: activoFinal,
+      emailDoctor: widget.doc.email,
       plan: _selectedPlan,
       precioMensual: precio,
       estadoPago: _selectedEstadoPago,
       modoSoloLectura: _modoSoloLectura,
-      dbUrl: _urlController.text.trim(),
-      dbAnonKey: _anonKeyController.text.trim(),
     );
 
     if (!mounted) return;
@@ -363,60 +361,60 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
               ),
               const SizedBox(height: 10.0),
 
-              // SECCIÓN 3: OPCIONAL AVANZADO (Servidor Dedicado VIP)
-              ExpansionTile(
-                title: Text(
-                  isEs ? 'Servidor Dedicado Opcional (Clínicas VIP)' : 'Optional Dedicated Server (VIP Clinics)',
-                  style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.w600, color: theme.secondaryText),
+              // SECCIÓN 3: RECUPERACIÓN SEGURA DE ACCESO (Supabase Auth)
+              if (doc.email.trim().isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.all(12.0),
+                  decoration: BoxDecoration(
+                    color: theme.primaryBackground,
+                    borderRadius: BorderRadius.circular(12.0),
+                    border: Border.all(color: theme.alternate),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.lock_reset_rounded, color: Color(0xFF0284C7), size: 20.0),
+                      const SizedBox(width: 10.0),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isEs ? 'Recuperación de Contraseña' : 'Password Recovery',
+                              style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                            ),
+                            Text(
+                              isEs
+                                  ? 'Envía un enlace seguro de restablecimiento a ${doc.email}'
+                                  : 'Send a secure reset link to ${doc.email}',
+                              style: GoogleFonts.mooli(fontSize: 11.0, color: theme.secondaryText),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8.0),
+                      OutlinedButton(
+                        onPressed: _isSendingReset
+                            ? null
+                            : () async {
+                                setState(() => _isSendingReset = true);
+                                final res = await SecurityVaultService.instance.enviarEnlaceRestablecimiento(
+                                  doc.email,
+                                  isEs: isEs,
+                                );
+                                if (!mounted) return;
+                                setState(() {
+                                  _isSendingReset = false;
+                                  _testResultOk = res.ok;
+                                  _testResultMsg = res.mensaje;
+                                });
+                              },
+                        child: _isSendingReset
+                            ? const SizedBox(width: 14.0, height: 14.0, child: CircularProgressIndicator(strokeWidth: 2.0))
+                            : Text(isEs ? 'Enviar enlace' : 'Send link', style: const TextStyle(fontSize: 12.0)),
+                      ),
+                    ],
+                  ),
                 ),
-                children: [
-                  TextField(
-                    controller: _urlController,
-                    decoration: InputDecoration(
-                      labelText: isEs ? 'URL Supabase Privado' : 'Private Supabase URL',
-                      hintText: 'https://xxx.supabase.co',
-                      labelStyle: GoogleFonts.mooli(fontSize: 12.0),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.0)),
-                      filled: true,
-                      fillColor: theme.primaryBackground,
-                    ),
-                  ),
-                  const SizedBox(height: 8.0),
-                  TextField(
-                    controller: _anonKeyController,
-                    maxLines: 2,
-                    decoration: InputDecoration(
-                      labelText: isEs ? 'Anon Key Privada' : 'Private Anon Key',
-                      labelStyle: GoogleFonts.mooli(fontSize: 12.0),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.0)),
-                      filled: true,
-                      fillColor: theme.primaryBackground,
-                    ),
-                  ),
-                  const SizedBox(height: 8.0),
-                  if (_urlController.text.trim().isNotEmpty)
-                    OutlinedButton(
-                      onPressed: _isTesting
-                          ? null
-                          : () async {
-                              setState(() => _isTesting = true);
-                              final res = await AdminTenantService.instance.probarConexionBaseDatos(
-                                dbUrl: _urlController.text.trim(),
-                                dbAnonKey: _anonKeyController.text.trim(),
-                              );
-                              if (!mounted) return;
-                              setState(() {
-                                _isTesting = false;
-                                _testResultOk = res['valido'] as bool?;
-                                _testResultMsg = res['mensaje'] as String?;
-                              });
-                            },
-                      child: _isTesting
-                          ? const SizedBox(width: 14.0, height: 14.0, child: CircularProgressIndicator(strokeWidth: 2.0))
-                          : Text(isEs ? 'Probar Conexión Servidor Dedicado' : 'Test Dedicated Server'),
-                    ),
-                ],
-              ),
 
               if (_testResultMsg != null) ...[
                 const SizedBox(height: 8.0),

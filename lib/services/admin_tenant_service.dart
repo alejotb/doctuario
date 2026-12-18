@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '/backend/supabase/supabase.dart';
 import 'doctor_database_provisioner.dart';
-import 'security_vault_service.dart';
 
 /// Modelo de datos para representar una solicitud de aprobación de un doctor.
 class DoctorPendingRequest {
@@ -12,11 +11,8 @@ class DoctorPendingRequest {
   final String especialidad;
   final String estado;
   final DateTime createdAt;
-  final String? dbUrl;
-  final String? dbAnonKey;
   final bool estaAprobado;
   final bool tenantActivo;
-  final String? credencialRecuperacionEnc;
   final String plan;
   final double precioMensual;
   final String estadoPago;
@@ -32,11 +28,8 @@ class DoctorPendingRequest {
     required this.especialidad,
     required this.estado,
     required this.createdAt,
-    this.dbUrl,
-    this.dbAnonKey,
     this.estaAprobado = false,
     this.tenantActivo = false,
-    this.credencialRecuperacionEnc,
     this.plan = 'individual',
     this.precioMensual = 25.0,
     this.estadoPago = 'al_dia',
@@ -76,11 +69,8 @@ class DoctorPendingRequest {
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
-      dbUrl: map['db_url']?.toString(),
-      dbAnonKey: map['db_anon_key']?.toString(),
       estaAprobado: estaAprobado,
       tenantActivo: tenantActivo,
-      credencialRecuperacionEnc: map['credencial_recuperacion_enc']?.toString() ?? map['credencial_recuperacion']?.toString(),
       plan: rawPlan,
       precioMensual: precio,
       estadoPago: map['estado_pago']?.toString() ?? 'al_dia',
@@ -276,9 +266,6 @@ class AdminTenantService {
             ) ??
             DateTime.now();
 
-        final String? credencialEnc = tenant?['credencial_recuperacion_enc']?.toString() ??
-            tenant?['credencial_recuperacion']?.toString() ??
-            doc?['credencial_recuperacion_enc']?.toString();
         final String rawPlan = tenant?['plan']?.toString().toLowerCase().trim() ?? 'fundador';
         final double precio = double.tryParse(tenant?['precio_mensual']?.toString() ?? '') ??
             (rawPlan == 'individual' ? 50.0 : (rawPlan == 'duo' ? 70.0 : (rawPlan == 'grupo' ? 160.0 : (rawPlan == 'clinica' ? 280.0 : 35.0))));
@@ -291,11 +278,8 @@ class AdminTenantService {
           especialidad: doc?['especialidad']?.toString() ?? 'Medicina General',
           estado: estadoFinal,
           createdAt: createdAt,
-          dbUrl: null,
-          dbAnonKey: null,
           estaAprobado: isApproved,
           tenantActivo: tenantActivo,
-          credencialRecuperacionEnc: credencialEnc,
           plan: rawPlan,
           precioMensual: precio,
           estadoPago: tenant?['estado_pago']?.toString() ?? 'al_dia',
@@ -320,35 +304,15 @@ class AdminTenantService {
     required String nombreDoctor,
     bool activo = true,
     String? emailDoctor,
-    String? dbUrl,
-    String? dbAnonKey,
-    String? initialPassword,
     String plan = 'fundador',
     double? precioMensual,
     String estadoPago = 'al_dia',
     bool modoSoloLectura = false,
   }) async {
     final client = _dualConfig.patientClient;
-    final cleanUrl = dbUrl?.trim() ?? '';
-    final cleanKey = dbAnonKey?.trim() ?? '';
 
     try {
       debugPrint('AdminTenantService: Configurando doctor $idDoctor (activo=$activo, plan=$plan)...');
-
-      String? encryptedPassword;
-      if (initialPassword != null && initialPassword.trim().isNotEmpty && emailDoctor != null && emailDoctor.isNotEmpty) {
-        encryptedPassword = SecurityVaultService.instance.cifrarCredencial(
-          password: initialPassword.trim(),
-          idDoctor: idDoctor,
-          emailDoctor: emailDoctor,
-        );
-        if (encryptedPassword.isNotEmpty) {
-          await SecurityVaultService.instance.respaldarCredencialLocalmente(
-            idDoctor: idDoctor,
-            payloadCifrado: encryptedPassword,
-          );
-        }
-      }
 
       final double finalPrecio = precioMensual ??
           (plan == 'individual' ? 50.0 : (plan == 'duo' ? 70.0 : (plan == 'grupo' ? 160.0 : (plan == 'clinica' ? 280.0 : 35.0))));
@@ -368,10 +332,6 @@ class AdminTenantService {
         'modo_solo_lectura': modoSoloLectura,
       };
 
-      if (encryptedPassword != null && encryptedPassword.isNotEmpty) {
-        tenantData['credencial_recuperacion_enc'] = encryptedPassword;
-      }
-
       Future<void> doUpsert(Map<String, dynamic> data) async {
         if ((existingTenant as List).isNotEmpty) {
           await client.from('doctores_tenants').update(data).eq('id_doctor', idDoctor);
@@ -387,7 +347,6 @@ class AdminTenantService {
         await doUpsert(tenantData);
       } catch (errCol) {
         debugPrint('AdminTenantService: Fallback sin columnas extendidas: $errCol');
-        tenantData.remove('credencial_recuperacion_enc');
         tenantData.remove('precio_mensual');
         tenantData.remove('modo_solo_lectura');
         try {
@@ -438,22 +397,6 @@ class AdminTenantService {
         await client.from('usuarios').update({'rol': 'doctor'}).eq('id', idDoctor);
       } catch (_) {}
 
-      // Sincronizar con servidor privado si fue especificado
-      if (cleanUrl.isNotEmpty && cleanKey.isNotEmpty) {
-        try {
-          final privateClient = SupabaseClient(cleanUrl, cleanKey);
-          await privateClient.from('usuarios').upsert({
-            'id': idDoctor,
-            'nombre': nombreDoctor,
-            'email': emailDoctor ?? '',
-            'rol': 'doctor',
-            'created_at': DateTime.now().toUtc().toIso8601String(),
-          });
-        } catch (errDb) {
-          debugPrint('AdminTenantService: Nota servidor privado: $errDb');
-        }
-      }
-
       debugPrint('AdminTenantService: ¡Doctor $idDoctor configurado con éxito! (activo=$activo)');
       return true;
     } catch (e) {
@@ -467,9 +410,6 @@ class AdminTenantService {
     required String idDoctor,
     required String nombreDoctor,
     required String emailDoctor,
-    required String dbUrl,
-    required String dbAnonKey,
-    String? initialPassword,
     String plan = 'fundador',
     double? precioMensual,
     String estadoPago = 'al_dia',
@@ -479,9 +419,6 @@ class AdminTenantService {
         idDoctor: idDoctor,
         nombreDoctor: nombreDoctor,
         emailDoctor: emailDoctor,
-        dbUrl: dbUrl,
-        dbAnonKey: dbAnonKey,
-        initialPassword: initialPassword,
         plan: plan,
         precioMensual: precioMensual,
         estadoPago: estadoPago,

@@ -8,7 +8,15 @@ import '../backend/supabase/supabase.dart';
 class AdminSupportTicketsModal extends StatefulWidget {
   const AdminSupportTicketsModal({super.key});
 
-  static Future<void> show(BuildContext context) {
+  static Future<bool> _esAdminAutorizado() async {
+    final user = SupaFlow.client.auth.currentUser;
+    if (user == null) return false;
+    final rol = await DualDatabaseConfig.instance.resolveUserRole(user);
+    return rol == 'administrador';
+  }
+
+  static Future<void> show(BuildContext context) async {
+    if (!await _esAdminAutorizado() || !context.mounted) return;
     return showDialog(
       context: context,
       builder: (ctx) => const AdminSupportTicketsModal(),
@@ -28,7 +36,17 @@ class _AdminSupportTicketsModalState extends State<AdminSupportTicketsModal> {
   @override
   void initState() {
     super.initState();
-    _cargarTickets();
+    _verificarYCargar();
+  }
+
+  Future<void> _verificarYCargar() async {
+    final autorizado = await AdminSupportTicketsModal._esAdminAutorizado();
+    if (!mounted) return;
+    if (!autorizado) {
+      Navigator.of(context).pop();
+      return;
+    }
+    await _cargarTickets();
   }
 
   Future<void> _cargarTickets() async {

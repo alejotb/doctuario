@@ -8,6 +8,7 @@ import '/doctors/doctor_agenda_panel/dialogs/manage_day_appointments_dialog.dart
 import '/doctors/doctor_agenda_panel/dialogs/manual_appointment_dialog.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/services/i18n_service.dart';
+import '/services/doctor_subscription_service.dart';
 import '/services/secretary_management_service.dart';
 import '/services/appointment_sync_service.dart';
 import '/services/queue_schedule_service.dart';
@@ -119,11 +120,36 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
       }
       if (_doctorSeleccionadoId != null) {
         await DualDatabaseConfig.instance.consultarYConectarTenantDoctor(_doctorSeleccionadoId!);
+        await DoctorSubscriptionService.instance.verificarEstadoDoctor(idDoctor: _doctorSeleccionadoId!, forzar: true);
         _suscribirRealtimeCitas(_doctorSeleccionadoId!);
         await _cargarSedesYCitas();
       }
     } catch (e) { debugPrint('Error cargando doctores: $e'); }
     finally { if (mounted) setState(() => _isLoading = false); }
+  }
+
+  bool _bloquearSiSoloLectura() {
+    if (!DoctorSubscriptionService.instance.isReadOnly) return false;
+    if (mounted) {
+      final isEs = I18nService.instance.isSpanish;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.orange.shade800,
+          content: Text(
+            isEs
+                ? 'Este consultorio está en Modo Solo Lectura por suscripción pendiente. Solo se permite consultar información.'
+                : 'This clinic is in Read-Only Mode due to a pending subscription. Only viewing records is allowed.',
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          ),
+          action: SnackBarAction(
+            label: isEs ? 'Detalles' : 'Details',
+            textColor: Colors.white,
+            onPressed: () => DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context),
+          ),
+        ),
+      );
+    }
+    return true;
   }
 
   Future<void> _cargarSedesYCitas() async {
@@ -191,6 +217,7 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
 
   void _abrirAgendarCita([DateTime? dia, bool esSobrecita = false]) {
     if (_doctorSeleccionadoId == null) return;
+    if (_bloquearSiSoloLectura()) return;
     ManualAppointmentDialog.show(
       context: context, idDoctor: _doctorSeleccionadoId!, sedes: _sedesDoctor,
       initialSedeId: _sedeSeleccionadaId, initialFecha: dia ?? _fecha, esSobrecita: esSobrecita,
@@ -201,25 +228,32 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
     );
   }
 
-  void _abrirSubirEstudio() => UploadPatientStudyDialog.show(context: context, idSecretaria: widget.idSecretaria, idDoctor: _doctorSeleccionadoId, onExamenSubido: () => _cargarSedesYCitas().then((_) { if (mounted) setState(() {}); }));
+  void _abrirSubirEstudio() {
+    if (_bloquearSiSoloLectura()) return;
+    UploadPatientStudyDialog.show(context: context, idSecretaria: widget.idSecretaria, idDoctor: _doctorSeleccionadoId, onExamenSubido: () => _cargarSedesYCitas().then((_) { if (mounted) setState(() {}); }));
+  }
 
   void _abrirAvisarRetraso() {
     if (_doctorSeleccionadoId == null) return;
+    if (_bloquearSiSoloLectura()) return;
     DoctorDelayBroadcastDialog.show(context, idDoctor: _doctorSeleccionadoId!, onNotificado: () => _cargarSedesYCitas().then((_) { if (mounted) setState(() {}); }));
   }
 
   void _abrirGestionarDia() {
     if (_doctorSeleccionadoId == null) return;
+    if (_bloquearSiSoloLectura()) return;
     ManageDayAppointmentsDialog.show(context, idDoctor: _doctorSeleccionadoId!, fecha: _fecha, citasDelDia: _citas, onActualizado: _cargarSedesYCitas);
   }
 
   Future<void> _marcarLlegada(CitasRow cita) async {
+    if (_bloquearSiSoloLectura()) return;
     await CitasTable().update(data: {'llegada_confirmada': true, 'hora_llegada': DateTime.now().toIso8601String(), 'estado': 'en_espera'}, matchingRows: (q) => q.eq('id', cita.id));
     await _cargarSedesYCitas();
     if (mounted) setState(() {});
   }
 
   Future<void> _cambiarEstadoCita(CitasRow cita, String nuevo) async {
+    if (_bloquearSiSoloLectura()) return;
     final data = <String, dynamic>{'estado': nuevo};
     final estadoAnterior = (cita.estado ?? '').toLowerCase();
     if (nuevo == 'en_espera' && (cita.llegadaConfirmada != true)) {
@@ -502,8 +536,10 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
                     onDoctorChanged: (val) async {
                       if (val != null) {
                         await DualDatabaseConfig.instance.consultarYConectarTenantDoctor(val);
+                        await DoctorSubscriptionService.instance.verificarEstadoDoctor(idDoctor: val, forzar: true);
                         _suscribirRealtimeCitas(val);
                       }
+                      if (!mounted) return;
                       setState(() { _doctorSeleccionadoId = val; _sedeSeleccionadaId = null; });
                       _cargarSedesYCitas().then((_) { if (mounted) setState(() {}); });
                     },
@@ -512,6 +548,11 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
                       _cargarSedesYCitas().then((_) { if (mounted) setState(() {}); });
                     },
                   ),
+                  if (DoctorSubscriptionService.instance.isReadOnly)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(14, 8, 14, 0),
+                      child: DoctorReadOnlyBannerWidget(),
+                    ),
                   Expanded(child: _buildUnifiedScheduleGrid(context, isEs, doctorActual, tituloMes, rangoSemanaStr)),
                 ]),
       floatingActionButton: _doctoresAsignados.isEmpty

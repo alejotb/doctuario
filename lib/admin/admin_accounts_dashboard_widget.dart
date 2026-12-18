@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
+import '/flutter_flow/nav/nav.dart';
+import '/my_account/home/home_widget.dart';
 import '/services/admin_accounts_service.dart';
 import '/services/admin_tenant_service.dart';
 import '/services/i18n_service.dart';
@@ -19,6 +22,7 @@ class AdminAccountsDashboardWidget extends StatefulWidget {
 
 class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWidget> {
   bool _isLoading = true;
+  bool _autorizado = false;
   AdminPlatformStats _stats = AdminPlatformStats.vacio();
   List<AdminAccountItem> _todasLasCuentas = [];
   String _filtroRol = 'todos';
@@ -28,7 +32,7 @@ class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWid
   @override
   void initState() {
     super.initState();
-    _cargarDatos();
+    _verificarYCargrar();
     I18nService.instance.addListener(_onLocaleChanged);
   }
 
@@ -43,7 +47,21 @@ class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWid
     super.dispose();
   }
 
+  Future<void> _verificarYCargrar() async {
+    final user = SupaFlow.client.auth.currentUser;
+    final rol = await DualDatabaseConfig.instance.resolveUserRole(user);
+    if (rol != 'administrador') {
+      if (mounted) {
+        context.goNamed(HomeWidget.routeName);
+      }
+      return;
+    }
+    _autorizado = true;
+    await _cargarDatos();
+  }
+
   Future<void> _cargarDatos() async {
+    if (!_autorizado) return;
     setState(() => _isLoading = true);
     final stats = await AdminAccountsService.instance.obtenerEstadisticas();
     final cuentas = await AdminAccountsService.instance.listarCuentas();
@@ -342,8 +360,6 @@ class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWid
                     especialidad: account.especialidad ?? (isEs ? 'Medicina General' : 'General Practice'),
                     estado: account.estaAprobado ? 'aprobado' : (account.estadoVerificacion ?? 'pendiente'),
                     createdAt: account.createdAt,
-                    dbUrl: account.tenantDbUrl,
-                    dbAnonKey: account.tenantDbAnonKey,
                     estaAprobado: account.estaAprobado,
                     tenantActivo: account.tenantActivo ?? account.estaAprobado,
                   ),

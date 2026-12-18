@@ -242,6 +242,7 @@ CREATE TABLE IF NOT EXISTS centros_medicos (
 
 -- ==============================================================================
 -- 15. POLÍTICAS RLS (Row Level Security) PARA BASE DE DATOS CLÍNICA DEL DOCTOR
+-- Sincronizado con migración Fase 1 (20261218141500_fase1_security_rls_and_triggers.sql)
 -- ==============================================================================
 ALTER TABLE usuarios ENABLE ROW LEVEL SECURITY;
 ALTER TABLE doctores ENABLE ROW LEVEL SECURITY;
@@ -258,17 +259,24 @@ ALTER TABLE triage_consultas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE centros_medicos ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Doctor y secretaria gestionan historias" ON historias_clinicas;
+DROP POLICY IF EXISTS "Doctor gestiona historias" ON historias_clinicas;
 CREATE POLICY "Doctor gestiona historias" ON historias_clinicas FOR ALL TO authenticated
 USING (auth.uid() = id_doctor)
 WITH CHECK (auth.uid() = id_doctor);
 
+DROP POLICY IF EXISTS "Secretaria activa lee historias" ON historias_clinicas;
 CREATE POLICY "Secretaria activa lee historias" ON historias_clinicas FOR SELECT TO authenticated
 USING (EXISTS (SELECT 1 FROM secretaria_doctores WHERE id_secretaria = auth.uid() AND id_doctor = historias_clinicas.id_doctor AND activo = true));
+
+DROP POLICY IF EXISTS "Paciente lee sus historias" ON historias_clinicas;
+CREATE POLICY "Paciente lee sus historias" ON historias_clinicas FOR SELECT TO authenticated
+USING (auth.uid() = id_paciente);
 
 DROP POLICY IF EXISTS "Acceso a examenes en base clinica" ON examenes_medicos;
 CREATE POLICY "Acceso a examenes en base clinica" ON examenes_medicos FOR SELECT TO authenticated
 USING (auth.uid() = id_doctor OR auth.uid() = id_paciente OR EXISTS (SELECT 1 FROM secretaria_doctores WHERE id_secretaria = auth.uid() AND id_doctor = examenes_medicos.id_doctor AND activo = true));
 
+DROP POLICY IF EXISTS "Doctor gestiona examenes" ON examenes_medicos;
 CREATE POLICY "Doctor gestiona examenes" ON examenes_medicos FOR ALL TO authenticated
 USING (auth.uid() = id_doctor)
 WITH CHECK (auth.uid() = id_doctor);
@@ -277,6 +285,7 @@ DROP POLICY IF EXISTS "Acceso a citas en base clinica" ON citas;
 CREATE POLICY "Acceso a citas en base clinica" ON citas FOR SELECT TO authenticated
 USING (auth.uid() = id_doctor OR auth.uid() = id_paciente OR EXISTS (SELECT 1 FROM secretaria_doctores WHERE id_secretaria = auth.uid() AND id_doctor = citas.id_doctor AND activo = true));
 
+DROP POLICY IF EXISTS "Doctor gestiona citas" ON citas;
 CREATE POLICY "Doctor gestiona citas" ON citas FOR ALL TO authenticated
 USING (auth.uid() = id_doctor)
 WITH CHECK (auth.uid() = id_doctor);
@@ -296,8 +305,24 @@ DROP POLICY IF EXISTS "Doctor edita horarios" ON horarios_disponibilidad;
 CREATE POLICY "Doctor edita horarios" ON horarios_disponibilidad FOR ALL TO authenticated USING (auth.uid() = id_doctor) WITH CHECK (auth.uid() = id_doctor);
 
 DROP POLICY IF EXISTS "Secretaria y doctor acceden a vinculos" ON secretaria_doctores;
-CREATE POLICY "Secretaria y doctor acceden a vinculos" ON secretaria_doctores FOR ALL TO authenticated
+CREATE POLICY "Secretaria y doctor leen vinculos" ON secretaria_doctores FOR SELECT TO authenticated
 USING (auth.uid() = id_doctor OR auth.uid() = id_secretaria);
+CREATE POLICY "Doctor gestiona vinculos secretaria" ON secretaria_doctores FOR ALL TO authenticated
+USING (auth.uid() = id_doctor) WITH CHECK (auth.uid() = id_doctor);
+CREATE POLICY "Secretaria solicita vinculo inactivo" ON secretaria_doctores FOR INSERT TO authenticated
+WITH CHECK (auth.uid() = id_secretaria AND COALESCE(activo, false) = false);
+
+DROP POLICY IF EXISTS "Lectura publica de centros" ON centros_medicos;
+CREATE POLICY "Lectura publica de centros" ON centros_medicos FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Lectura de doctores" ON doctores;
+CREATE POLICY "Lectura de doctores" ON doctores FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Doctor edita su perfil" ON doctores;
+CREATE POLICY "Doctor edita su perfil" ON doctores FOR UPDATE TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Notificaciones propias" ON notificaciones_citas;
+CREATE POLICY "Notificaciones propias" ON notificaciones_citas FOR SELECT TO authenticated USING (auth.uid() = id_usuario);
+CREATE POLICY "Notificaciones propias actualizar" ON notificaciones_citas FOR UPDATE TO authenticated USING (auth.uid() = id_usuario) WITH CHECK (auth.uid() = id_usuario);
 
 -- 16. BUCKETS DE ALMACENAMIENTO Y POLÍTICAS DE ARCHIVOS CLÍNICOS
 INSERT INTO storage.buckets (id, name, public, file_size_limit)

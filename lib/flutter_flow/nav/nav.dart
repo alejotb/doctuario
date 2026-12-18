@@ -144,8 +144,8 @@ GoRouter createRouter(
             esEdicion: params.getParam('esEdicion', ParamType.bool) ?? false,
           ),
         ),
-        FFRoute(name: MyResultsWidget.routeName, path: MyResultsWidget.routePath, builder: (_, __) => const NavBarPage(initialPage: 'MyResults')),
-        FFRoute(name: PatientProfileWidget.routeName, path: PatientProfileWidget.routePath, builder: (_, __) => const PatientProfileWidget()),
+        FFRoute(name: MyResultsWidget.routeName, path: MyResultsWidget.routePath, requireAuth: true, builder: (_, __) => const NavBarPage(initialPage: 'MyResults')),
+        FFRoute(name: PatientProfileWidget.routeName, path: PatientProfileWidget.routePath, requireAuth: true, builder: (_, __) => const PatientProfileWidget()),
         FFRoute(name: DoctorAgendaPanelWidget.routeName, path: DoctorAgendaPanelWidget.routePath, requireAuth: true, builder: (_, __) => const NavBarPage(initialPage: 'Agenda')),
         FFRoute(name: DoctorSedesConfigWidget.routeName, path: DoctorSedesConfigWidget.routePath, requireAuth: true, builder: (_, __) => const NavBarPage(initialPage: 'Sedes')),
         FFRoute(
@@ -172,6 +172,7 @@ GoRouter createRouter(
         FFRoute(
           name: PatientExamsWidget.routeName,
           path: PatientExamsWidget.routePath,
+          requireAuth: true,
           builder: (_, params) => PatientExamsWidget(
             idPaciente: params.getParam('idPaciente', ParamType.String) ?? (SupaFlow.client.auth.currentUser?.id ?? ''),
             nombrePaciente: params.getParam('nombrePaciente', ParamType.String),
@@ -191,6 +192,7 @@ GoRouter createRouter(
         FFRoute(
           name: DoctorInteractiveCalendarWidget.routeName,
           path: DoctorInteractiveCalendarWidget.routePath,
+          requireAuth: true,
           builder: (_, params) => DoctorInteractiveCalendarWidget(
             idDoctor: params.getParam('idDoctor', ParamType.String) ?? (SupaFlow.client.auth.currentUser?.id ?? ''),
           ),
@@ -204,12 +206,13 @@ GoRouter createRouter(
             especialidadDoctor: params.getParam('especialidadDoctor', ParamType.String),
           ),
         ),
-        FFRoute(name: DoctorPacientesListWidget.routeName, path: DoctorPacientesListWidget.routePath, builder: (_, __) => const NavBarPage(initialPage: 'Pacientes')),
-        FFRoute(name: DoctorSecretariesWidget.routeName, path: DoctorSecretariesWidget.routePath, builder: (_, __) => const NavBarPage(initialPage: 'Secretarias')),
+        FFRoute(name: DoctorPacientesListWidget.routeName, path: DoctorPacientesListWidget.routePath, requireAuth: true, builder: (_, __) => const NavBarPage(initialPage: 'Pacientes')),
+        FFRoute(name: DoctorSecretariesWidget.routeName, path: DoctorSecretariesWidget.routePath, requireAuth: true, builder: (_, __) => const NavBarPage(initialPage: 'Secretarias')),
         FFRoute(name: DoctorConsultasRealizadasWidget.routeName, path: DoctorConsultasRealizadasWidget.routePath, requireAuth: true, builder: (_, __) => const NavBarPage(initialPage: 'Consultas')),
         FFRoute(
           name: DoctorPatientDetailWidget.routeName,
           path: DoctorPatientDetailWidget.routePath,
+          requireAuth: true,
           builder: (_, params) => DoctorPatientDetailWidget(
             idDoctor: params.getParam('idDoctor', ParamType.String) ?? (SupaFlow.client.auth.currentUser?.id ?? ''),
             idPaciente: params.getParam('idPaciente', ParamType.String) ?? '',

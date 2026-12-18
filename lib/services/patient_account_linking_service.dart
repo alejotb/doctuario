@@ -159,6 +159,12 @@ class PatientAccountLinkingService {
           continue;
         }
 
+        // Reclamar propiedad del expediente primero para que las políticas RLS habiliten la migración
+        await client.from('pacientes').update({
+          'id_usuario': idUsuarioAuth,
+          'cuenta_vinculada': true,
+        }).eq('id', pacId);
+
         // Migrar citas, exámenes, historias y triage hacia el id autenticado
         final citas = await client.from('citas').select('id').eq('id_paciente', pacId);
         if (citas.isNotEmpty) {
@@ -178,11 +184,6 @@ class PatientAccountLinkingService {
         try {
           await client.from('triage_consultas').update({'id_paciente': idUsuarioAuth}).eq('id_paciente', pacId);
         } catch (_) {}
-
-        await client.from('pacientes').update({
-          'id_usuario': idUsuarioAuth,
-          'cuenta_vinculada': true,
-        }).eq('id', pacId);
       }
 
       return ResultadoVinculacion(

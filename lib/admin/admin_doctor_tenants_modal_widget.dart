@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '/backend/supabase/supabase.dart';
 import '/services/admin_tenant_service.dart';
 import '/services/i18n_service.dart';
 import 'components/admin_doctor_config_sheet_widget.dart';
@@ -13,8 +14,17 @@ class AdminDoctorTenantsModalWidget extends StatefulWidget {
 
   final VoidCallback? onUpdated;
 
+  /// Verifica contra el servidor que el usuario autenticado sea administrador.
+  static Future<bool> _esAdminAutorizado() async {
+    final user = SupaFlow.client.auth.currentUser;
+    if (user == null) return false;
+    final rol = await DualDatabaseConfig.instance.resolveUserRole(user);
+    return rol == 'administrador';
+  }
+
   /// Despliega el modal adaptado para móvil (Bottom Sheet) o escritorio (Dialog).
   static Future<void> show(BuildContext context, {VoidCallback? onUpdated}) async {
+    if (!await _esAdminAutorizado() || !context.mounted) return;
     final isDesktop = MediaQuery.sizeOf(context).width >= 768;
 
     if (isDesktop) {
@@ -50,6 +60,7 @@ class AdminDoctorTenantsModalWidget extends StatefulWidget {
     DoctorPendingRequest doc, {
     VoidCallback? onUpdated,
   }) async {
+    if (!await _esAdminAutorizado() || !context.mounted) return;
     await AdminDoctorConfigSheetWidget.show(
       context,
       doc,
@@ -69,7 +80,17 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
   @override
   void initState() {
     super.initState();
-    _cargarSolicitudes();
+    _verificarYCargar();
+  }
+
+  Future<void> _verificarYCargar() async {
+    final autorizado = await AdminDoctorTenantsModalWidget._esAdminAutorizado();
+    if (!mounted) return;
+    if (!autorizado) {
+      Navigator.of(context).pop();
+      return;
+    }
+    await _cargarSolicitudes();
   }
 
   Future<void> _cargarSolicitudes() async {

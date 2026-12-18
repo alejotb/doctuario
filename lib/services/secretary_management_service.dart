@@ -149,15 +149,6 @@ class SecretaryManagementService {
       secretariaUser = usuariosExistentes.first;
     }
 
-    if (secretariaUser.rol != 'secretaria') {
-      try {
-        await UsuariosTable().update(
-          data: {'rol': 'secretaria'},
-          matchingRows: (q) => q.eq('id', secretariaUser!.id),
-        );
-      } catch (_) {}
-    }
-
     final vinculosExistentes = await SecretariaDoctoresTable().queryRows(
       queryFn: (q) => q
           .eq('id_doctor', idDoctor)
@@ -178,6 +169,15 @@ class SecretaryManagementService {
         'id_sede': idSede,
         'activo': true,
       });
+    }
+
+    if (secretariaUser.rol != 'secretaria') {
+      try {
+        await UsuariosTable().update(
+          data: {'rol': 'secretaria'},
+          matchingRows: (q) => q.eq('id', secretariaUser!.id),
+        );
+      } catch (_) {}
     }
 
     String? nombreSede;

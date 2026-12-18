@@ -7,6 +7,7 @@ import '../../../backend/supabase/supabase.dart';
 import '../../../services/clinical_history_service.dart';
 import '../../../services/doctor_consultation_draft_service.dart';
 import '../../../services/doctor_studies_service.dart';
+import '../../../services/doctor_subscription_service.dart';
 import '../../../services/medical_exam_service.dart';
 import '../../components/medical_exam_viewer_dialog.dart';
 import '../../doctor_agenda_panel/dialogs/medical_print_preview_dialog.dart';
@@ -67,10 +68,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   }
 
   void _programarAutoGuardado() {
-    if (_isLoading || _isFinalizing) return;
+    if (_isLoading || _isFinalizing || DoctorSubscriptionService.instance.isReadOnly) return;
     _autoSaveTimer?.cancel();
     _autoSaveTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted && !_isFinalizing) _guardarBorradorManual(mostrarSnack: false);
+      if (mounted && !_isFinalizing && !DoctorSubscriptionService.instance.isReadOnly) {
+        _guardarBorradorManual(mostrarSnack: false);
+      }
     });
   }
 
@@ -99,6 +102,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
 
   Future<void> _inicializarDatos() async {
     setState(() => _isLoading = true);
+    await DoctorSubscriptionService.instance.verificarEstadoDoctor(idDoctor: widget.idDoctor);
     final configs = await DoctorStudiesService.instance.obtenerEstudiosConfigurados(widget.idDoctor);
     final activos = configs.where((c) => c.activo).map((c) => c.titulo).toList();
     _estudiosDoctor = activos.isNotEmpty ? activos : [
@@ -150,6 +154,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   }
 
   Future<void> _guardarBorradorManual({bool mostrarSnack = true}) async {
+    if (DoctorSubscriptionService.instance.isReadOnly) {
+      if (mostrarSnack && mounted) {
+        DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context);
+      }
+      return;
+    }
     if (_isSavingDraft || _isFinalizing) return;
     setState(() => _isSavingDraft = true);
     final vitalsStr = 'PA: ${_paCtrl.text.trim()} | FC: ${_fcCtrl.text.trim()} | T: ${_tempCtrl.text.trim()} | SpO2: ${_spo2Ctrl.text.trim()}';
@@ -180,6 +190,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   }
 
   Future<void> _subirArchivoParaEstudio(String nombreEstudio) async {
+    if (DoctorSubscriptionService.instance.isReadOnly) {
+      if (mounted) {
+        DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context);
+      }
+      return;
+    }
     final pacId = widget.cita.idPaciente;
     if (pacId == null || pacId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No hay paciente asociado para guardar el examen.')));
@@ -225,6 +241,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   }
 
   Future<void> _eliminarEstudio(String nombreEstudio, Map<String, dynamic> examen) async {
+    if (DoctorSubscriptionService.instance.isReadOnly) {
+      if (mounted) {
+        DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context);
+      }
+      return;
+    }
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -323,6 +345,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   }
 
   Future<void> _finalizarConsulta() async {
+    await DoctorSubscriptionService.instance.verificarEstadoDoctor(idDoctor: widget.idDoctor);
+    if (!mounted) return;
+    if (DoctorSubscriptionService.instance.isReadOnly) {
+      DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context);
+      return;
+    }
     final fullText = _textoCompletoCtrl.text.trim();
     final diag = _modoTextoCompleto
         ? (fullText.isNotEmpty ? fullText.split('\n').first : '')
@@ -465,6 +493,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        if (DoctorSubscriptionService.instance.isReadOnly) const DoctorReadOnlyBannerWidget(),
         _buildSeccionSignosVitales(),
         const SizedBox(height: 16),
         _buildSeccionClinica(),
