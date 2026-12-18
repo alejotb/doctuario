@@ -155,11 +155,65 @@ class DoctorStudiesService {
     ),
   ];
 
-  /// Obtiene la lista completa de estudios (activos e inactivos) del médico
+  /// Obtiene la lista completa de estudios (activos e inactivos) del médico.
+  /// Prioriza la columna `doctores.estudios_configurados` en Supabase para sincronizar
+  /// entre PC y celular, usando `SharedPreferences` como caché rápida/respaldo.
   Future<List<DoctorEstudioConfig>> obtenerEstudiosConfigurados(
       String idDoctor) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // 1. Intentar leer desde Supabase (doctores.estudios_configurados)
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final client = DualDatabaseConfig.instance.doctorClient;
+      final row = await client
+          .from('doctores')
+          .select('estudios_configurados')
+          .eq('id', idDoctor)
+          .maybeSingle();
+      final rawDb = row?['estudios_configurados'];
+      if (rawDb is List && rawDb.isNotEmpty) {
+        final lista = <DoctorEstudioConfig>[];
+        for (int i = 0; i < rawDb.length; i++) {
+          final item = rawDb[i];
+          if (item is Map) {
+            lista.add(
+              DoctorEstudioConfig.fromJson(Map<String, dynamic>.from(item)),
+            );
+          } else if (item is String && item.trim().isNotEmpty) {
+            // Compatibilidad con lista migrada desde clinicas_referencia
+            final titulo = item.trim();
+            final match = estudiosPredeterminados.where(
+              (e) => e.titulo.toLowerCase() == titulo.toLowerCase(),
+            );
+            lista.add(
+              match.isNotEmpty
+                  ? match.first.copyWith(activo: true)
+                  : DoctorEstudioConfig(
+                      id: 'migrated_$i',
+                      titulo: titulo,
+                      categoria: 'Estudios Personalizados',
+                      duracionMinutos: 15,
+                      activo: true,
+                      icono: Icons.medical_services_rounded,
+                    ),
+            );
+          }
+        }
+        if (lista.isNotEmpty) {
+          lista.sort((a, b) => (b.activo ? 1 : 0).compareTo(a.activo ? 1 : 0));
+          await prefs.setString(
+            _storageKey(idDoctor),
+            jsonEncode(lista.map((e) => e.toJson()).toList()),
+          );
+          return lista;
+        }
+      }
+    } catch (e) {
+      debugPrint('Nota leyendo doctores.estudios_configurados: $e');
+    }
+
+    // 2. Respaldo en caché local (SharedPreferences)
+    try {
       final storedJson = prefs.getString(_storageKey(idDoctor));
 
       if (storedJson != null && storedJson.isNotEmpty) {
@@ -175,7 +229,7 @@ class DoctorStudiesService {
       debugPrint('Error leyendo estudios configurados en SharedPreferences: $e');
     }
 
-    // Si aún no ha configurado sus estudios, retornamos la plantilla predeterminada
+    // 3. Si aún no ha configurado sus estudios, retornamos la plantilla predeterminada
     final defaults = List<DoctorEstudioConfig>.from(
       estudiosPredeterminados.map((e) => e.copyWith()),
     );
@@ -196,7 +250,7 @@ class DoctorStudiesService {
     return activos;
   }
 
-  /// Guarda los estudios configurados por el doctor tanto localmente como en base de datos
+  /// Guarda los estudios configurados por el doctor localmente y en `doctores.estudios_configurados`
   Future<bool> guardarEstudiosDoctor({
     required String idDoctor,
     required List<DoctorEstudioConfig> estudios,
@@ -206,16 +260,13 @@ class DoctorStudiesService {
       final jsonList = estudios.map((e) => e.toJson()).toList();
       await prefs.setString(_storageKey(idDoctor), jsonEncode(jsonList));
 
-      // Replicar en tenant del doctor si la tabla doctores o usuarios lo admite
       try {
         final client = DualDatabaseConfig.instance.doctorClient;
         await client.from('doctores').update({
-          'clinicas_referencia': jsonEncode(
-            estudios.where((e) => e.activo).map((e) => e.titulo).toList(),
-          ),
+          'estudios_configurados': jsonList,
         }).eq('id', idDoctor);
-      } catch (_) {
-        // Fallback silencioso si la columna se utiliza para otro fin
+      } catch (e) {
+        debugPrint('Nota guardando doctores.estudios_configurados: $e');
       }
 
       return true;

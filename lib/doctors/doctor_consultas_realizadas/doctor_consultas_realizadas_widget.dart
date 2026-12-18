@@ -397,10 +397,98 @@ class _DoctorConsultasRealizadasWidgetState
     );
   }
 
+  Future<void> _reimprimirRecipeReal(
+    CitasRow c,
+    UsuariosRow? pac,
+    String fechaStr,
+  ) async {
+    final docClient = DualDatabaseConfig.instance.doctorClient;
+    Map<String, dynamic>? historiaMap;
+    try {
+      final res = await docClient
+          .from('historias_clinicas')
+          .select()
+          .eq('id_cita', c.id)
+          .order('created_at', ascending: false)
+          .limit(1);
+      if (res.isNotEmpty) {
+        historiaMap = Map<String, dynamic>.from(res.first);
+      } else if (c.idPaciente != null && c.idPaciente!.isNotEmpty) {
+        final fallback = await docClient
+            .from('historias_clinicas')
+            .select()
+            .eq('id_paciente', c.idPaciente!)
+            .eq('id_doctor', widget.idDoctor)
+            .order('created_at', ascending: false)
+            .limit(1);
+        if (fallback.isNotEmpty) {
+          historiaMap = Map<String, dynamic>.from(fallback.first);
+        }
+      }
+    } catch (e) {
+      debugPrint('Nota consultando historia clínica para reimpresión: $e');
+    }
+
+    if (!mounted) return;
+
+    final nombre = pac?.nombre ?? 'Paciente';
+    final datosExtra = (historiaMap?['datos_historia_json'] is Map)
+        ? Map<String, dynamic>.from(historiaMap!['datos_historia_json'] as Map)
+        : <String, dynamic>{};
+
+    final tipoDoc = datosExtra['tipo_documento']?.toString() ?? 'receta';
+    String tituloDoc = 'Receta Médica y Plan de Tratamiento';
+    if (tipoDoc == 'orden') {
+      tituloDoc = 'Orden Médica (Estudios / Laboratorio)';
+    } else if (tipoDoc == 'reposo') {
+      tituloDoc = 'Reposo Médico / Constancia';
+    } else if (tipoDoc == 'interconsulta') {
+      tituloDoc = 'Interconsulta / Derivación Médica';
+    }
+
+    final diagHistoria = historiaMap?['diagnostico']?.toString().trim();
+    final tratHistoria = historiaMap?['tratamiento']?.toString().trim();
+    final medsHistoria = datosExtra['medicamentos']?.toString().trim();
+    final tiempoTrat = datosExtra['tiempo_tratamiento']?.toString().trim();
+    final diasReposo = datosExtra['dias_reposo']?.toString().trim();
+    final notasLimpias = (c.notasMedicas != null && !c.notasMedicas!.trim().startsWith('{'))
+        ? c.notasMedicas!.trim()
+        : null;
+
+    final diagnosticoFinal = (diagHistoria != null && diagHistoria.isNotEmpty)
+        ? diagHistoria
+        : (notasLimpias ?? c.motivo ?? 'Consulta Médica');
+
+    final contenidoFinal = (tratHistoria != null && tratHistoria.isNotEmpty)
+        ? tratHistoria
+        : (notasLimpias != null && notasLimpias.isNotEmpty
+            ? 'Tratamiento documentado en consulta del $fechaStr:\n$notasLimpias'
+            : 'Consulta médica documentada el $fechaStr.');
+
+    await MedicalPrintPreviewDialog.show(
+      context,
+      tituloDocumento: tituloDoc,
+      doctorNombre: 'Doctor',
+      pacienteNombre: nombre,
+      pacienteIdentificacion: pac?.cedula,
+      diagnostico: diagnosticoFinal,
+      contenidoPrincipal: contenidoFinal,
+      medicamentos: (medsHistoria != null && medsHistoria.isNotEmpty)
+          ? medsHistoria
+          : ((tratHistoria != null && tratHistoria.isNotEmpty) ? tratHistoria : null),
+      tiempoTratamiento: (tiempoTrat != null && tiempoTrat.isNotEmpty) ? tiempoTrat : null,
+      diasReposo: (diasReposo != null && diasReposo.isNotEmpty) ? diasReposo : null,
+      fecha: c.fechaHora ?? DateTime.now(),
+    );
+  }
+
   Widget _buildCardRealizada(CitasRow c, bool isEs, FlutterFlowTheme theme) {
     final pac = _pacientesMap[c.idPaciente];
     final nombre = pac?.nombre ?? 'Paciente';
     final fechaStr = c.fechaHora != null ? DateFormat('dd/MM/yyyy - hh:mm a').format(c.fechaHora!) : 'Fecha';
+    final notasPreview = (c.notasMedicas != null && !c.notasMedicas!.trim().startsWith('{'))
+        ? c.notasMedicas!.trim()
+        : null;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -424,8 +512,8 @@ class _DoctorConsultasRealizadasWidgetState
               children: [
                 Text(nombre, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: theme.primaryText)),
                 Text('Atendido: $fechaStr', style: TextStyle(fontSize: 11, color: theme.secondaryText)),
-                if (c.notasMedicas != null && c.notasMedicas!.isNotEmpty) ...[
-                  Text(c.notasMedicas!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
+                if (notasPreview != null && notasPreview.isNotEmpty) ...[
+                  Text(notasPreview, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
                 ],
               ],
             ),
@@ -433,17 +521,7 @@ class _DoctorConsultasRealizadasWidgetState
           IconButton(
             tooltip: 'Reimprimir / Ver Récipe',
             icon: const Icon(Icons.print_outlined, color: Color(0xFF0284C7), size: 18),
-            onPressed: () {
-              MedicalPrintPreviewDialog.show(
-                context,
-                tituloDocumento: 'Ficha y Récipe Médico',
-                doctorNombre: 'Doctor',
-                pacienteNombre: nombre,
-                diagnostico: c.notasMedicas ?? c.motivo ?? 'Consulta Médica',
-                contenidoPrincipal: 'Tratamiento documentado en consulta del $fechaStr:\n${c.notasMedicas ?? ""}',
-                fecha: c.fechaHora ?? DateTime.now(),
-              );
-            },
+            onPressed: () => _reimprimirRecipeReal(c, pac, fechaStr),
           ),
           IconButton(
             tooltip: 'Abrir expediente',

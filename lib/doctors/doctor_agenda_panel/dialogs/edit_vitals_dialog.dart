@@ -96,23 +96,45 @@ class _EditVitalsDialogState extends State<EditVitalsDialog> {
     try {
       final docClient = DualDatabaseConfig.instance.doctorClient;
 
-      // 1. Armar payload de signos vitales
+      // 1. Armar payload de signos vitales leyendo primero de signos_vitales (con fallback a notas_medicas legado)
       Map<String, dynamic> vitalsMap = {};
-      try {
-        if (widget.cita.notasMedicas != null && widget.cita.notasMedicas!.isNotEmpty) {
-          final decoded = jsonDecode(widget.cita.notasMedicas!);
-          if (decoded is Map<String, dynamic>) vitalsMap = Map<String, dynamic>.from(decoded);
-        }
-      } catch (_) {}
+      final rawSignos = widget.cita.signosVitales;
+      if (rawSignos is Map) {
+        vitalsMap = Map<String, dynamic>.from(rawSignos);
+      } else {
+        try {
+          if (widget.cita.notasMedicas != null && widget.cita.notasMedicas!.trim().startsWith('{')) {
+            final decoded = jsonDecode(widget.cita.notasMedicas!);
+            if (decoded is Map<String, dynamic>) vitalsMap = Map<String, dynamic>.from(decoded);
+          }
+        } catch (_) {}
+      }
 
-      if (_paCtrl.text.trim().isNotEmpty) vitalsMap['pa'] = _paCtrl.text.trim();
-      if (_fcCtrl.text.trim().isNotEmpty) vitalsMap['fc'] = _fcCtrl.text.trim();
-      if (_tempCtrl.text.trim().isNotEmpty) vitalsMap['temp'] = _tempCtrl.text.trim();
-      if (_spo2Ctrl.text.trim().isNotEmpty) vitalsMap['spo2'] = _spo2Ctrl.text.trim();
+      if (_paCtrl.text.trim().isNotEmpty) {
+        vitalsMap['pa'] = _paCtrl.text.trim();
+      } else {
+        vitalsMap.remove('pa');
+      }
+      if (_fcCtrl.text.trim().isNotEmpty) {
+        vitalsMap['fc'] = _fcCtrl.text.trim();
+      } else {
+        vitalsMap.remove('fc');
+      }
+      if (_tempCtrl.text.trim().isNotEmpty) {
+        vitalsMap['temp'] = _tempCtrl.text.trim();
+      } else {
+        vitalsMap.remove('temp');
+      }
+      if (_spo2Ctrl.text.trim().isNotEmpty) {
+        vitalsMap['spo2'] = _spo2Ctrl.text.trim();
+      } else {
+        vitalsMap.remove('spo2');
+      }
+      vitalsMap['updated_at'] = DateTime.now().toUtc().toIso8601String();
 
-      // Guardar signos en la cita
+      // Guardar signos en columna JSONB dedicada dejando libre notas_medicas
       await docClient.from('citas').update({
-        'notas_medicas': jsonEncode(vitalsMap),
+        'signos_vitales': vitalsMap,
       }).eq('id', widget.cita.id);
 
       // 2. Guardar grupo sanguíneo en el paciente

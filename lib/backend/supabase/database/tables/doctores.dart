@@ -68,4 +68,8 @@ class DoctoresRow extends SupabaseDataRow {
 
   String? get alias => getField<String>('alias');
   set alias(String? value) => setField<String>('alias', value);
+
+  dynamic get estudiosConfigurados => getField<dynamic>('estudios_configurados');
+  set estudiosConfigurados(dynamic value) =>
+      setField<dynamic>('estudios_configurados', value);
 }

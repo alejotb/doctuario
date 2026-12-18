@@ -405,8 +405,10 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
           _buildTile(
             icon: Icons.auto_awesome_rounded,
             iconColor: const Color(0xFF4F46E5),
-            title: 'Google Gemini 3.8 Flash (IA)',
-            subtitle: hasGemini ? (isEs ? 'Clave activa' : 'Key active') : (isEs ? 'Configura tu clave para IA' : 'Configure key for AI'),
+            title: GeminiAiService.instance.activeModelDisplay,
+            subtitle: hasGemini
+                ? (isEs ? 'Clave activa • Modelo más reciente automático' : 'Key active • Auto-latest model')
+                : (isEs ? 'Configura tu clave para IA' : 'Configure key for AI'),
             onTap: () async { await DoctorGeminiConfigDialog.show(context); setState(() {}); },
           ),
           const Divider(height: 1.0, indent: 56.0),

@@ -107,8 +107,10 @@ class AgendaTimelineList extends StatelessWidget {
       citasFiltradas = citasDelDia.where((c) => c.estado == 'pendiente' || c.estado == 'en_sala').toList();
     } else if (filtroEstado == 'confirmada') {
       citasFiltradas = citasDelDia.where((c) => c.estado == 'confirmada').toList();
-    } else if (filtroEstado == 'atendida') {
-      citasFiltradas = citasDelDia.where((c) => c.estado == 'atendida').toList();
+    } else if (filtroEstado == 'atendida' || filtroEstado == 'completada') {
+      citasFiltradas = citasDelDia
+          .where((c) => c.estado == 'atendida' || c.estado == 'completada')
+          .toList();
     }
 
     final fechaTitulo = isEs

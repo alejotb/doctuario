@@ -281,7 +281,9 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            isEs ? 'Configuración de Gemini 3.8 Flash guardada con éxito.' : 'Gemini 3.8 Flash settings saved.',
+            isEs
+                ? 'Configuración de Google Gemini IA guardada con éxito.'
+                : 'Google Gemini AI settings saved.',
             style: GoogleFonts.mooli(color: Colors.white),
           ),
           backgroundColor: const Color(0xFF10B981),
@@ -330,7 +332,10 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(isEs ? 'Inteligencia Artificial Médica' : 'Medical Artificial Intelligence', style: theme.titleMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold))),
-                Text('Google Gemini 3.8 Flash', style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.w600, color: const Color(0xFF06B6D4))),
+                Text(
+                  GeminiAiService.instance.activeModelDisplay,
+                  style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.w600, color: const Color(0xFF06B6D4)),
+                ),
               ],
             ),
           ),

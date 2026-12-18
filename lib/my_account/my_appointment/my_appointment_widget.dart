@@ -79,26 +79,22 @@ class _MyAppointmentWidgetState extends State<MyAppointmentWidget>
     final inicioDeHoy = DateTime(now.year, now.month, now.day);
 
     final proximas = _citas.where((c) {
-      final st = c.status.toLowerCase().trim();
+      final st = CitaEstadoHelper.normalizar(c.status);
       return !c.dateTime.isBefore(inicioDeHoy) &&
-          st != 'cancelada' &&
-          st != 'rechazada' &&
-          st != 'atendida' &&
-          st != 'no_asistio';
+          !CitaEstadoHelper.esInactiva(st);
     }).toList()
       ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
 
     final pasadas = _citas.where((c) {
-      final st = c.status.toLowerCase().trim();
-      if (st == 'cancelada' || st == 'rechazada') return false;
+      final st = CitaEstadoHelper.normalizar(c.status);
+      if (CitaEstadoHelper.esCanceladaORechazada(st)) return false;
       return c.dateTime.isBefore(inicioDeHoy) ||
-          st == 'atendida' ||
+          CitaEstadoHelper.esFinalizada(st) ||
           st == 'no_asistio';
     }).toList();
 
     final canceladas = _citas.where((c) {
-      final st = c.status.toLowerCase().trim();
-      return st == 'cancelada' || st == 'rechazada';
+      return CitaEstadoHelper.esCanceladaORechazada(c.status);
     }).toList();
 
     return Scaffold(
@@ -190,10 +186,10 @@ class _MyAppointmentWidgetState extends State<MyAppointmentWidget>
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (ctx, idx) {
           final c = lista[idx];
-          final st = c.status.toLowerCase().trim();
+          final st = CitaEstadoHelper.normalizar(c.status);
           final esNoAsistio = st == 'no_asistio';
-          final esAtendida = st == 'atendida';
-          final esCancelada = st == 'cancelada' || st == 'rechazada';
+          final esAtendida = CitaEstadoHelper.esFinalizada(st);
+          final esCancelada = CitaEstadoHelper.esCanceladaORechazada(st);
 
           Color badgeColor = const Color(0xFF0284C7);
           Color badgeBg = const Color(0xFFE0F2FE);

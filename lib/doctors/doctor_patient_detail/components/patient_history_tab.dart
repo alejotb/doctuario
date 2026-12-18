@@ -97,6 +97,40 @@ class PatientHistoryTab extends StatelessWidget {
   void _imprimirHistoriaCompleta(BuildContext context) {
     if (historias.isEmpty) return;
 
+    final ordenadas = List<HistoriasClinicasRow>.from(historias)
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    final buffer = StringBuffer()
+      ..writeln(
+          'HISTORIAL COMPLETO DE EVOLUCIONES (${ordenadas.length} consultas registradas)')
+      ..writeln();
+
+    for (int i = 0; i < ordenadas.length; i++) {
+      final h = ordenadas[i];
+      final fechaStr = DateFormat('dd/MM/yyyy HH:mm').format(h.createdAt.toLocal());
+      final docNombre = doctoresMap[h.idDoctor]?.nombre ??
+          doctorActualUsuario?.nombre ??
+          'Médico Tratante';
+      buffer.writeln('--------------------------------------------------');
+      buffer.writeln('CONSULTA #${ordenadas.length - i} — $fechaStr (Dr(a). $docNombre)');
+      if (h.motivoConsulta?.trim().isNotEmpty ?? false) {
+        buffer.writeln('Motivo de Consulta: ${h.motivoConsulta!.trim()}');
+      }
+      if (h.sintomas?.trim().isNotEmpty ?? false) {
+        buffer.writeln('Síntomas / Evolución: ${h.sintomas!.trim()}');
+      }
+      if (h.examenFisico?.trim().isNotEmpty ?? false) {
+        buffer.writeln('Examen Físico / Signos Vitales: ${h.examenFisico!.trim()}');
+      }
+      if (h.diagnostico?.trim().isNotEmpty ?? false) {
+        buffer.writeln('Diagnóstico: ${h.diagnostico!.trim()}');
+      }
+      if (h.tratamiento?.trim().isNotEmpty ?? false) {
+        buffer.writeln('Plan Terapéutico: ${h.tratamiento!.trim()}');
+      }
+      buffer.writeln();
+    }
+
     MedicalReportPrinterService.instance.mostrarReporteImprimible(
       context: context,
       tituloDocumento: 'Expediente Clínico Completo',
@@ -104,6 +138,7 @@ class PatientHistoryTab extends StatelessWidget {
       doctorUsuario: doctorActualUsuario,
       doctorInfo: doctorActualInfo,
       logoUrl: doctorActualInfo?.logoUrl,
+      textoLibreInicial: buffer.toString().trim(),
       contenidoCuerpo: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

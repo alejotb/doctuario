@@ -19,6 +19,7 @@ class ClinicalHistoryService {
     required String tratamiento,
     String? notasPrivadas,
     Map<String, dynamic>? datosAdicionalesJson,
+    Map<String, dynamic>? signosVitalesJson,
   }) async {
     return await HistoriasClinicasTable().insert({
       'id_paciente': idPaciente,
@@ -32,6 +33,8 @@ class ClinicalHistoryService {
       'tratamiento': tratamiento,
       'notas_privadas': notasPrivadas,
       'datos_historia_json': datosAdicionalesJson ?? {},
+      if (signosVitalesJson != null && signosVitalesJson.isNotEmpty)
+        'signos_vitales': signosVitalesJson,
       'es_privado': true,
     });
   }

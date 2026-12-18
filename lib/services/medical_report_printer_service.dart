@@ -21,7 +21,7 @@ class MedicalReportPrinterService {
     required DoctoresRow? doctorInfo,
     String? logoUrl,
     required Widget contenidoCuerpo,
-    String? textoLibreInicial,
+    required String textoLibreInicial,
     String? notasPie,
   }) async {
     DoctoresRow? docInfoEfectivo = doctorInfo;
@@ -73,7 +73,7 @@ class MedicalReportPrinterService {
     bool esMediaHoja = false;
     bool usarTextoLibre = false;
     final textoLibreCtrl = TextEditingController(
-      text: textoLibreInicial ?? '',
+      text: textoLibreInicial,
     );
 
     if (!context.mounted) return;

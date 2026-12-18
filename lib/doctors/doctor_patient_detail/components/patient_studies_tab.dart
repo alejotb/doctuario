@@ -44,6 +44,17 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
     final doctorSubio = widget.doctoresMap[ex.idDoctor] ?? widget.doctorActualUsuario;
     final fechaStr = ex.fechaEstudio != null ? DateFormat('dd/MM/yyyy').format(ex.fechaEstudio!) : 'No especificada';
     final hallazgosTexto = ex.hallazgos ?? ex.notas ?? 'Sin hallazgos descritos.';
+    final textoResumen = [
+      'INFORME DE ESTUDIO MÉDICO: ${ex.titulo ?? "Estudio Clínico"}',
+      'Tipo de Estudio: ${ex.tipoExamen ?? "General"}',
+      'Especialidad: ${ex.especialidad ?? "General"}',
+      'Fecha de Realización: $fechaStr',
+      '',
+      'HALLAZGOS Y CONCLUSIONES:',
+      hallazgosTexto,
+      if (ex.notas != null && ex.notas!.trim().isNotEmpty && ex.notas!.trim() != hallazgosTexto.trim())
+        '\nNOTAS ADICIONALES:\n${ex.notas!.trim()}',
+    ].join('\n');
 
     MedicalReportPrinterService.instance.mostrarReporteImprimible(
       context: context,
@@ -52,6 +63,7 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
       doctorUsuario: doctorSubio,
       doctorInfo: widget.doctorActualInfo,
       logoUrl: widget.doctorActualInfo?.logoUrl,
+      textoLibreInicial: textoResumen,
       contenidoCuerpo: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

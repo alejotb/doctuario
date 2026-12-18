@@ -483,7 +483,7 @@ class MedicalExamService {
   static final Map<String, ({String url, DateTime expiresAt})> _signedUrlCache = {};
 
   /// Obtiene una URL firmada segura temporal para ver o descargar un examen médico privado
-  /// (con caché en memoria de 45 minutos para evitar descargas repetidas y reducir egress).
+  /// (con caché en memoria diferenciada por `expiresIn` para respetar enlaces compartidos largos).
   static Future<String> getSecureExamUrl(String fileUrlOrPath, {int expiresIn = 3600}) async {
     try {
       if (fileUrlOrPath.trim().isEmpty) return fileUrlOrPath;
@@ -502,19 +502,25 @@ class MedicalExamService {
       }
 
       if (relativePath.isNotEmpty) {
-        final cached = _signedUrlCache[relativePath];
-        if (cached != null && DateTime.now().isBefore(cached.expiresAt)) {
-          return cached.url;
+        final cacheKey = '$relativePath|$expiresIn';
+        final useSessionCache = expiresIn <= 3600;
+        if (useSessionCache) {
+          final cached = _signedUrlCache[cacheKey];
+          if (cached != null && DateTime.now().isBefore(cached.expiresAt)) {
+            return cached.url;
+          }
         }
         final signed = await SupaFlow.client.storage
             .from(bucketName)
             .createSignedUrl(relativePath, expiresIn);
-        final cacheSeconds = expiresIn > 900 ? expiresIn - 900 : (expiresIn ~/ 2);
-        if (cacheSeconds > 0) {
-          _signedUrlCache[relativePath] = (
-            url: signed,
-            expiresAt: DateTime.now().add(Duration(seconds: cacheSeconds)),
-          );
+        if (useSessionCache) {
+          final cacheSeconds = expiresIn > 900 ? expiresIn - 900 : (expiresIn ~/ 2);
+          if (cacheSeconds > 0) {
+            _signedUrlCache[cacheKey] = (
+              url: signed,
+              expiresAt: DateTime.now().add(Duration(seconds: cacheSeconds)),
+            );
+          }
         }
         return signed;
       }

@@ -59,12 +59,14 @@ CREATE TABLE IF NOT EXISTS doctores (
     duracion_cita_minutos INT DEFAULT 30,
     permite_sobrecupo BOOLEAN DEFAULT TRUE,
     clinicas_referencia TEXT,
+    estudios_configurados JSONB DEFAULT '[]'::jsonb,
     limite_pacientes_dia INT DEFAULT 15,
     vacaciones_activo BOOLEAN DEFAULT FALSE,
     vacaciones_inicio DATE,
     vacaciones_fin DATE
 );
 ALTER TABLE doctores ADD COLUMN IF NOT EXISTS logo_url TEXT;
+ALTER TABLE doctores ADD COLUMN IF NOT EXISTS estudios_configurados JSONB DEFAULT '[]'::jsonb;
 
 -- 3. Tabla: pacientes
 CREATE TABLE IF NOT EXISTS pacientes (
@@ -135,6 +137,7 @@ CREATE TABLE IF NOT EXISTS citas (
     estado TEXT DEFAULT 'solicitada',
     motivo TEXT,
     notas_medicas TEXT,
+    signos_vitales JSONB,
     es_emergencia BOOLEAN DEFAULT FALSE,
     trato_especial BOOLEAN DEFAULT FALSE,
     minutos_retraso_acumulados INT DEFAULT 0,
@@ -159,6 +162,7 @@ CREATE TABLE IF NOT EXISTS historias_clinicas (
     id_cita UUID REFERENCES citas(id) ON DELETE SET NULL,
     id_plantilla UUID REFERENCES plantillas_historia(id) ON DELETE SET NULL,
     datos_historia_json JSONB DEFAULT '{}'::jsonb,
+    signos_vitales JSONB,
     motivo_consulta TEXT,
     sintomas TEXT,
     examen_fisico TEXT,

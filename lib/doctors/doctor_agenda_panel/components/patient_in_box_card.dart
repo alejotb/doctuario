@@ -78,12 +78,24 @@ class PatientInBoxCard extends StatelessWidget {
 
     String pa = '?', fc = '?', temp = '?', spo2 = '?';
     try {
-      if (citaSeleccionada?.notasMedicas != null && citaSeleccionada!.notasMedicas!.isNotEmpty) {
-        final d = jsonDecode(citaSeleccionada!.notasMedicas!);
-        if (d is Map) {
-          pa = d['pa']?.toString() ?? '?'; fc = d['fc']?.toString() ?? '?';
-          temp = d['temp']?.toString() ?? '?'; spo2 = d['spo2']?.toString() ?? '?';
-        }
+      Map<String, dynamic>? d;
+      final rawSignos = citaSeleccionada?.signosVitales;
+      if (rawSignos is Map) {
+        d = Map<String, dynamic>.from(rawSignos);
+      } else if (citaSeleccionada?.notasMedicas != null &&
+          citaSeleccionada!.notasMedicas!.trim().startsWith('{')) {
+        final decoded = jsonDecode(citaSeleccionada!.notasMedicas!);
+        if (decoded is Map) d = Map<String, dynamic>.from(decoded);
+      }
+      if (d != null) {
+        final paVal = d['pa']?.toString().trim();
+        final fcVal = d['fc']?.toString().trim();
+        final tempVal = d['temp']?.toString().trim();
+        final spo2Val = d['spo2']?.toString().trim();
+        if (paVal != null && paVal.isNotEmpty) pa = paVal;
+        if (fcVal != null && fcVal.isNotEmpty) fc = fcVal;
+        if (tempVal != null && tempVal.isNotEmpty) temp = tempVal;
+        if (spo2Val != null && spo2Val.isNotEmpty) spo2 = spo2Val;
       }
     } catch (_) {}
 

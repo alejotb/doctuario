@@ -55,10 +55,9 @@ class AppointmentSyncService {
 
   static const _uuid = Uuid();
 
-  /// Solicita una cita desde la aplicación de pacientes:
-  /// 1. Genera un UUID unificado para que la cita tenga el mismo identificador en ambas bases.
-  /// 2. Inserta en la Base de Datos Central con estado 'por_confirmar' (amarillo).
-  /// 3. Conecta dinámicamente con la base de datos privada del doctor y replica el registro.
+  /// Solicita una cita desde la aplicación de pacientes de forma atómica vía RPC PostgreSQL
+  /// (`public.reservar_cita_segura`), evitando condiciones de carrera (TOCTOU) y validando
+  /// solapamientos reales de rangos horarios o cupo máximo diario en el servidor.
   Future<Map<String, dynamic>> solicitarCitaPaciente({
     required String idDoctor,
     required String idPaciente,
@@ -69,91 +68,65 @@ class AppointmentSyncService {
     int duracionMinutos = 30,
     bool tratoEspecial = false,
   }) async {
-    final citaId = _uuid.v4();
-    final nowIso = DateTime.now().toUtc().toIso8601String();
     final fechaHoraIso = fechaHora.toUtc().toIso8601String();
+    final motivoFinal = (motivo != null && motivo.trim().isNotEmpty)
+        ? motivo.trim()
+        : 'Consulta Médica General';
 
-    final payload = <String, dynamic>{
-      'id': citaId,
-      'id_doctor': idDoctor,
-      'id_paciente': idPaciente,
-      'id_sede': idSede,
-      'fecha_hora': fechaHoraIso,
-      'fecha_hora_estimada_actual': fechaHoraIso,
-      'duracion_minutos': duracionMinutos,
-      'modalidad_atencion': modalidadAtencion,
-      'estado': 'por_confirmar', // 🟡 Estado inicial para revisión del consultorio
-      'motivo': (motivo != null && motivo.trim().isNotEmpty)
-          ? motivo.trim()
-          : 'Consulta Médica General',
-      'trato_especial': tratoEspecial,
-      'created_at': nowIso,
-    };
+    debugPrint('AppointmentSyncService: Solicitando cita atómica vía reservar_cita_segura...');
 
-    debugPrint('AppointmentSyncService: Iniciando solicitud de cita $citaId...');
-
-    // Asegurar que el paciente existe en la tabla pacientes (el trigger BEFORE INSERT en citas también lo garantiza con SECURITY DEFINER)
     try {
       final centralClient = DualDatabaseConfig.instance.patientClient;
-      final existePac = await centralClient
-          .from('pacientes')
-          .select('id')
-          .eq('id', idPaciente)
-          .maybeSingle();
-      if (existePac == null) {
-        final usrData = await centralClient
-            .from('usuarios')
-            .select('nombre, telefono, cedula, email, ciudad_origen')
-            .eq('id', idPaciente)
-            .maybeSingle();
+      final res = await centralClient.rpc(
+        'reservar_cita_segura',
+        params: {
+          'p_id_doctor': idDoctor,
+          'p_id_paciente': idPaciente,
+          'p_id_sede': idSede,
+          'p_fecha_hora': fechaHoraIso,
+          'p_modalidad_atencion': modalidadAtencion,
+          'p_motivo': motivoFinal,
+          'p_duracion_minutos': duracionMinutos,
+          'p_trato_especial': tratoEspecial,
+        },
+      );
 
-        await centralClient.from('pacientes').insert({
-          'id': idPaciente,
-          'id_usuario': idPaciente,
-          'id_doctor': idDoctor,
-          if (usrData?['nombre'] != null) 'nombre': usrData!['nombre'],
-          if (usrData?['telefono'] != null) 'telefono': usrData!['telefono'],
-          if (usrData?['cedula'] != null) 'cedula': usrData!['cedula'],
-          if (usrData?['email'] != null) 'email': usrData!['email'],
-          if (usrData?['ciudad_origen'] != null) 'ciudad_origen': usrData!['ciudad_origen'],
-          'created_at': nowIso,
-        });
+      if (res is Map) {
+        final mapped = Map<String, dynamic>.from(res);
+        mapped['fecha_hora'] = fechaHora;
+        return mapped;
       }
-    } catch (e) {
-      debugPrint('Nota asegurando paciente antes de cita (el trigger de BD lo respalda): $e');
-    }
 
-    // 1. Guardar en Base de Datos Unificada
-    try {
-      final centralClient = DualDatabaseConfig.instance.patientClient;
-      final citasColision = await centralClient
-          .from('citas')
-          .select('id')
-          .eq('id_doctor', idDoctor)
-          .eq('fecha_hora', fechaHoraIso)
-          .neq('estado', 'cancelada')
-          .limit(1);
-      if (citasColision.isNotEmpty) {
+      throw Exception('Respuesta inesperada al confirmar la reserva.');
+    } catch (e) {
+      final errStr = e.toString();
+      debugPrint('Error en reservar_cita_segura: $errStr');
+
+      if (errStr.contains('HORARIO_OCUPADO')) {
         throw Exception(
           'El horario seleccionado ya no se encuentra disponible. Por favor elige otro horario libre.',
         );
       }
-      await centralClient.from('citas').insert(payload);
-      debugPrint('AppointmentSyncService: Registrada en Base Unificada con estado por_confirmar.');
-    } catch (e) {
-      debugPrint('Error crítico insertando cita: $e');
-      if (e.toString().contains('ya no se encuentra disponible')) {
-        rethrow;
+      if (errStr.contains('CUPO_AGOTADO')) {
+        throw Exception(
+          'Se agotaron los cupos disponibles para este día. Por favor elige otra fecha.',
+        );
+      }
+      if (errStr.contains('DOCTOR_BLOQUEADO')) {
+        throw Exception(
+          'El especialista no tiene agenda disponible en la fecha seleccionada.',
+        );
+      }
+      if (errStr.contains('SOLO_LECTURA')) {
+        throw Exception(
+          'Este consultorio no acepta nuevas reservas temporalmente.',
+        );
+      }
+      if (errStr.contains('AUTO_CITA')) {
+        throw Exception('No puedes solicitar una cita médica contigo mismo.');
       }
       throw Exception('No se pudo apartar el horario en la plataforma: $e');
     }
-
-    return {
-      'id': citaId,
-      'estado': 'por_confirmar',
-      'fecha_hora': fechaHora,
-      'sincronizado_doctor': true,
-    };
   }
 
   /// Registra una cita presencial o telefónica creada directamente en el consultorio:

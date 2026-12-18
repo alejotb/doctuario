@@ -58,4 +58,7 @@ class HistoriasClinicasRow extends SupabaseDataRow {
 
   bool? get esPrivado => getField<bool>('es_privado');
   set esPrivado(bool? value) => setField<bool>('es_privado', value);
+
+  dynamic get signosVitales => getField<dynamic>('signos_vitales');
+  set signosVitales(dynamic value) => setField<dynamic>('signos_vitales', value);
 }

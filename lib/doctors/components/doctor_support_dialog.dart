@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '/backend/supabase/supabase.dart';
+import '/config/app_config.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/services/i18n_service.dart';
 
@@ -54,10 +55,9 @@ class _DoctorSupportDialogState extends State<DoctorSupportDialog> {
   }
 
   Future<void> _abrirWhatsApp() async {
-    final mensaje = Uri.encodeComponent(
-      'Hola Soporte Doctuario, soy el/la Dr/a. ${widget.doctorNombre}. Necesito asistencia con la plataforma.',
+    final url = AppConfig.buildSupportWhatsAppUri(
+      'Hola equipo de soporte de Doctuario, soy el/la Dr(a). ${widget.doctorNombre} y necesito asistencia técnica.',
     );
-    final url = Uri.parse('https://wa.me/?text=$mensaje');
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
     }
@@ -66,7 +66,7 @@ class _DoctorSupportDialogState extends State<DoctorSupportDialog> {
   Future<void> _abrirCorreo() async {
     final emailUri = Uri(
       scheme: 'mailto',
-      path: 'soporte@doctuario.com',
+      path: AppConfig.supportEmail,
       queryParameters: {
         'subject': 'Soporte Médico Doctuario - Dr/a. ${widget.doctorNombre}',
         'body': 'Hola equipo de soporte de Doctuario,\n\n',

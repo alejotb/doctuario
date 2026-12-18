@@ -73,7 +73,11 @@ class _ManageDayAppointmentsDialogState
   }
 
   List<CitasRow> get _citasActivas => widget.citasDelDia
-      .where((c) => c.estado != 'cancelada' && c.estado != 'atendida')
+      .where((c) =>
+          c.estado != 'cancelada' &&
+          c.estado != 'rechazada' &&
+          c.estado != 'atendida' &&
+          c.estado != 'completada')
       .toList();
 
   Future<void> _ejecutarAccion() async {

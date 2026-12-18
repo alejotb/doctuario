@@ -90,4 +90,7 @@ class CitasRow extends SupabaseDataRow {
   double? get montoExoneracion => getField<double>('monto_exoneracion');
   set montoExoneracion(double? value) =>
       setField<double>('monto_exoneracion', value);
+
+  dynamic get signosVitales => getField<dynamic>('signos_vitales');
+  set signosVitales(dynamic value) => setField<dynamic>('signos_vitales', value);
 }

@@ -54,6 +54,7 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
   bool _esFamiliarMedico = false;
   bool _isLoading = true;
   bool _isSaving = false;
+  int _duracionCitaMinutos = 30;
   SymptomTriageResult? _triageResult;
 
   @override
@@ -86,6 +87,18 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
       if (_sedes.isNotEmpty) {
         _detectarSedeParaFecha(_fechaSeleccionada);
       }
+
+      try {
+        final docRow = await SupaFlow.client
+            .from('doctores')
+            .select('duracion_cita_minutos')
+            .eq('id', _resolvedDoctorId)
+            .maybeSingle();
+        final dur = (docRow?['duracion_cita_minutos'] as num?)?.toInt();
+        if (dur != null && dur >= 10 && dur <= 240) {
+          _duracionCitaMinutos = dur;
+        }
+      } catch (_) {}
 
       final currentUserId = SupaFlow.client.auth.currentUser?.id;
       if (currentUserId != null) {
@@ -213,6 +226,11 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
         _horaSeleccionada.minute,
       );
 
+      final duracionEfectiva =
+          (sede?.duracionConsultaMinutos != null && sede!.duracionConsultaMinutos! >= 10)
+              ? sede.duracionConsultaMinutos!
+              : _duracionCitaMinutos;
+
       final motivoTexto = _motivoCtrl.text.trim();
       final res = await AppointmentSyncService.instance.solicitarCitaPaciente(
         idDoctor: _resolvedDoctorId,
@@ -221,7 +239,7 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
         fechaHora: fechaHoraCompleta,
         modalidadAtencion: modalidad,
         motivo: motivoTexto.isEmpty ? 'Consulta Médica Presencial' : motivoTexto,
-        duracionMinutos: 30,
+        duracionMinutos: duracionEfectiva,
         tratoEspecial: _esFamiliarMedico,
       );
 

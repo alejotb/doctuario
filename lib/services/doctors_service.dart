@@ -126,10 +126,16 @@ class DoctorItem {
     final photo = userMap?['foto_url']?.toString() ?? docMap['foto_url']?.toString();
     final bio = docMap['biografia']?.toString();
     final fee = docMap['costo_consulta'] != null ? (docMap['costo_consulta'] as num).toDouble() : null;
-    final city = userMap?['ciudad_origen']?.toString() ??
-        docMap['clinicas_referencia']?.toString() ??
-        'Venezuela';
-    final clinics = docMap['clinicas_referencia']?.toString() ?? 'Consultorio Médico';
+    final rawClinicasRef = docMap['clinicas_referencia']?.toString().trim();
+    final validClinicasRef = (rawClinicasRef != null &&
+            rawClinicasRef.isNotEmpty &&
+            !rawClinicasRef.startsWith('['))
+        ? rawClinicasRef
+        : null;
+    final city = (userMap?['ciudad_origen']?.toString().trim().isNotEmpty ?? false)
+        ? userMap!['ciudad_origen'].toString().trim()
+        : (validClinicasRef ?? 'Venezuela');
+    final clinics = validClinicasRef ?? 'Consultorio Médico';
     final phone = userMap?['telefono']?.toString();
     final email = userMap?['email']?.toString();
 

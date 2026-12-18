@@ -76,6 +76,7 @@ class AgendaAppointmentItemCard extends StatelessWidget {
     }
 
     final esPorConfirmar = estado == 'por_confirmar' || estado == 'solicitada';
+    final esFinalizada = estado == 'atendida' || estado == 'completada';
 
     return InkWell(
       onTap: onTap,
@@ -86,7 +87,7 @@ class AgendaAppointmentItemCard extends StatelessWidget {
               ? const Color(0xFFF0F9FF)
               : esPorConfirmar
                   ? const Color(0xFFFFFBEB)
-                  : (estado == 'atendida' ? const Color(0xFFF8FAFC) : Colors.white),
+                  : (esFinalizada ? const Color(0xFFF8FAFC) : Colors.white),
           border: Border(left: BorderSide(color: borderStatusColor, width: 4)),
         ),
         child: Column(
@@ -105,7 +106,7 @@ class AgendaAppointmentItemCard extends StatelessWidget {
                         style: GoogleFonts.mooli(
                           fontSize: 12.5,
                           fontWeight: FontWeight.bold,
-                          color: estado == 'atendida' ? Colors.grey : const Color(0xFF0369A1),
+                          color: esFinalizada ? Colors.grey : const Color(0xFF0369A1),
                         ),
                       ),
                       Text('$duracion min', style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),

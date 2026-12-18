@@ -130,8 +130,27 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
         if (esp == null || esp.trim().isEmpty) esp = d.especialidad;
         if (logo == null || logo.trim().isEmpty) logo = d.logoUrl;
         if (col == null || col.trim().isEmpty) col = d.nroColegiatura;
-        if (clinica == null || clinica.trim().isEmpty) {
-          clinica = d.clinicasReferencia;
+        if (clinica == null || clinica.trim().isEmpty || clinica.trim().startsWith('[')) {
+          final rawRef = d.clinicasReferencia?.trim();
+          if (rawRef != null && rawRef.isNotEmpty && !rawRef.startsWith('[')) {
+            clinica = rawRef;
+          } else {
+            clinica = null;
+          }
+        }
+      }
+      if (clinica == null || clinica.trim().isEmpty) {
+        final sedesRes = await docClient
+            .from('doctor_sedes')
+            .select('nombre_sede, es_principal')
+            .eq('id_doctor', docId)
+            .order('es_principal', ascending: false)
+            .limit(1);
+        if (sedesRes.isNotEmpty) {
+          final sedeNombre = sedesRes.first['nombre_sede']?.toString().trim();
+          if (sedeNombre != null && sedeNombre.isNotEmpty) {
+            clinica = sedeNombre;
+          }
         }
       }
     } catch (_) {}

@@ -134,7 +134,10 @@ class _ClinicalHistoryQuickModalState
         },
       );
 
-      await CitasTable().update(data: {'estado': 'atendida'}, matchingRows: (q) => q.eq('id', widget.cita.id));
+      await CitasTable().update(
+        data: {'estado': 'completada'},
+        matchingRows: (q) => q.eq('id', widget.cita.id),
+      );
 
       if (mounted) {
         Navigator.pop(context);

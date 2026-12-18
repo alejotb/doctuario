@@ -88,8 +88,16 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       }
       return;
     }
+    final rawSignos = widget.cita.signosVitales;
+    if (rawSignos is Map) {
+      _paCtrl.text = rawSignos['pa']?.toString() ?? '';
+      _fcCtrl.text = rawSignos['fc']?.toString() ?? '';
+      _tempCtrl.text = rawSignos['temp']?.toString() ?? '';
+      _spo2Ctrl.text = rawSignos['spo2']?.toString() ?? '';
+      return;
+    }
     final notas = widget.cita.notasMedicas;
-    if (notas != null && notas.isNotEmpty) {
+    if (notas != null && notas.trim().startsWith('{')) {
       try {
         final d = jsonDecode(notas);
         if (d is Map) {
@@ -385,6 +393,15 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     setState(() => _isFinalizing = true);
     try {
       final pacId = widget.cita.idPaciente;
+      final vitalsMap = <String, dynamic>{
+        if (_paCtrl.text.trim().isNotEmpty) 'pa': _paCtrl.text.trim(),
+        if (_fcCtrl.text.trim().isNotEmpty) 'fc': _fcCtrl.text.trim(),
+        if (_tempCtrl.text.trim().isNotEmpty) 'temp': _tempCtrl.text.trim(),
+        if (_spo2Ctrl.text.trim().isNotEmpty) 'spo2': _spo2Ctrl.text.trim(),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      final tieneVitals = vitalsMap.keys.any((k) => k != 'updated_at');
+
       if (pacId != null) {
         final vitalsStr = 'PA: ${_paCtrl.text.trim()} | FC: ${_fcCtrl.text.trim()} | T: ${_tempCtrl.text.trim()} | SpO2: ${_spo2Ctrl.text.trim()}';
         final meds = _medicamentosCtrl.text.trim();
@@ -400,6 +417,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
           motivoConsulta: mot.isNotEmpty ? mot : 'Consulta Médica', sintomas: evo,
           examenFisico: vitalsStr, diagnostico: diag.isNotEmpty ? diag : (mot.isNotEmpty ? mot : 'Consulta Médica'),
           tratamiento: tratFinal,
+          signosVitalesJson: tieneVitals ? vitalsMap : null,
           datosAdicionalesJson: {
             'tipo_documento': _tipoDocumento,
             'modo_texto_completo': _modoTextoCompleto,
@@ -415,6 +433,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       await docClient.from('citas').update({
         'estado': 'completada', 'es_borrador': false, 'borrador_consulta': null,
         'notas_medicas': diag.isNotEmpty ? 'Dx: $diag' : null,
+        if (tieneVitals) 'signos_vitales': vitalsMap,
       }).eq('id', widget.cita.id);
 
       await DoctorConsultationDraftService.instance.limpiarBorrador(widget.cita.id);

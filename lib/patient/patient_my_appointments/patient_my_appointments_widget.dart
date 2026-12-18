@@ -108,8 +108,10 @@ class _PatientMyAppointmentsWidgetState
   List<Map<String, dynamic>> get _citasProximas {
     final now = DateTime.now();
     return _citas.where((c) {
-      final st = (c['estado'] ?? '').toString().toLowerCase();
-      if (st == 'cancelada' || st == 'atendida') return false;
+      final st = (c['estado'] ?? '').toString().toLowerCase().trim();
+      if (st == 'cancelada' || st == 'rechazada' || st == 'atendida' || st == 'completada') {
+        return false;
+      }
       final dt = DateTime.tryParse(c['fecha_hora']?.toString() ?? '')?.toLocal();
       if (dt == null) return true;
       return dt.isAfter(now.subtract(const Duration(hours: 3)));
@@ -119,9 +121,9 @@ class _PatientMyAppointmentsWidgetState
   List<Map<String, dynamic>> get _citasPasadas {
     final now = DateTime.now();
     return _citas.where((c) {
-      final st = (c['estado'] ?? '').toString().toLowerCase();
-      if (st == 'cancelada') return false;
-      if (st == 'atendida') return true;
+      final st = (c['estado'] ?? '').toString().toLowerCase().trim();
+      if (st == 'cancelada' || st == 'rechazada') return false;
+      if (st == 'atendida' || st == 'completada') return true;
       final dt = DateTime.tryParse(c['fecha_hora']?.toString() ?? '')?.toLocal();
       if (dt == null) return false;
       return dt.isBefore(now.subtract(const Duration(hours: 3)));
@@ -129,7 +131,10 @@ class _PatientMyAppointmentsWidgetState
   }
 
   List<Map<String, dynamic>> get _citasCanceladas {
-    return _citas.where((c) => (c['estado'] ?? '').toString().toLowerCase() == 'cancelada').toList();
+    return _citas.where((c) {
+      final st = (c['estado'] ?? '').toString().toLowerCase().trim();
+      return st == 'cancelada' || st == 'rechazada';
+    }).toList();
   }
 
   Future<void> _cancelarCita(Map<String, dynamic> cita) async {
@@ -362,11 +367,11 @@ class _PatientMyAppointmentsWidgetState
     if (estado == 'por_confirmar' || estado == 'solicitada') {
       badgeColor = const Color(0xFFF59E0B);
       badgeTexto = isEs ? 'Por Confirmar' : 'Pending';
-    } else if (estado == 'cancelada') {
+    } else if (estado == 'cancelada' || estado == 'rechazada') {
       badgeColor = Colors.red;
       badgeTexto = isEs ? 'Cancelada' : 'Cancelled';
-    } else if (estado == 'atendida') {
-      badgeColor = Colors.grey.shade600;
+    } else if (estado == 'atendida' || estado == 'completada') {
+      badgeColor = const Color(0xFF15803D);
       badgeTexto = isEs ? 'Atendida' : 'Completed';
     }
 

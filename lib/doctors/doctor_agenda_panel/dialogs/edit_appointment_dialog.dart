@@ -375,15 +375,18 @@ class _EditAppointmentDialogState extends State<EditAppointmentDialog> {
                 'pendiente',
                 'confirmada',
                 'en_consulta',
-                'atendida',
+                'completada',
                 'cancelada'
               ].map((st) {
-                final isSel = _estadoSeleccionado.toLowerCase() == st;
-                String label = st.replaceAll('_', ' ').toUpperCase();
+                final curr = _estadoSeleccionado.toLowerCase();
+                final isSel = curr == st || (st == 'completada' && curr == 'atendida');
+                String label = st == 'completada'
+                    ? 'ATENDIDA'
+                    : st.replaceAll('_', ' ').toUpperCase();
                 Color color = Colors.blue;
                 if (st == 'confirmada') color = Colors.teal;
                 if (st == 'en_consulta') color = Colors.green;
-                if (st == 'atendida') color = Colors.grey;
+                if (st == 'completada') color = Colors.grey;
                 if (st == 'cancelada') color = Colors.red;
 
                 return FilterChip(

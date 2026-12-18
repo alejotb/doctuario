@@ -20,6 +20,7 @@ import 'components/patient_vitals_tab.dart';
 import 'dialogs/edit_familiar_colega_dialog.dart';
 import 'dialogs/new_evolution_dialog.dart';
 import 'dialogs/edit_patient_info_dialog.dart';
+import '../doctor_agenda_panel/dialogs/edit_vitals_dialog.dart';
 import '../../secretary/dialogs/upload_patient_study_dialog.dart';
 
 class DoctorPatientDetailWidget extends StatefulWidget {
@@ -379,7 +380,8 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
 
     final citasPasadas = _citas.where((c) {
       final f = c.fechaHora?.toLocal();
-      return f != null && (f.isBefore(ahora) || c.estado == 'atendida');
+      return f != null &&
+          (f.isBefore(ahora) || c.estado == 'atendida' || c.estado == 'completada');
     }).toList();
     if (citasPasadas.isNotEmpty) {
       ultConsulta = citasPasadas.first;
@@ -492,7 +494,33 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
                   ),
                   PatientVitalsTab(
                     ultimoTriage: _triageMap.values.isNotEmpty ? _triageMap.values.first : null,
-                    onActualizarSignos: () {},
+                    historias: _historiasClinicas,
+                    citas: _citas,
+                    paciente: _usuarioPaciente,
+                    onActualizarSignos: () {
+                      if (_citas.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Agenda o abre una consulta para registrar signos vitales.'),
+                          ),
+                        );
+                        return;
+                      }
+                      final citaReciente = _citas.first;
+                      final raw = citaReciente.signosVitales;
+                      final map = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+                      EditVitalsDialog.show(
+                        context,
+                        cita: citaReciente,
+                        idPaciente: widget.idPaciente,
+                        initialPA: map['pa']?.toString(),
+                        initialFC: map['fc']?.toString(),
+                        initialTemp: map['temp']?.toString(),
+                        initialSpO2: map['spo2']?.toString(),
+                        initialTipoSangre: _usuarioPaciente?.data['tipo_sangre']?.toString(),
+                        onVitalsActualizados: _cargarDetalles,
+                      );
+                    },
                   ),
                 ],
               ),

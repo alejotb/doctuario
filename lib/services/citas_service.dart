@@ -3,6 +3,33 @@ import 'package:intl/intl.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
 
+/// Helper central para normalizar la máquina de estados de `citas.estado`.
+/// Estandariza `'completada'` como estado canónico manteniendo retrocompatibilidad con `'atendida'`.
+class CitaEstadoHelper {
+  CitaEstadoHelper._();
+
+  static const String estadoCanonicoFinalizado = 'completada';
+  static const List<String> estadosFinalizados = ['completada', 'atendida'];
+
+  static String normalizar(String? estado) =>
+      (estado ?? '').toLowerCase().trim();
+
+  static bool esFinalizada(String? estado) {
+    final st = normalizar(estado);
+    return st == 'completada' || st == 'atendida';
+  }
+
+  static bool esCanceladaORechazada(String? estado) {
+    final st = normalizar(estado);
+    return st == 'cancelada' || st == 'rechazada';
+  }
+
+  static bool esInactiva(String? estado) {
+    final st = normalizar(estado);
+    return esFinalizada(st) || esCanceladaORechazada(st) || st == 'no_asistio';
+  }
+}
+
 class AppointmentItem {
   final String id;
   final String doctorId;
@@ -54,7 +81,7 @@ class CitasService {
           .select('*')
           .eq('id_paciente', currentId)
           .gte('fecha_hora', inicioDeHoyUtc)
-          .not('estado', 'in', '("cancelada","atendida","no_asistio","rechazada")')
+          .not('estado', 'in', '("cancelada","atendida","completada","no_asistio","rechazada")')
           .order('fecha_hora', ascending: true)
           .limit(1);
 

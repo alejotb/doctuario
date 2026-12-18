@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '/backend/supabase/supabase.dart';
+import '/config/app_config.dart';
 import 'i18n_service.dart';
 
 /// Servicio que gestiona la verificación del estado de suscripción de los doctores
@@ -181,7 +182,9 @@ class DoctorSubscriptionService {
                     label: Text(isEs ? 'Contactar Soporte' : 'Contact Support', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
                     onPressed: () async {
                       Navigator.of(ctx).pop();
-                      final url = Uri.parse('https://wa.me/?text=Hola%2C%20deseo%20regularizar%20mi%20suscripci%C3%B3n%20en%20Doctuario.');
+                      final url = AppConfig.buildSupportWhatsAppUri(
+                        'Hola, deseo regularizar mi suscripción en Doctuario.',
+                      );
                       if (await canLaunchUrl(url)) {
                         await launchUrl(url, mode: LaunchMode.externalApplication);
                       }
