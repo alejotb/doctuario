@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/gemini_ai_service.dart';
 import '../../../services/i18n_service.dart';
 import '../../components/doctor_gemini_config_dialog.dart';
@@ -45,26 +46,31 @@ class PatientInBoxCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final tealFg = theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E);
+    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : Colors.amber.shade900;
+
     if (citaSeleccionada == null || pacienteSeleccionado == null) {
       return Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: theme.cardSurface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: theme.borderColor),
         ),
         child: Center(
           child: Column(
             children: [
-              Icon(Icons.person_pin_circle_outlined, size: 48, color: Colors.grey.shade400),
+              Icon(Icons.person_pin_circle_outlined, size: 48, color: theme.secondaryText.withValues(alpha: 0.6)),
               const SizedBox(height: 10),
               Text(
                 isEs
                     ? 'Selecciona un paciente en la agenda para ver su ficha y signos.'
                     : 'Select a patient from the schedule to view their chart and vitals.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 13, color: theme.secondaryText),
               ),
             ],
           ),
@@ -107,10 +113,10 @@ class PatientInBoxCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFBAE6FD)),
-        boxShadow: [BoxShadow(color: const Color(0xFF0284C7).withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))],
+        border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.5 : 0.35)),
+        boxShadow: [BoxShadow(color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.14 : 0.05), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,9 +157,9 @@ class PatientInBoxCard extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 24,
-                      backgroundColor: const Color(0xFFE0F2FE),
+                      backgroundColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
                       backgroundImage: (p.fotoUrl != null && p.fotoUrl!.isNotEmpty) ? NetworkImage(p.fotoUrl!) : null,
-                      child: (p.fotoUrl == null || p.fotoUrl!.isEmpty) ? const Icon(Icons.person, color: Color(0xFF0284C7), size: 28) : null,
+                      child: (p.fotoUrl == null || p.fotoUrl!.isEmpty) ? Icon(Icons.person, color: accentBlue, size: 28) : null,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -161,9 +167,9 @@ class PatientInBoxCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(p.nombre ?? (isEs ? 'Paciente' : 'Patient'),
-                              style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A))),
+                              style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText)),
                           Text('${isEs ? "Cédula" : "ID"}: ${p.cedula ?? "N/A"} • ${p.ciudadOrigen ?? "Valera"}',
-                              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600)),
+                              style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
                         ],
                       ),
                     ),
@@ -172,7 +178,7 @@ class PatientInBoxCard extends StatelessWidget {
                 const SizedBox(height: 14),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE2E8F0))),
+                  decoration: BoxDecoration(color: theme.surfaceTint, borderRadius: BorderRadius.circular(12), border: Border.all(color: theme.borderColor)),
                   child: Column(
                     children: [
                       Row(
@@ -180,11 +186,11 @@ class PatientInBoxCard extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.monitor_heart_outlined, size: 14, color: Color(0xFF0284C7)),
+                              Icon(Icons.monitor_heart_outlined, size: 14, color: accentBlue),
                               const SizedBox(width: 5),
                               Text(
                                 isEs ? 'Signos Vitales & Grupo Sanguíneo' : 'Vital Signs & Blood Type',
-                                style: GoogleFonts.mooli(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFF475569)),
+                                style: GoogleFonts.mooli(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryText),
                               ),
                             ],
                           ),
@@ -210,10 +216,10 @@ class PatientInBoxCard extends StatelessWidget {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.edit_note_rounded, size: 15, color: Color(0xFF0284C7)),
+                                  Icon(Icons.edit_note_rounded, size: 15, color: accentBlue),
                                   const SizedBox(width: 3),
                                   Text(isEs ? 'Rellenar / Editar' : 'Fill / Edit',
-                                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF0284C7))),
+                                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: accentBlue)),
                                 ],
                               ),
                             ),
@@ -223,15 +229,15 @@ class PatientInBoxCard extends StatelessWidget {
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          _buildVitalItem(isEs ? 'Presión Art.' : 'Blood Press.', pa, pa != '?' ? 'mmHg' : '', pa != '?' ? const Color(0xFF1E293B) : Colors.grey.shade400),
-                          _buildVitalDivider(),
-                          _buildVitalItem(isEs ? 'Frec. Card.' : 'Heart Rate', fc, fc != '?' ? (isEs ? 'lpm' : 'bpm') : '', fc != '?' ? const Color(0xFF1E293B) : Colors.grey.shade400),
-                          _buildVitalDivider(),
-                          _buildVitalItem(isEs ? 'Temperatura' : 'Temperature', temp, temp != '?' ? '°C' : '', temp != '?' ? const Color(0xFF1E293B) : Colors.grey.shade400),
-                          _buildVitalDivider(),
-                          _buildVitalItem(isEs ? 'Saturación' : 'Saturation', spo2, spo2 != '?' ? '% SpO2' : '', spo2 != '?' ? const Color(0xFF059669) : Colors.grey.shade400),
-                          _buildVitalDivider(),
-                          _buildVitalItem(isEs ? 'G. Sanguíneo' : 'Blood Type', sangreStr, '', tieneSangre ? const Color(0xFFE11D48) : Colors.grey.shade400),
+                          _buildVitalItem(theme, isEs ? 'Presión Art.' : 'Blood Press.', pa, pa != '?' ? 'mmHg' : '', pa != '?' ? theme.primaryText : theme.secondaryText.withValues(alpha: 0.6)),
+                          _buildVitalDivider(theme),
+                          _buildVitalItem(theme, isEs ? 'Frec. Card.' : 'Heart Rate', fc, fc != '?' ? (isEs ? 'lpm' : 'bpm') : '', fc != '?' ? theme.primaryText : theme.secondaryText.withValues(alpha: 0.6)),
+                          _buildVitalDivider(theme),
+                          _buildVitalItem(theme, isEs ? 'Temperatura' : 'Temperature', temp, temp != '?' ? '°C' : '', temp != '?' ? theme.primaryText : theme.secondaryText.withValues(alpha: 0.6)),
+                          _buildVitalDivider(theme),
+                          _buildVitalItem(theme, isEs ? 'Saturación' : 'Saturation', spo2, spo2 != '?' ? '% SpO2' : '', spo2 != '?' ? const Color(0xFF10B981) : theme.secondaryText.withValues(alpha: 0.6)),
+                          _buildVitalDivider(theme),
+                          _buildVitalItem(theme, isEs ? 'G. Sanguíneo' : 'Blood Type', sangreStr, '', tieneSangre ? const Color(0xFFE11D48) : theme.secondaryText.withValues(alpha: 0.6)),
                         ],
                       ),
                     ],
@@ -240,11 +246,11 @@ class PatientInBoxCard extends StatelessWidget {
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    const Icon(Icons.medication_liquid_rounded, size: 15, color: Color(0xFF0D9488)),
+                    Icon(Icons.medication_liquid_rounded, size: 15, color: tealFg),
                     const SizedBox(width: 5),
                     Text(
                       isEs ? 'Medicamentos Actuales & Duración:' : 'Current Medications & Duration:',
-                      style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF0F766E)),
+                      style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold, color: tealFg),
                     ),
                   ],
                 ),
@@ -253,28 +259,32 @@ class PatientInBoxCard extends StatelessWidget {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(color: const Color(0xFFF0FDFA), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFCCFBF1))),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0D9488).withValues(alpha: theme.isDark ? 0.16 : 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.35)),
+                    ),
                     child: Row(
                       children: [
-                        const Icon(Icons.check_circle_outline_rounded, size: 14, color: Color(0xFF0D9488)),
+                        Icon(Icons.check_circle_outline_rounded, size: 14, color: tealFg),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             isEs ? 'Sin medicamentos activos registrados actualmente.' : 'No active medications currently recorded.',
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF115E59), fontWeight: FontWeight.w500),
+                            style: TextStyle(fontSize: 11, color: tealFg, fontWeight: FontWeight.w500),
                           ),
                         ),
                       ],
                     ),
                   )
                 else
-                  Column(children: medicamentosActivos.take(2).map((m) => _buildMedItem(m, isEs)).toList()),
+                  Column(children: medicamentosActivos.take(2).map((m) => _buildMedItem(theme, m, isEs)).toList()),
                 const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(isEs ? 'Síntomas & Consultas Pasadas:' : 'Symptoms & Past Consultations:',
-                        style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B))),
+                        style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold, color: theme.primaryText)),
                     if (historiasPreviasPaciente.isNotEmpty) _buildIaSummaryTrigger(context, isEs),
                   ],
                 ),
@@ -285,12 +295,16 @@ class PatientInBoxCard extends StatelessWidget {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFFDE68A))),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF59E0B).withValues(alpha: theme.isDark ? 0.16 : 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.4)),
+                    ),
                     child: Text(
                       isEs
                           ? 'Primera consulta registrada para este paciente o sin antecedentes previos documentados.'
                           : 'First consultation recorded for this patient or no previous history documented.',
-                      style: TextStyle(fontSize: 11.5, color: Colors.amber.shade900),
+                      style: TextStyle(fontSize: 11.5, color: amberFg),
                     ),
                   )
                 else ...[
@@ -309,7 +323,7 @@ class PatientInBoxCard extends StatelessWidget {
                       return Column(
                         children: unicas
                             .take(2)
-                            .map((h) => _buildConsultaPreviaItem(ctx, h, isEs))
+                            .map((h) => _buildConsultaPreviaItem(ctx, theme, h, isEs))
                             .toList(),
                       );
                     },
@@ -416,8 +430,10 @@ class PatientInBoxCard extends StatelessWidget {
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF0284C7), side: const BorderSide(color: Color(0xFFBAE6FD)),
-                      padding: const EdgeInsets.symmetric(vertical: 8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      foregroundColor: accentBlue,
+                      side: BorderSide(color: accentBlue.withValues(alpha: 0.45)),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     onPressed: () {
                       if (citaSeleccionada != null) {
@@ -436,41 +452,53 @@ class PatientInBoxCard extends StatelessWidget {
     );
   }
 
-  Widget _buildMedItem(Map<String, String> m, bool isEs) => Container(
-        margin: const EdgeInsets.only(bottom: 5),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(color: const Color(0xFFF0FDF4), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFBBF7D0))),
-        child: Row(
-          children: [
-            const Icon(Icons.medication_rounded, size: 15, color: Color(0xFF16A34A)),
-            const SizedBox(width: 7),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(m['medicamento']!, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF14532D)), maxLines: 2, overflow: TextOverflow.ellipsis),
-                  Text('${isEs ? "Prescrito" : "Prescribed"}: ${m['fecha']}', style: const TextStyle(fontSize: 9.5, color: Color(0xFF166534))),
-                ],
-              ),
+  Widget _buildMedItem(FlutterFlowTheme theme, Map<String, String> m, bool isEs) {
+    final greenFg = theme.isDark ? const Color(0xFF4ADE80) : const Color(0xFF14532D);
+    final greenSub = theme.isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.16 : 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.medication_rounded, size: 15, color: Color(0xFF16A34A)),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(m['medicamento']!, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: greenFg), maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text('${isEs ? "Prescrito" : "Prescribed"}: ${m['fecha']}', style: TextStyle(fontSize: 9.5, color: greenSub)),
+              ],
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFF86EFAC))),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.timer_outlined, size: 11, color: Color(0xFF15803D)),
-                  const SizedBox(width: 3),
-                  Text(m['tiempo']!, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
-                ],
-              ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.25 : 0.16),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.45)),
             ),
-          ],
-        ),
-      );
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.timer_outlined, size: 11, color: greenSub),
+                const SizedBox(width: 3),
+                Text(m['tiempo']!, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: greenSub)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildConsultaPreviaItem(
-      BuildContext context, HistoriasClinicasRow h, bool isEs) {
+      BuildContext context, FlutterFlowTheme theme, HistoriasClinicasRow h, bool isEs) {
     final fechaStr = DateFormat('dd/MM/yyyy').format(h.createdAt);
     final diag = (h.diagnostico ?? '').trim();
     return InkWell(
@@ -565,9 +593,9 @@ class PatientInBoxCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: theme.surfaceTint,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: theme.borderColor),
         ),
         child: Row(
           children: [
@@ -581,16 +609,16 @@ class PatientInBoxCard extends StatelessWidget {
                     : '${isEs ? "Consulta del" : "Visit on"} $fechaStr',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F172A),
+                  color: theme.primaryText,
                 ),
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.open_in_new_rounded,
-                size: 13, color: Color(0xFF64748B)),
+            Icon(Icons.open_in_new_rounded,
+                size: 13, color: theme.secondaryText),
           ],
         ),
       ),
@@ -623,16 +651,16 @@ class PatientInBoxCard extends StatelessWidget {
     return result;
   }
 
-  Widget _buildVitalItem(String label, String value, String unit, Color color) => Expanded(
+  Widget _buildVitalItem(FlutterFlowTheme theme, String label, String value, String unit, Color color) => Expanded(
         child: Column(children: [
-          Text(label.toUpperCase(), style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Colors.grey.shade500), overflow: TextOverflow.ellipsis),
+          Text(label.toUpperCase(), style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: theme.secondaryText), overflow: TextOverflow.ellipsis),
           const SizedBox(height: 2),
           Text(value, style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold, color: color)),
-          Text(unit, style: TextStyle(fontSize: 8.5, color: Colors.grey.shade400)),
+          Text(unit, style: TextStyle(fontSize: 8.5, color: theme.secondaryText.withValues(alpha: 0.75))),
         ]),
       );
 
-  Widget _buildVitalDivider() => Container(width: 1, height: 28, color: const Color(0xFFE2E8F0), margin: const EdgeInsets.symmetric(horizontal: 2));
+  Widget _buildVitalDivider(FlutterFlowTheme theme) => Container(width: 1, height: 28, color: theme.borderColor, margin: const EdgeInsets.symmetric(horizontal: 2));
 
   Widget _buildIaSummaryTrigger(BuildContext context, bool isEs) {
     final hasKey = GeminiAiService.instance.hasKey;
@@ -645,7 +673,7 @@ class PatientInBoxCard extends StatelessWidget {
         showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: Row(children: [const Icon(Icons.auto_awesome_rounded, color: Color(0xFF4F46E5), size: 18), const SizedBox(width: 6), Text(isEs ? 'Evolución con IA (Gemini 3.8)' : 'AI Clinical Summary (Gemini 3.8)', style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold))]),
+            title: Row(children: [const Icon(Icons.auto_awesome_rounded, color: Color(0xFF4F46E5), size: 18), const SizedBox(width: 6), Text(isEs ? 'Evolución con IA (Gemini)' : 'AI Clinical Summary (Gemini)', style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold))]),
             content: FutureBuilder<String?>(
               future: GeminiAiService.instance.summarizePatientHistory(historiasPreviasPaciente),
               builder: (ctx, snap) => snap.connectionState == ConnectionState.waiting
@@ -662,9 +690,9 @@ class PatientInBoxCard extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.auto_awesome_rounded, size: 12, color: hasKey ? const Color(0xFF4F46E5) : const Color(0xFF94A3B8)),
+            Icon(Icons.auto_awesome_rounded, size: 12, color: hasKey ? const Color(0xFF6366F1) : const Color(0xFF94A3B8)),
             const SizedBox(width: 3),
-            Text(hasKey ? (isEs ? 'Resumen IA' : 'AI Summary') : (isEs ? 'IA Apagada' : 'AI Off'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: hasKey ? const Color(0xFF4F46E5) : const Color(0xFF94A3B8))),
+            Text(hasKey ? (isEs ? 'Resumen IA' : 'AI Summary') : (isEs ? 'IA Apagada' : 'AI Off'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: hasKey ? const Color(0xFF6366F1) : const Color(0xFF94A3B8))),
           ],
         ),
       ),

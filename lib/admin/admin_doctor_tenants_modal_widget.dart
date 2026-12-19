@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '/backend/supabase/supabase.dart';
+import '/flutter_flow/flutter_flow_theme.dart';
 import '/services/admin_tenant_service.dart';
 import '/services/i18n_service.dart';
 import 'components/admin_doctor_config_sheet_widget.dart';
@@ -119,17 +120,18 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final pendientesCount = _solicitudes.where((s) => !s.isAprobado).length;
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(18.0),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.borderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
+            color: Colors.black.withValues(alpha: theme.isDark ? 0.35 : 0.14),
             blurRadius: 20.0,
             offset: const Offset(0.0, 8.0),
           ),
@@ -147,10 +149,15 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                   Container(
                     padding: const EdgeInsets.all(7.0),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE0F2FE),
+                      color: const Color(0xFF0284C7)
+                          .withValues(alpha: theme.isDark ? 0.22 : 0.12),
                       borderRadius: BorderRadius.circular(8.0),
                     ),
-                    child: const Icon(Icons.domain_verification_rounded, color: Color(0xFF0284C7), size: 20.0),
+                    child: Icon(
+                      Icons.domain_verification_rounded,
+                      color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                      size: 20.0,
+                    ),
                   ),
                   const SizedBox(width: 10.0),
                   Expanded(
@@ -159,28 +166,28 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                       children: [
                         Text(
                           isEs ? 'Aprobación de Consultorios' : 'Medical Tenants Approval',
-                          style: GoogleFonts.mooli(fontSize: 17.0, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                          style: GoogleFonts.mooli(fontSize: 17.0, fontWeight: FontWeight.bold, color: theme.primaryText),
                         ),
                         Text(
                           isEs ? 'Doctores registrados que necesitan aprobación' : 'Registered doctors awaiting approval',
-                          style: GoogleFonts.mooli(fontSize: 12.0, color: const Color(0xFF64748B)),
+                          style: GoogleFonts.mooli(fontSize: 12.0, color: theme.secondaryText),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.refresh_rounded, size: 20.0, color: Color(0xFF64748B)),
+                    icon: Icon(Icons.refresh_rounded, size: 20.0, color: theme.secondaryText),
                     onPressed: _cargarSolicitudes,
                     tooltip: isEs ? 'Actualizar' : 'Refresh',
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20.0, color: Color(0xFF64748B)),
+                    icon: Icon(Icons.close_rounded, size: 20.0, color: theme.secondaryText),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1.0, color: Color(0xFFF1F5F9)),
+            Divider(height: 1.0, color: theme.borderColor),
 
             // Filtros de estado
             Padding(
@@ -190,10 +197,18 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                   ChoiceChip(
                     label: Text(
                       isEs ? 'Pendientes ($pendientesCount)' : 'Pending ($pendientesCount)',
-                      style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.bold),
+                      style: GoogleFonts.mooli(
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.bold,
+                        color: _soloPendientes
+                            ? (theme.isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E))
+                            : theme.primaryText,
+                      ),
                     ),
                     selected: _soloPendientes,
-                    selectedColor: const Color(0xFFFEF3C7),
+                    backgroundColor: theme.surfaceTint,
+                    selectedColor: const Color(0xFFF59E0B)
+                        .withValues(alpha: theme.isDark ? 0.25 : 0.22),
                     onSelected: (_) {
                       setState(() => _soloPendientes = true);
                       _cargarSolicitudes();
@@ -203,9 +218,18 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                   ChoiceChip(
                     label: Text(
                       isEs ? 'Todos los Doctores' : 'All Doctors',
-                      style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.w500),
+                      style: GoogleFonts.mooli(
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.w500,
+                        color: !_soloPendientes
+                            ? (theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1))
+                            : theme.primaryText,
+                      ),
                     ),
                     selected: !_soloPendientes,
+                    backgroundColor: theme.surfaceTint,
+                    selectedColor: const Color(0xFF0284C7)
+                        .withValues(alpha: theme.isDark ? 0.25 : 0.16),
                     onSelected: (_) {
                       setState(() => _soloPendientes = false);
                       _cargarSolicitudes();
@@ -230,13 +254,13 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                                 const SizedBox(height: 12.0),
                                 Text(
                                   isEs ? 'No hay solicitudes pendientes' : 'No pending requests',
-                                  style: GoogleFonts.mooli(fontSize: 16.0, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                                  style: GoogleFonts.mooli(fontSize: 16.0, fontWeight: FontWeight.bold, color: theme.primaryText),
                                 ),
                                 const SizedBox(height: 4.0),
                                 Text(
                                   isEs ? 'Todos los médicos registrados cuentan con su consultorio activo.' : 'All registered doctors are approved.',
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.mooli(fontSize: 12.5, color: const Color(0xFF64748B)),
+                                  style: GoogleFonts.mooli(fontSize: 12.5, color: theme.secondaryText),
                                 ),
                               ],
                             ),
@@ -251,7 +275,10 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                             final isAprobado = doc.isAprobado;
 
                             return Material(
-                              color: isAprobado ? Colors.white : const Color(0xFFFFFBEB),
+                              color: isAprobado
+                                  ? theme.surfaceTint
+                                  : const Color(0xFFF59E0B)
+                                      .withValues(alpha: theme.isDark ? 0.14 : 0.08),
                               borderRadius: BorderRadius.circular(12.0),
                               child: InkWell(
                                 onTap: () => _abrirConfiguracionCuenta(doc),
@@ -261,17 +288,26 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(12.0),
                                     border: Border.all(
-                                      color: isAprobado ? const Color(0xFFE2E8F0) : const Color(0xFFFDE68A),
+                                      color: isAprobado
+                                          ? theme.borderColor
+                                          : const Color(0xFFF59E0B)
+                                              .withValues(alpha: theme.isDark ? 0.45 : 0.40),
                                       width: 1.0,
                                     ),
                                   ),
                                   child: Row(
                                     children: [
                                       CircleAvatar(
-                                        backgroundColor: isAprobado ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
+                                        backgroundColor: isAprobado
+                                            ? const Color(0xFF16A34A)
+                                                .withValues(alpha: theme.isDark ? 0.22 : 0.14)
+                                            : const Color(0xFFD97706)
+                                                .withValues(alpha: theme.isDark ? 0.22 : 0.14),
                                         child: Icon(
                                           Icons.medical_services_rounded,
-                                          color: isAprobado ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                                          color: isAprobado
+                                              ? (theme.isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A))
+                                              : (theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706)),
                                           size: 19.0,
                                         ),
                                       ),
@@ -282,12 +318,12 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                                           children: [
                                             Text(
                                               doc.nombre,
-                                              style: GoogleFonts.mooli(fontSize: 14.0, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                                              style: GoogleFonts.mooli(fontSize: 14.0, fontWeight: FontWeight.bold, color: theme.primaryText),
                                             ),
                                             const SizedBox(height: 2.0),
                                             Text(
                                               '${doc.email} • ${doc.especialidad}',
-                                              style: GoogleFonts.mooli(fontSize: 12.0, color: const Color(0xFF64748B)),
+                                              style: GoogleFonts.mooli(fontSize: 12.0, color: theme.secondaryText),
                                             ),
                                             const SizedBox(height: 4.0),
                                             Wrap(
@@ -297,7 +333,11 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.0),
                                                   decoration: BoxDecoration(
-                                                    color: isAprobado ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
+                                                    color: isAprobado
+                                                        ? const Color(0xFF16A34A)
+                                                            .withValues(alpha: theme.isDark ? 0.22 : 0.14)
+                                                        : const Color(0xFFD97706)
+                                                            .withValues(alpha: theme.isDark ? 0.22 : 0.14),
                                                     borderRadius: BorderRadius.circular(6.0),
                                                   ),
                                                   child: Text(
@@ -305,23 +345,26 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                                                     style: TextStyle(
                                                       fontSize: 10.5,
                                                       fontWeight: FontWeight.bold,
-                                                      color: isAprobado ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                                                      color: isAprobado
+                                                          ? (theme.isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A))
+                                                          : (theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706)),
                                                     ),
                                                   ),
                                                 ),
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.0),
                                                   decoration: BoxDecoration(
-                                                    color: const Color(0x140284C7),
+                                                    color: const Color(0xFF0284C7)
+                                                        .withValues(alpha: theme.isDark ? 0.20 : 0.10),
                                                     borderRadius: BorderRadius.circular(6.0),
-                                                    border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.3)),
+                                                    border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.35)),
                                                   ),
                                                   child: Text(
                                                     '${doc.plan.toUpperCase()} • \$${doc.precioMensual.toStringAsFixed(0)}/m',
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       fontSize: 10.5,
                                                       fontWeight: FontWeight.bold,
-                                                      color: Color(0xFF0284C7),
+                                                      color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                                                     ),
                                                   ),
                                                 ),
@@ -329,7 +372,7 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                                                   Container(
                                                     padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.0),
                                                     decoration: BoxDecoration(
-                                                      color: Colors.red.withValues(alpha: 0.1),
+                                                      color: Colors.red.withValues(alpha: theme.isDark ? 0.22 : 0.12),
                                                       borderRadius: BorderRadius.circular(6.0),
                                                     ),
                                                     child: Text(
@@ -350,8 +393,9 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                                           ElevatedButton(
                                             onPressed: () => _abrirConfiguracionCuenta(doc),
                                             style: ElevatedButton.styleFrom(
-                                              backgroundColor: isAprobado ? const Color(0xFFF1F5F9) : const Color(0xFF0284C7),
-                                              foregroundColor: isAprobado ? const Color(0xFF334155) : Colors.white,
+                                              backgroundColor: isAprobado ? theme.cardSurface : const Color(0xFF0284C7),
+                                              foregroundColor: isAprobado ? theme.primaryText : Colors.white,
+                                              side: isAprobado ? BorderSide(color: theme.borderColor) : null,
                                               padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
                                               elevation: 0.0,
                                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.0)),
@@ -381,8 +425,11 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                                                 }
                                               },
                                               style: OutlinedButton.styleFrom(
-                                                foregroundColor: const Color(0xFFD97706),
-                                                side: const BorderSide(color: Color(0xFFFCD34D)),
+                                                foregroundColor: theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
+                                                side: BorderSide(
+                                                  color: const Color(0xFFF59E0B)
+                                                      .withValues(alpha: theme.isDark ? 0.55 : 0.65),
+                                                ),
                                                 padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
                                                 minimumSize: const Size(0, 28),
                                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.0)),

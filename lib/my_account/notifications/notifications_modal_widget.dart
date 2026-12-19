@@ -117,17 +117,17 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
-    final isEs = I18nService.instance.isSpanish;
+    final isEs = context.isEs;
     final unreadCount = _notificaciones.where((n) => n.leido != true).length;
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.borderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
+            color: Colors.black.withValues(alpha: theme.isDark ? 0.4 : 0.12),
             blurRadius: 18.0,
             offset: const Offset(0.0, 6.0),
           ),
@@ -139,7 +139,7 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
           children: [
             // Cabecera superior del modal
             _buildHeader(theme, isEs, unreadCount),
-            const Divider(height: 1.0, thickness: 1.0, color: Color(0xFFF1F5F9)),
+            Divider(height: 1.0, thickness: 1.0, color: theme.borderColor),
 
             // Lista o estado vacío
             Expanded(
@@ -170,7 +170,7 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
             style: GoogleFonts.mooli(
               fontSize: 18.0,
               fontWeight: FontWeight.bold,
-              color: const Color(0xFF0F172A),
+              color: theme.primaryText,
             ),
           ),
           if (unreadCount > 0) ...[
@@ -210,7 +210,7 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
             ),
           const SizedBox(width: 4.0),
           IconButton(
-            icon: const Icon(Icons.close_rounded, size: 20.0, color: Color(0xFF64748B)),
+            icon: Icon(Icons.close_rounded, size: 20.0, color: theme.secondaryText),
             onPressed: () => Navigator.of(context).pop(),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32.0, minHeight: 32.0),
@@ -225,10 +225,10 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(vertical: 6.0),
       itemCount: _notificaciones.length,
-      separatorBuilder: (_, __) => const Divider(
+      separatorBuilder: (_, __) => Divider(
         height: 1.0,
         thickness: 0.8,
-        color: Color(0xFFF8FAFC),
+        color: theme.borderColor.withValues(alpha: 0.5),
       ),
       itemBuilder: (context, index) {
         final item = _notificaciones[index];
@@ -240,7 +240,9 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
         );
 
         return Material(
-          color: isUnread ? const Color(0xFFF0F9FF) : Colors.white,
+          color: isUnread
+              ? const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.16 : 0.08)
+              : theme.cardSurface,
           child: InkWell(
             onTap: () => _marcarLeida(item),
             child: Padding(
@@ -253,7 +255,9 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
                     width: 38.0,
                     height: 38.0,
                     decoration: BoxDecoration(
-                      color: Color(iconDef.backgroundColor),
+                      color: theme.isDark
+                          ? Color(iconDef.iconColor).withValues(alpha: 0.18)
+                          : Color(iconDef.backgroundColor),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -274,7 +278,7 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
                           style: GoogleFonts.mooli(
                             fontSize: 13.5,
                             fontWeight: isUnread ? FontWeight.bold : FontWeight.w600,
-                            color: const Color(0xFF0F172A),
+                            color: theme.primaryText,
                           ),
                         ),
                         const SizedBox(height: 3.0),
@@ -282,16 +286,16 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
                           item.mensaje ?? '',
                           style: GoogleFonts.mooli(
                             fontSize: 12.5,
-                            color: isUnread ? const Color(0xFF334155) : const Color(0xFF64748B),
+                            color: isUnread ? theme.primaryText.withValues(alpha: 0.88) : theme.secondaryText,
                             height: 1.3,
                           ),
                         ),
                         const SizedBox(height: 5.0),
                         Text(
                           tiempoRelativo,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.0,
-                            color: Color(0xFF94A3B8),
+                            color: theme.secondaryText.withValues(alpha: 0.8),
                           ),
                         ),
                       ],
@@ -330,14 +334,14 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
             Container(
               width: 58.0,
               height: 58.0,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF1F5F9),
+              decoration: BoxDecoration(
+                color: theme.surfaceTint,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.notifications_none_rounded,
                 size: 30.0,
-                color: Color(0xFF94A3B8),
+                color: theme.secondaryText,
               ),
             ),
             const SizedBox(height: 14.0),
@@ -346,7 +350,7 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
               style: GoogleFonts.mooli(
                 fontSize: 16.0,
                 fontWeight: FontWeight.bold,
-                color: const Color(0xFF1E293B),
+                color: theme.primaryText,
               ),
             ),
             const SizedBox(height: 6.0),
@@ -357,7 +361,7 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
               textAlign: TextAlign.center,
               style: GoogleFonts.mooli(
                 fontSize: 12.5,
-                color: const Color(0xFF64748B),
+                color: theme.secondaryText,
               ),
             ),
           ],

@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../backend/supabase/supabase.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/i18n_service.dart';
 
 /// Selector semanal interactivo tipo Google Calendar para agendar citas.
 /// Permite al doctor o secretaria visualizar las citas registradas de la semana
@@ -183,15 +185,22 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final localeStr = context.dateLocale;
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final greenFg = theme.isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+    final redFg = theme.isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B);
+
     final finSemana = _inicioSemana.add(const Duration(days: 5));
     final rangoTexto =
-        '${_inicioSemana.day} ${_inicioSemana.month != finSemana.month ? DateFormat('MMM', 'es').format(_inicioSemana) : ''} - ${finSemana.day} ${DateFormat('MMM', 'es').format(finSemana)} ${finSemana.year}';
+        '${_inicioSemana.day} ${_inicioSemana.month != finSemana.month ? DateFormat('MMM', localeStr).format(_inicioSemana) : ''} - ${finSemana.day} ${DateFormat('MMM', localeStr).format(finSemana)} ${finSemana.year}';
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,18 +208,18 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
           // Cabecera estilo Google Calendar
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+            decoration: BoxDecoration(
+              color: theme.surfaceTint,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.calendar_view_week_rounded, size: 18, color: Color(0xFF0284C7)),
+                Icon(Icons.calendar_view_week_rounded, size: 18, color: accentBlue),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     rangoTexto,
-                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13, color: const Color(0xFF0F172A)),
+                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText),
                   ),
                 ),
                 TextButton(
@@ -219,24 +228,24 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
                     _cargarCitasSemana();
                   },
                   style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero),
-                  child: const Text('Hoy', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  child: Text(isEs ? 'Hoy' : 'Today', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.chevron_left_rounded, size: 20),
+                  icon: Icon(Icons.chevron_left_rounded, size: 20, color: theme.primaryText),
                   visualDensity: VisualDensity.compact,
-                  tooltip: 'Semana Anterior',
+                  tooltip: isEs ? 'Semana Anterior' : 'Previous Week',
                   onPressed: () => _navegarSemana(-1),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.chevron_right_rounded, size: 20),
+                  icon: Icon(Icons.chevron_right_rounded, size: 20, color: theme.primaryText),
                   visualDensity: VisualDensity.compact,
-                  tooltip: 'Semana Siguiente',
+                  tooltip: isEs ? 'Semana Siguiente' : 'Next Week',
                   onPressed: () => _navegarSemana(1),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1),
+          Divider(height: 1, color: theme.borderColor),
 
           // Cuerpo de la agenda semanal
           if (_cargando)
@@ -256,16 +265,16 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
                   final dia = _inicioSemana.add(Duration(days: index));
                   final atiende = _sedeAtiendeEnDia(dia.weekday);
                   final esHoy = DateUtils.isSameDay(dia, DateTime.now());
-                  final nombreDia = DateFormat('EEE', 'es').format(dia).toUpperCase();
+                  final nombreDia = DateFormat('EEE', localeStr).format(dia).toUpperCase();
 
                   return Container(
                     width: 140,
                     margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(
-                      color: atiende ? const Color(0xFFFAFAFA) : const Color(0xFFF1F5F9),
+                      color: atiende ? theme.surfaceTint : theme.borderColor.withValues(alpha: 0.35),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: esHoy ? const Color(0xFF0284C7) : const Color(0xFFE2E8F0),
+                        color: esHoy ? const Color(0xFF0284C7) : theme.borderColor,
                         width: esHoy ? 1.5 : 1,
                       ),
                     ),
@@ -276,7 +285,9 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           decoration: BoxDecoration(
-                            color: esHoy ? const Color(0xFFE0F2FE) : const Color(0xFFF1F5F9),
+                            color: esHoy
+                                ? const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.14)
+                                : theme.borderColor.withValues(alpha: 0.4),
                             borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
                           ),
                           child: Column(
@@ -286,7 +297,7 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: esHoy ? const Color(0xFF0284C7) : Colors.grey.shade700,
+                                  color: esHoy ? accentBlue : theme.secondaryText,
                                 ),
                               ),
                               Text(
@@ -294,13 +305,13 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
-                                  color: esHoy ? const Color(0xFF0284C7) : const Color(0xFF1E293B),
+                                  color: esHoy ? accentBlue : theme.primaryText,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const Divider(height: 1),
+                        Divider(height: 1, color: theme.borderColor),
 
                         // Bloques horarios
                         if (!atiende)
@@ -308,12 +319,12 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
                             padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 6),
                             child: Column(
                               children: [
-                                Icon(Icons.do_not_disturb_on_total_silence_rounded, size: 18, color: Colors.grey.shade400),
+                                Icon(Icons.do_not_disturb_on_total_silence_rounded, size: 18, color: theme.secondaryText.withValues(alpha: 0.6)),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Sin consulta\nen esta sede',
+                                  isEs ? 'Sin consulta\nen esta sede' : 'No clinic hours\nthis day',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+                                  style: TextStyle(fontSize: 10, color: theme.secondaryText),
                                 ),
                               ],
                             ),
@@ -329,25 +340,25 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
 
                                 if (cita != null) {
                                   // Bloque ocupado
-                                  final pacienteNombre = _nombresPacientes[cita.idPaciente] ?? 'Paciente';
+                                  final pacienteNombre = _nombresPacientes[cita.idPaciente] ?? (isEs ? 'Paciente' : 'Patient');
                                   return Container(
                                     width: double.infinity,
                                     margin: const EdgeInsets.only(bottom: 4),
                                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFFEE2E2),
+                                      color: const Color(0xFFEF4444).withValues(alpha: theme.isDark ? 0.2 : 0.12),
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFFFECDD3)),
+                                      border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.45)),
                                     ),
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(slot, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF991B1B))),
+                                        Text(slot, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: redFg)),
                                         Text(
                                           pacienteNombre,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 9, color: Color(0xFF7F1D1D)),
+                                          style: TextStyle(fontSize: 9, color: redFg),
                                         ),
                                       ],
                                     ),
@@ -368,12 +379,12 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
                                     decoration: BoxDecoration(
                                       color: esSeleccionado
                                           ? const Color(0xFF0284C7)
-                                          : Colors.white,
+                                          : theme.cardSurface,
                                       borderRadius: BorderRadius.circular(6),
                                       border: Border.all(
                                         color: esSeleccionado
                                             ? const Color(0xFF0284C7)
-                                            : const Color(0xFFBBF7D0),
+                                            : const Color(0xFF16A34A).withValues(alpha: 0.45),
                                       ),
                                     ),
                                     child: Row(
@@ -384,7 +395,7 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
                                           style: TextStyle(
                                             fontSize: 9.5,
                                             fontWeight: esSeleccionado ? FontWeight.bold : FontWeight.w600,
-                                            color: esSeleccionado ? Colors.white : const Color(0xFF15803D),
+                                            color: esSeleccionado ? Colors.white : greenFg,
                                           ),
                                         ),
                                         if (esSeleccionado)
@@ -409,9 +420,9 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF0FDF4),
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(12)),
+            decoration: BoxDecoration(
+              color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.18 : 0.1),
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
             ),
             child: Row(
               children: [
@@ -419,8 +430,8 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Turno elegido: ${DateFormat('EEEE d MMMM', 'es').format(widget.fechaSeleccionada)} • ${widget.horaSeleccionadaStr ?? "Sin hora"}${widget.duracionMinutos != null ? " • ${widget.duracionMinutos} min" : ""}',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF166534)),
+                    '${isEs ? "Turno elegido" : "Selected slot"}: ${DateFormat('EEEE d MMMM', localeStr).format(widget.fechaSeleccionada)} • ${widget.horaSeleccionadaStr ?? (isEs ? "Sin hora" : "No time")}${widget.duracionMinutos != null ? " • ${widget.duracionMinutos} min" : ""}',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: greenFg),
                   ),
                 ),
               ],

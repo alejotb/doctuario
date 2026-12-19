@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '/doctors/components/doctor_logo_config_dialog.dart';
+import '/flutter_flow/flutter_flow_theme.dart';
+import '/services/i18n_service.dart';
 import '../components/doctor_setup_ui_helpers.dart';
 
 class DoctorCapacityPreferencesStep extends StatelessWidget {
@@ -29,20 +31,29 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E);
+    final amberSub = theme.isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309);
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final accentGreen = theme.isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+
     return Column(
       children: [
         // Paso 3: Capacidad de Pacientes Diarios
         DoctorSetupCardWrapper(
           icon: Icons.people_outline_rounded,
           iconColor: const Color(0xFFD97706),
-          title: '3. Límite de Pacientes por Jornada',
-          subtitle: 'Define cuántos pacientes deseas agendar como máximo en cada turno de consulta.',
+          title: isEs ? '3. Límite de Pacientes por Jornada' : '3. Daily Patient Limit',
+          subtitle: isEs
+              ? 'Define cuántos pacientes deseas agendar como máximo en cada turno de consulta.'
+              : 'Define the maximum number of patients you wish to schedule per consultation shift.',
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
+              color: const Color(0xFFD97706).withValues(alpha: theme.isDark ? 0.16 : 0.10),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFDE68A)),
+              border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.45)),
             ),
             child: Row(
               children: [
@@ -51,17 +62,19 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Pacientes por Día',
+                        isEs ? 'Pacientes por Día' : 'Patients per Day',
                         style: GoogleFonts.mooli(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF92400E),
+                          color: amberFg,
                         ),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
-                        'Evita sobrecupos bloqueando citas automáticamente al llegar al límite.',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFFB45309)),
+                      Text(
+                        isEs
+                            ? 'Evita sobrecupos bloqueando citas automáticamente al llegar al límite.'
+                            : 'Prevents overbooking by automatically blocking slots when the limit is reached.',
+                        style: TextStyle(fontSize: 11.5, color: amberSub),
                       ),
                     ],
                   ),
@@ -73,8 +86,8 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
                     IconButton.filledTonal(
                       icon: const Icon(Icons.remove, size: 18),
                       style: IconButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF92400E),
+                        backgroundColor: theme.cardSurface,
+                        foregroundColor: amberFg,
                       ),
                       onPressed: pacientesPorDia > 1
                           ? () => onPacientesPorDiaChanged(pacientesPorDia - 1)
@@ -88,15 +101,15 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
                         style: GoogleFonts.mooli(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF92400E),
+                          color: amberFg,
                         ),
                       ),
                     ),
                     IconButton.filledTonal(
                       icon: const Icon(Icons.add, size: 18),
                       style: IconButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF92400E),
+                        backgroundColor: theme.cardSurface,
+                        foregroundColor: amberFg,
                       ),
                       onPressed: () => onPacientesPorDiaChanged(pacientesPorDia + 1),
                     ),
@@ -112,34 +125,40 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
         DoctorSetupCardWrapper(
           icon: Icons.tune_rounded,
           iconColor: const Color(0xFF8B5CF6),
-          title: '4. Preferencias de Atención Iniciales',
-          subtitle: 'Configuraciones adicionales para tu práctica médica (podrás editar más adelante).',
+          title: isEs ? '4. Preferencias de Atención Iniciales' : '4. Initial Practice Preferences',
+          subtitle: isEs
+              ? 'Configuraciones adicionales para tu práctica médica (podrás editar más adelante).'
+              : 'Additional settings for your medical practice (editable anytime).',
           child: Column(
             children: [
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  'Aceptar Consultas Virtuales / Telemedicina',
-                  style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold),
+                  isEs ? 'Aceptar Consultas Virtuales / Telemedicina' : 'Accept Virtual Visits / Telemedicine',
+                  style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                 ),
-                subtitle: const Text(
-                  'Permitir que los pacientes agenden videoconsultas en tu disponibilidad.',
-                  style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                subtitle: Text(
+                  isEs
+                      ? 'Permitir que los pacientes agenden videoconsultas en tu disponibilidad.'
+                      : 'Allow patients to book video consultations in your availability.',
+                  style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
                 ),
                 value: aceptaTelemedicina,
                 activeTrackColor: const Color(0xFF0284C7),
                 onChanged: onAceptaTelemedicinaChanged,
               ),
-              const Divider(),
+              Divider(color: theme.borderColor),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  'Aceptar Pacientes de Emergencia / Sin Cita',
-                  style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold),
+                  isEs ? 'Aceptar Pacientes de Emergencia / Sin Cita' : 'Accept Emergency / Walk-in Patients',
+                  style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                 ),
-                subtitle: const Text(
-                  'Permite agregar cupos de emergencia directamente desde tu panel de agenda.',
-                  style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                subtitle: Text(
+                  isEs
+                      ? 'Permite agregar cupos de emergencia directamente desde tu panel de agenda.'
+                      : 'Allows adding emergency slots directly from your schedule panel.',
+                  style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
                 ),
                 value: aceptaEmergencias,
                 activeTrackColor: const Color(0xFF0284C7),
@@ -154,9 +173,10 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
         DoctorSetupCardWrapper(
           icon: Icons.business_rounded,
           iconColor: const Color(0xFF0284C7),
-          title: '5. Membrete o Logotipo Institucional (Opcional)',
-          subtitle:
-              'Logotipo de tu clínica o consultorio privado que se incluirá en tus informes y recetas médicas.',
+          title: isEs ? '5. Membrete o Logotipo Institucional (Opcional)' : '5. Letterhead or Institutional Logo (Optional)',
+          subtitle: isEs
+              ? 'Logotipo de tu clínica o consultorio privado que se incluirá en tus informes y recetas médicas.'
+              : 'Your clinic or private office logo to include on printed medical reports and prescriptions.',
           child: Column(
             children: [
               Row(
@@ -165,9 +185,9 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
                     width: 72,
                     height: 72,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: theme.surfaceTint,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: theme.borderColor),
                     ),
                     child: logoUrl != null && logoUrl!.isNotEmpty
                         ? ClipRRect(
@@ -175,16 +195,16 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
                             child: Image.network(
                               logoUrl!,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(
+                              errorBuilder: (_, __, ___) => Icon(
                                 Icons.local_hospital_rounded,
-                                color: Color(0xFF0284C7),
+                                color: accentBlue,
                                 size: 32,
                               ),
                             ),
                           )
-                        : const Icon(
+                        : Icon(
                             Icons.local_hospital_rounded,
-                            color: Color(0xFF0284C7),
+                            color: accentBlue,
                             size: 32,
                           ),
                   ),
@@ -195,20 +215,22 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
                       children: [
                         Text(
                           logoUrl != null && logoUrl!.isNotEmpty
-                              ? 'Logotipo configurado'
-                              : 'Sin logotipo configurado',
+                              ? (isEs ? 'Logotipo configurado' : 'Logo configured')
+                              : (isEs ? 'Sin logotipo configurado' : 'No logo configured'),
                           style: GoogleFonts.mooli(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: logoUrl != null && logoUrl!.isNotEmpty
-                                ? const Color(0xFF059669)
-                                : const Color(0xFF334155),
+                                ? accentGreen
+                                : theme.primaryText,
                           ),
                         ),
                         const SizedBox(height: 3),
-                        const Text(
-                          'Aparecerá en el encabezado de las historias clínicas impresas.',
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                        Text(
+                          isEs
+                              ? 'Aparecerá en el encabezado de las historias clínicas impresas.'
+                              : 'Will appear in the header of printed clinical records.',
+                          style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
                         ),
                         const SizedBox(height: 8),
                         ElevatedButton.icon(
@@ -226,8 +248,8 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
                           icon: const Icon(Icons.add_photo_alternate_rounded, size: 16),
                           label: Text(
                             logoUrl != null && logoUrl!.isNotEmpty
-                                ? 'Gestionar Logotipo'
-                                : 'Subir Logotipo',
+                                ? (isEs ? 'Gestionar Logotipo' : 'Manage Logo')
+                                : (isEs ? 'Subir Logotipo' : 'Upload Logo'),
                             style: const TextStyle(fontSize: 12),
                           ),
                           style: ElevatedButton.styleFrom(

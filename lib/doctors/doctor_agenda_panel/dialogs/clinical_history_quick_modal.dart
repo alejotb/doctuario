@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/clinical_history_service.dart';
+import '../../../services/i18n_service.dart';
 import 'schedule_control_dialog.dart';
 import 'medical_print_preview_dialog.dart';
 import '../../../services/gemini_ai_service.dart';
@@ -34,10 +36,11 @@ class ClinicalHistoryQuickModal extends StatefulWidget {
     required VoidCallback onConsultaFinalizada,
     String tipoDocumentoInicial = 'receta',
   }) {
+    final theme = FlutterFlowTheme.of(context);
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: theme.cardSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -91,22 +94,24 @@ class _ClinicalHistoryQuickModalState
     super.dispose();
   }
 
-  String get _tituloSegunTipo {
+  String _tituloSegunTipo(bool isEs) {
     switch (_tipoDocumento) {
       case 'orden':
-        return 'Orden Médica (Estudios / Lab)';
+        return isEs ? 'Orden Médica (Estudios / Lab)' : 'Medical Order (Labs / Imaging)';
       case 'reposo':
-        return 'Reposo Médico / Permiso';
+        return isEs ? 'Reposo Médico / Permiso' : 'Medical Sick Leave';
       case 'interconsulta':
-        return 'Interconsulta / Derivación';
+        return isEs ? 'Interconsulta / Derivación' : 'Specialist Referral';
       case 'receta':
       default:
-        return 'Receta Médica y Ficha';
+        return isEs ? 'Receta Médica y Ficha' : 'Medical Prescription & Note';
     }
   }
 
   Future<void> _procesarGuardado({required bool conImpresion}) async {
     if (widget.cita.idPaciente == null) return;
+    final isEs = context.isEs;
+    final tituloDoc = _tituloSegunTipo(isEs);
     setState(() => _isSaving = true);
     try {
       final String sintomasFinal, examenFinal, diagFinal, tratFinal, contenidoParaImprimir;
@@ -114,13 +119,13 @@ class _ClinicalHistoryQuickModalState
         final resTexto = _resumenCompletoCtrl.text.trim();
         contenidoParaImprimir = resTexto;
         sintomasFinal = resTexto;
-        examenFinal = 'Registrado en texto completo';
-        diagFinal = resTexto.isNotEmpty ? resTexto.split('\n').first : (widget.cita.motivo ?? _tituloSegunTipo);
+        examenFinal = isEs ? 'Registrado en texto completo' : 'Recorded in full text';
+        diagFinal = resTexto.isNotEmpty ? resTexto.split('\n').first : (widget.cita.motivo ?? tituloDoc);
         tratFinal = resTexto;
       } else {
         sintomasFinal = _sintomasCtrl.text.trim();
         examenFinal = _examenCtrl.text.trim();
-        diagFinal = _diagCtrl.text.trim().isNotEmpty ? _diagCtrl.text.trim() : (widget.cita.motivo ?? 'Consulta Médica');
+        diagFinal = _diagCtrl.text.trim().isNotEmpty ? _diagCtrl.text.trim() : (widget.cita.motivo ?? (isEs ? 'Consulta Médica' : 'Medical Visit'));
         final meds = _medicamentosCtrl.text.trim(), dur = _tiempoTratamientoCtrl.text.trim(), rec = _tratCtrl.text.trim();
         tratFinal = [if (meds.isNotEmpty) 'Medicamentos: $meds', if (dur.isNotEmpty) 'Duración: $dur', if (rec.isNotEmpty) 'Indicaciones: $rec'].join(' | ');
         contenidoParaImprimir = [if (sintomasFinal.isNotEmpty) 'Motivo / Cuadro: $sintomasFinal', if (meds.isNotEmpty) 'Medicamentos: $meds (Tiempo: $dur)', if (rec.isNotEmpty) 'Indicaciones: $rec'].join('\n\n');
@@ -128,7 +133,7 @@ class _ClinicalHistoryQuickModalState
 
       await ClinicalHistoryService().guardarHistoriaClinica(
         idPaciente: widget.cita.idPaciente!, idDoctor: widget.idDoctor, idCita: widget.cita.id,
-        motivoConsulta: widget.cita.motivo ?? _tituloSegunTipo, sintomas: sintomasFinal, examenFisico: examenFinal,
+        motivoConsulta: widget.cita.motivo ?? tituloDoc, sintomas: sintomasFinal, examenFisico: examenFinal,
         diagnostico: diagFinal, tratamiento: tratFinal, idPlantilla: _plantillaSeleccionada,
         datosAdicionalesJson: {
           'tipo_documento': _tipoDocumento, 'dias_reposo': _diasReposoCtrl.text.trim(),
@@ -144,14 +149,17 @@ class _ClinicalHistoryQuickModalState
 
       if (mounted) {
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('✅ $_tituloSegunTipo guardado con éxito.'), backgroundColor: Colors.teal));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(isEs ? '✅ $tituloDoc guardado con éxito.' : '✅ $tituloDoc saved successfully.'),
+          backgroundColor: Colors.teal,
+        ));
         widget.onConsultaFinalizada();
         if (conImpresion) {
           MedicalPrintPreviewDialog.show(
-            context, tituloDocumento: _tituloSegunTipo, doctorNombre: 'Dr. Médico Tratante', doctorEspecialidad: 'Medicina General',
-            pacienteNombre: widget.paciente?.nombre ?? 'Paciente',
+            context, tituloDocumento: tituloDoc, doctorNombre: 'Dr. Médico Tratante', doctorEspecialidad: 'Medicina General',
+            pacienteNombre: widget.paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
             pacienteIdentificacion: widget.paciente?.data['rut']?.toString() ?? widget.paciente?.data['cedula']?.toString(),
-            diagnostico: diagFinal, contenidoPrincipal: contenidoParaImprimir.isEmpty ? 'Emisión de $_tituloSegunTipo autorizada.' : contenidoParaImprimir,
+            diagnostico: diagFinal, contenidoPrincipal: contenidoParaImprimir.isEmpty ? 'Emisión de $tituloDoc autorizada.' : contenidoParaImprimir,
             medicamentos: _medicamentosCtrl.text.trim().isNotEmpty ? _medicamentosCtrl.text.trim() : null,
             tiempoTratamiento: _tiempoTratamientoCtrl.text.trim().isNotEmpty ? _tiempoTratamientoCtrl.text.trim() : null,
             diasReposo: _tipoDocumento == 'reposo' ? _diasReposoCtrl.text.trim() : null,
@@ -165,13 +173,22 @@ class _ClinicalHistoryQuickModalState
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al guardar documento: $e'), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('${isEs ? "Error al guardar documento" : "Error saving document"}: $e'),
+          backgroundColor: Colors.redAccent,
+        ));
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final tituloDoc = _tituloSegunTipo(isEs);
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E);
+
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -190,20 +207,20 @@ class _ClinicalHistoryQuickModalState
               children: [
                 Expanded(
                   child: Text(
-                    _tituloSegunTipo,
-                    style: GoogleFonts.mooli(fontSize: 16.5, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                    tituloDoc,
+                    style: GoogleFonts.mooli(fontSize: 16.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                   ),
                 ),
-                _buildIaButton(),
+                _buildIaButton(theme, isEs),
                 const SizedBox(width: 4),
-                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                IconButton(icon: Icon(Icons.close, color: theme.secondaryText), onPressed: () => Navigator.pop(context)),
               ],
             ),
             Text(
-              'Paciente: ${widget.paciente?.nombre ?? "Paciente"}',
-              style: const TextStyle(
+              '${isEs ? "Paciente" : "Patient"}: ${widget.paciente?.nombre ?? (isEs ? "Paciente" : "Patient")}',
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF0284C7),
+                color: accentBlue,
               ),
             ),
             const SizedBox(height: 12),
@@ -213,13 +230,13 @@ class _ClinicalHistoryQuickModalState
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  _buildDocTypeChip('receta', Icons.description_rounded, 'Receta / Ficha'),
+                  _buildDocTypeChip(theme, 'receta', Icons.description_rounded, isEs ? 'Receta / Ficha' : 'Prescription'),
                   const SizedBox(width: 6),
-                  _buildDocTypeChip('orden', Icons.science_rounded, 'Orden Médica'),
+                  _buildDocTypeChip(theme, 'orden', Icons.science_rounded, isEs ? 'Orden Médica' : 'Medical Order'),
                   const SizedBox(width: 6),
-                  _buildDocTypeChip('reposo', Icons.hotel_rounded, 'Reposo / Permiso'),
+                  _buildDocTypeChip(theme, 'reposo', Icons.hotel_rounded, isEs ? 'Reposo / Permiso' : 'Sick Leave'),
                   const SizedBox(width: 6),
-                  _buildDocTypeChip('interconsulta', Icons.alt_route_rounded, 'Interconsulta'),
+                  _buildDocTypeChip(theme, 'interconsulta', Icons.alt_route_rounded, isEs ? 'Interconsulta' : 'Referral'),
                 ],
               ),
             ),
@@ -228,15 +245,15 @@ class _ClinicalHistoryQuickModalState
             // Selector de modo de ingreso (Formulario o Texto Completo)
             Container(
               decoration: BoxDecoration(
-                color: Colors.grey.shade100,
+                color: theme.surfaceTint,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.grey.shade300),
+                border: Border.all(color: theme.borderColor),
               ),
               padding: const EdgeInsets.all(4),
               child: Row(
                 children: [
-                  _buildTabOption('Formulario', !_modoResumen, () => setState(() => _modoResumen = false)),
-                  _buildTabOption('Texto Completo', _modoResumen, () => setState(() => _modoResumen = true)),
+                  _buildTabOption(theme, isEs ? 'Formulario' : 'Form', !_modoResumen, () => setState(() => _modoResumen = false)),
+                  _buildTabOption(theme, isEs ? 'Texto Completo' : 'Free Text', _modoResumen, () => setState(() => _modoResumen = true)),
                 ],
               ),
             ),
@@ -245,13 +262,25 @@ class _ClinicalHistoryQuickModalState
             // Contenido dinámico según el modo
             if (!_modoResumen) ...[
               if (_tipoDocumento == 'reposo') ...[
-                TextField(controller: _diasReposoCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Días de Reposo / Permiso', hintText: 'Ej: 3', border: OutlineInputBorder())),
+                TextField(
+                  controller: _diasReposoCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: isEs ? 'Días de Reposo / Permiso' : 'Days of Sick Leave',
+                    hintText: isEs ? 'Ej: 3' : 'E.g. 3',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
                 const SizedBox(height: 10),
               ],
               TextField(
                 controller: _sintomasCtrl, maxLines: 2,
                 decoration: InputDecoration(
-                  labelText: _tipoDocumento == 'orden' ? 'Estudios Solicitados (Laboratorio / Imágenes)' : (_tipoDocumento == 'interconsulta' ? 'Especialidad y Destino' : 'Motivo y Síntomas'),
+                  labelText: _tipoDocumento == 'orden'
+                      ? (isEs ? 'Estudios Solicitados (Laboratorio / Imágenes)' : 'Requested Studies (Lab / Imaging)')
+                      : (_tipoDocumento == 'interconsulta'
+                          ? (isEs ? 'Especialidad y Destino' : 'Specialty & Destination')
+                          : (isEs ? 'Motivo y Síntomas' : 'Chief Complaint & Symptoms')),
                   border: const OutlineInputBorder(),
                 ),
               ),
@@ -259,36 +288,62 @@ class _ClinicalHistoryQuickModalState
               TextField(
                 controller: _diagCtrl, maxLines: 2,
                 decoration: InputDecoration(
-                  labelText: _tipoDocumento == 'reposo' ? 'Diagnóstico que Justifica el Reposo' : 'Diagnóstico Clínico',
+                  labelText: _tipoDocumento == 'reposo'
+                      ? (isEs ? 'Diagnóstico que Justifica el Reposo' : 'Diagnosis Supporting Leave')
+                      : (isEs ? 'Diagnóstico Clínico' : 'Clinical Diagnosis'),
                   border: const OutlineInputBorder(),
                 ),
               ),
               if (_tipoDocumento == 'receta') ...[
                 const SizedBox(height: 10),
-                TextField(controller: _medicamentosCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Medicamentos Prescritos (Nombre y Dosis)', hintText: 'Ej: Amoxicilina 875mg cada 12h', border: OutlineInputBorder())),
+                TextField(
+                  controller: _medicamentosCtrl,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: isEs ? 'Medicamentos Prescritos (Nombre y Dosis)' : 'Prescribed Medications (Name & Dose)',
+                    hintText: isEs ? 'Ej: Amoxicilina 875mg cada 12h' : 'E.g. Amoxicillin 875mg every 12h',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
                 const SizedBox(height: 10),
-                TextField(controller: _tiempoTratamientoCtrl, decoration: const InputDecoration(labelText: 'Por cuánto tiempo (Duración)', hintText: 'Ej: 7 días, 10 días', border: OutlineInputBorder())),
+                TextField(
+                  controller: _tiempoTratamientoCtrl,
+                  decoration: InputDecoration(
+                    labelText: isEs ? 'Por cuánto tiempo (Duración)' : 'Duration',
+                    hintText: isEs ? 'Ej: 7 días, 10 días' : 'E.g. 7 days, 10 days',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
               ],
               const SizedBox(height: 10),
               TextField(
                 controller: _tratCtrl, maxLines: 2,
                 decoration: InputDecoration(
-                  labelText: _tipoDocumento == 'orden' ? 'Indicaciones para el Laboratorio' : (_tipoDocumento == 'reposo' ? 'Recomendaciones durante el Reposo' : 'Indicaciones Adicionales / Pautas'),
+                  labelText: _tipoDocumento == 'orden'
+                      ? (isEs ? 'Indicaciones para el Laboratorio' : 'Instructions for Lab')
+                      : (_tipoDocumento == 'reposo'
+                          ? (isEs ? 'Recomendaciones durante el Reposo' : 'Rest Recommendations')
+                          : (isEs ? 'Indicaciones Adicionales / Pautas' : 'Additional Instructions')),
                   border: const OutlineInputBorder(),
                 ),
               ),
             ] else ...[
               TextField(
                 controller: _resumenCompletoCtrl, maxLines: 6,
-                decoration: InputDecoration(labelText: 'Redacción de $_tituloSegunTipo', hintText: 'Escriba las indicaciones, diagnósticos y prescripciones...', alignLabelWithHint: true, border: const OutlineInputBorder()),
+                decoration: InputDecoration(
+                  labelText: '${isEs ? "Redacción de" : "Draft"} $tituloDoc',
+                  hintText: isEs ? 'Escriba las indicaciones, diagnósticos y prescripciones...' : 'Write instructions, diagnoses, and prescriptions...',
+                  alignLabelWithHint: true,
+                  border: const OutlineInputBorder(),
+                ),
               ),
               if (_tipoDocumento == 'receta') ...[
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Expanded(flex: 3, child: TextField(controller: _medicamentosCtrl, decoration: const InputDecoration(labelText: 'Medicamento(s) prescrito(s)', border: OutlineInputBorder(), isDense: true))),
+                    Expanded(flex: 3, child: TextField(controller: _medicamentosCtrl, decoration: InputDecoration(labelText: isEs ? 'Medicamento(s) prescrito(s)' : 'Prescribed medication(s)', border: const OutlineInputBorder(), isDense: true))),
                     const SizedBox(width: 8),
-                    Expanded(flex: 2, child: TextField(controller: _tiempoTratamientoCtrl, decoration: const InputDecoration(labelText: 'Por cuánto tiempo', border: OutlineInputBorder(), isDense: true))),
+                    Expanded(flex: 2, child: TextField(controller: _tiempoTratamientoCtrl, decoration: InputDecoration(labelText: isEs ? 'Por cuánto tiempo' : 'Duration', border: const OutlineInputBorder(), isDense: true))),
                   ],
                 ),
               ],
@@ -297,16 +352,18 @@ class _ClinicalHistoryQuickModalState
             // Validez / Fecha de caducidad opcional (Tarea 3.5)
             Row(
               children: [
-                const Icon(Icons.event_available_outlined, size: 16, color: Color(0xFF92400E)),
+                Icon(Icons.event_available_outlined, size: 16, color: amberFg),
                 const SizedBox(width: 6),
-                Text(
-                  _fechaValidez != null
-                      ? 'Válido hasta: ${DateFormat('dd/MM/yyyy').format(_fechaValidez!)}'
-                      : 'Vigencia / Válido hasta (Opcional): Sin vencimiento',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF334155),
+                Expanded(
+                  child: Text(
+                    _fechaValidez != null
+                        ? '${isEs ? "Válido hasta" : "Valid until"}: ${DateFormat('dd/MM/yyyy').format(_fechaValidez!)}'
+                        : (isEs ? 'Vigencia / Válido hasta (Opcional): Sin vencimiento' : 'Expiration / Valid until (Optional): No expiration'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: theme.primaryText,
+                    ),
                   ),
                 ),
               ],
@@ -317,12 +374,12 @@ class _ClinicalHistoryQuickModalState
               runSpacing: 6,
               children: [
                 ChoiceChip(
-                  label: const Text('Sin vencimiento', style: TextStyle(fontSize: 11)),
+                  label: Text(isEs ? 'Sin vencimiento' : 'No expiry', style: const TextStyle(fontSize: 11)),
                   selected: _fechaValidez == null,
                   onSelected: (_) => setState(() => _fechaValidez = null),
                 ),
                 ChoiceChip(
-                  label: const Text('7 días', style: TextStyle(fontSize: 11)),
+                  label: Text(isEs ? '7 días' : '7 days', style: const TextStyle(fontSize: 11)),
                   selected: _fechaValidez != null &&
                       _fechaValidez!.difference(DateTime.now()).inDays.abs() <= 7 &&
                       _fechaValidez!.difference(DateTime.now()).inDays >= 5,
@@ -330,7 +387,7 @@ class _ClinicalHistoryQuickModalState
                       () => _fechaValidez = DateTime.now().add(const Duration(days: 7))),
                 ),
                 ChoiceChip(
-                  label: const Text('15 días', style: TextStyle(fontSize: 11)),
+                  label: Text(isEs ? '15 días' : '15 days', style: const TextStyle(fontSize: 11)),
                   selected: _fechaValidez != null &&
                       _fechaValidez!.difference(DateTime.now()).inDays >= 13 &&
                       _fechaValidez!.difference(DateTime.now()).inDays <= 16,
@@ -338,7 +395,7 @@ class _ClinicalHistoryQuickModalState
                       () => _fechaValidez = DateTime.now().add(const Duration(days: 15))),
                 ),
                 ChoiceChip(
-                  label: const Text('30 días', style: TextStyle(fontSize: 11)),
+                  label: Text(isEs ? '30 días' : '30 days', style: const TextStyle(fontSize: 11)),
                   selected: _fechaValidez != null &&
                       _fechaValidez!.difference(DateTime.now()).inDays >= 28 &&
                       _fechaValidez!.difference(DateTime.now()).inDays <= 31,
@@ -347,7 +404,7 @@ class _ClinicalHistoryQuickModalState
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.calendar_today_rounded, size: 13),
-                  label: const Text('Elegir fecha', style: TextStyle(fontSize: 11)),
+                  label: Text(isEs ? 'Elegir fecha' : 'Pick date', style: const TextStyle(fontSize: 11)),
                   onPressed: () async {
                     final now = DateTime.now();
                     final picked = await showDatePicker(
@@ -372,9 +429,13 @@ class _ClinicalHistoryQuickModalState
                   child: SizedBox(
                     height: 46,
                     child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF0F172A), side: const BorderSide(color: Color(0xFFCBD5E1)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: theme.primaryText,
+                        side: BorderSide(color: theme.borderColor),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
                       icon: _isSaving ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save_outlined, size: 18),
-                      label: const Text('Solo Guardar', style: TextStyle(fontWeight: FontWeight.bold)),
+                      label: Text(isEs ? 'Solo Guardar' : 'Save Only', style: const TextStyle(fontWeight: FontWeight.bold)),
                       onPressed: _isSaving ? null : () => _procesarGuardado(conImpresion: false),
                     ),
                   ),
@@ -386,7 +447,7 @@ class _ClinicalHistoryQuickModalState
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                       icon: const Icon(Icons.print_rounded, size: 18),
-                      label: const Text('Guardar e Imprimir', style: TextStyle(fontWeight: FontWeight.bold)),
+                      label: Text(isEs ? 'Guardar e Imprimir' : 'Save & Print', style: const TextStyle(fontWeight: FontWeight.bold)),
                       onPressed: _isSaving ? null : () => _procesarGuardado(conImpresion: true),
                     ),
                   ),
@@ -400,7 +461,7 @@ class _ClinicalHistoryQuickModalState
     );
   }
 
-  Widget _buildTabOption(String text, bool active, VoidCallback onTap) => Expanded(
+  Widget _buildTabOption(FlutterFlowTheme theme, String text, bool active, VoidCallback onTap) => Expanded(
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
           onTap: onTap,
@@ -408,27 +469,29 @@ class _ClinicalHistoryQuickModalState
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(color: active ? const Color(0xFF0284C7) : Colors.transparent, borderRadius: BorderRadius.circular(8)),
             alignment: Alignment.center,
-            child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: active ? Colors.white : Colors.grey.shade700)),
+            child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: active ? Colors.white : theme.secondaryText)),
           ),
         ),
       );
 
-  Widget _buildDocTypeChip(String tipo, IconData icon, String label) {
+  Widget _buildDocTypeChip(FlutterFlowTheme theme, String tipo, IconData icon, String label) {
     final isSelected = _tipoDocumento == tipo;
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
     return ChoiceChip(
       selected: isSelected,
-      selectedColor: const Color(0xFF0284C7).withValues(alpha: 0.15),
-      backgroundColor: Colors.grey.shade100,
-      avatar: Icon(icon, size: 15, color: isSelected ? const Color(0xFF0284C7) : const Color(0xFF64748B)),
-      label: Text(label, style: TextStyle(fontSize: 12, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, color: isSelected ? const Color(0xFF0284C7) : const Color(0xFF334155))),
+      selectedColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.25 : 0.15),
+      backgroundColor: theme.surfaceTint,
+      avatar: Icon(icon, size: 15, color: isSelected ? accentBlue : theme.secondaryText),
+      label: Text(label, style: TextStyle(fontSize: 12, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, color: isSelected ? accentBlue : theme.primaryText)),
       onSelected: (val) {
         if (val) setState(() => _tipoDocumento = tipo);
       },
     );
   }
 
-  Widget _buildIaButton() {
+  Widget _buildIaButton(FlutterFlowTheme theme, bool isEs) {
     final hasKey = GeminiAiService.instance.hasKey;
+    final indigoFg = theme.isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5);
     return InkWell(
       onTap: () async {
         if (!hasKey) {
@@ -436,30 +499,32 @@ class _ClinicalHistoryQuickModalState
           if (res == true && mounted) setState(() {});
           return;
         }
-        _mostrarOpcionesIa();
+        _mostrarOpcionesIa(isEs);
       },
       borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: hasKey ? const Color(0xFFEEF2FF) : const Color(0xFFF1F5F9),
+          color: hasKey
+              ? const Color(0xFF4F46E5).withValues(alpha: theme.isDark ? 0.22 : 0.1)
+              : theme.surfaceTint,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: hasKey ? const Color(0xFF818CF8) : const Color(0xFFCBD5E1)),
+          border: Border.all(color: hasKey ? const Color(0xFF818CF8) : theme.borderColor),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.auto_awesome_rounded, size: 13, color: hasKey ? const Color(0xFF4F46E5) : const Color(0xFF64748B)),
+            Icon(Icons.auto_awesome_rounded, size: 13, color: hasKey ? indigoFg : theme.secondaryText),
             const SizedBox(width: 4),
-            Text(hasKey ? 'IA Gemini' : 'IA Apagada',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: hasKey ? const Color(0xFF4F46E5) : const Color(0xFF64748B))),
+            Text(hasKey ? (isEs ? 'IA Gemini' : 'Gemini AI') : (isEs ? 'IA Apagada' : 'AI Off'),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: hasKey ? indigoFg : theme.secondaryText)),
           ],
         ),
       ),
     );
   }
 
-  void _mostrarOpcionesIa() {
+  void _mostrarOpcionesIa(bool isEs) {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
@@ -475,7 +540,7 @@ class _ClinicalHistoryQuickModalState
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Asistente IA (${GeminiAiService.instance.activeModelDisplay})',
+                    '${isEs ? "Asistente IA" : "AI Assistant"} (${GeminiAiService.instance.activeModelDisplay})',
                     style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 14.5),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -486,7 +551,7 @@ class _ClinicalHistoryQuickModalState
             ListTile(
               dense: true,
               leading: const Icon(Icons.edit_note_rounded, color: Color(0xFF0284C7)),
-              title: const Text('Redactar Resumen Clínico con IA', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              title: Text(isEs ? 'Redactar Resumen Clínico con IA' : 'Draft Clinical Summary with AI', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(ctx);
                 _generarResumenIa();
@@ -496,7 +561,7 @@ class _ClinicalHistoryQuickModalState
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.medication_rounded, color: Color(0xFF16A34A)),
-                title: const Text('Sugerir Medicamentos con IA', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                title: Text(isEs ? 'Sugerir Medicamentos con IA' : 'Suggest Medications with AI', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _sugerirTratamientoIa();
@@ -509,6 +574,7 @@ class _ClinicalHistoryQuickModalState
   }
 
   Future<void> _generarResumenIa() async {
+    final isEs = context.isEs;
     final diag = _diagCtrl.text.trim().isNotEmpty ? _diagCtrl.text.trim() : (widget.cita.motivo ?? 'Consulta Médica');
     final sint = _sintomasCtrl.text.trim().isNotEmpty ? _sintomasCtrl.text.trim() : 'Paciente en consulta';
     setState(() => _isSaving = true);
@@ -523,7 +589,9 @@ class _ClinicalHistoryQuickModalState
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('✨ Resumen generado con ${GeminiAiService.instance.activeModel}.'),
+            content: Text(isEs
+                ? '✨ Resumen generado con ${GeminiAiService.instance.activeModel}.'
+                : '✨ Summary generated with ${GeminiAiService.instance.activeModel}.'),
             backgroundColor: const Color(0xFF4F46E5),
           ),
         );
@@ -532,6 +600,7 @@ class _ClinicalHistoryQuickModalState
   }
 
   Future<void> _sugerirTratamientoIa() async {
+    final isEs = context.isEs;
     final diag = _diagCtrl.text.trim().isNotEmpty ? _diagCtrl.text.trim() : (widget.cita.motivo ?? 'Consulta Médica');
     final sint = _sintomasCtrl.text.trim().isNotEmpty ? _sintomasCtrl.text.trim() : 'Malestar general';
     setState(() => _isSaving = true);
@@ -542,7 +611,10 @@ class _ClinicalHistoryQuickModalState
         if (sug['medicamentos']!.isNotEmpty) _medicamentosCtrl.text = sug['medicamentos']!;
         if (sug['duracion']!.isNotEmpty) _tiempoTratamientoCtrl.text = sug['duracion']!;
         if (sug['indicaciones']!.isNotEmpty && _tratCtrl.text.isEmpty) _tratCtrl.text = sug['indicaciones']!;
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✨ Sugerencia farmacológica aplicada.'), backgroundColor: Color(0xFF16A34A)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(isEs ? '✨ Sugerencia farmacológica aplicada.' : '✨ Medication suggestion applied.'),
+          backgroundColor: const Color(0xFF16A34A),
+        ));
       }
     }
   }

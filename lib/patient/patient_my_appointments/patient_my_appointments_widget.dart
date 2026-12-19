@@ -154,28 +154,39 @@ class _PatientMyAppointmentsWidgetState
   }
 
   Future<void> _cancelarCita(Map<String, dynamic> cita) async {
-    final motivoCtrl = TextEditingController(text: 'Imprevisto personal de horario');
+    final isEs = context.isEs;
+    final motivoCtrl = TextEditingController(
+      text: isEs ? 'Imprevisto personal de horario' : 'Personal schedule conflict',
+    );
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.red),
-            SizedBox(width: 8),
-            Text('Cancelar Cita Médica', style: TextStyle(fontSize: 16)),
+            const Icon(Icons.warning_amber_rounded, color: Colors.red),
+            const SizedBox(width: 8),
+            Text(
+              isEs ? 'Cancelar Cita Médica' : 'Cancel Medical Appointment',
+              style: const TextStyle(fontSize: 16),
+            ),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '¿Estás seguro de que deseas cancelar esta cita? El horario quedará disponible para otros pacientes.',
-              style: TextStyle(fontSize: 13),
+            Text(
+              isEs
+                  ? '¿Estás seguro de que deseas cancelar esta cita? El horario quedará disponible para otros pacientes.'
+                  : 'Are you sure you want to cancel this appointment? The time slot will be freed for other patients.',
+              style: const TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),
-            const Text('Motivo de cancelación:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            Text(
+              isEs ? 'Motivo de cancelación:' : 'Cancellation reason:',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 6),
             TextField(
               controller: motivoCtrl,
@@ -189,11 +200,14 @@ class _PatientMyAppointmentsWidgetState
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Volver')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(isEs ? 'Volver' : 'Back'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Confirmar Cancelación'),
+            child: Text(isEs ? 'Confirmar Cancelación' : 'Confirm Cancellation'),
           ),
         ],
       ),
@@ -216,7 +230,13 @@ class _PatientMyAppointmentsWidgetState
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(ok ? '✅ Cita cancelada y horario liberado exitosamente.' : 'Error al cancelar la cita.'),
+          content: Text(
+            ok
+                ? (isEs
+                    ? '✅ Cita cancelada y horario liberado exitosamente.'
+                    : '✅ Appointment cancelled and slot released.')
+                : (isEs ? 'Error al cancelar la cita.' : 'Error cancelling appointment.'),
+          ),
           backgroundColor: ok ? Colors.teal : Colors.red,
         ),
       );
@@ -225,6 +245,7 @@ class _PatientMyAppointmentsWidgetState
   }
 
   Future<void> _reprogramarCita(Map<String, dynamic> cita) async {
+    final isEs = context.isEs;
     final dtActual = DateTime.tryParse(cita['fecha_hora']?.toString() ?? '')?.toLocal() ?? DateTime.now();
     DateTime fechaSel = dtActual.add(const Duration(days: 1));
     TimeOfDay horaSel = TimeOfDay(hour: dtActual.hour, minute: dtActual.minute);
@@ -252,7 +273,7 @@ class _PatientMyAppointmentsWidgetState
       await AppointmentCancellationService.instance.reprogramarCitaIndividual(
         idCita: idCita,
         nuevaFechaHora: nuevaFechaHora,
-        motivo: 'Paciente solicitó cambio de horario',
+        motivo: isEs ? 'Paciente solicitó cambio de horario' : 'Patient requested reschedule',
         reprogramadoPorDoctor: false,
         idDoctor: idDoc,
         idPaciente: idPac,
@@ -260,8 +281,12 @@ class _PatientMyAppointmentsWidgetState
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('✅ Cita reprogramada exitosamente. Horario anterior liberado.'),
+          SnackBar(
+            content: Text(
+              isEs
+                  ? '✅ Cita reprogramada exitosamente. Horario anterior liberado.'
+                  : '✅ Appointment rescheduled successfully. Previous slot released.',
+            ),
             backgroundColor: Colors.teal,
           ),
         );
@@ -271,7 +296,7 @@ class _PatientMyAppointmentsWidgetState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('No se pudo reprogramar: $e'),
+            content: Text(isEs ? 'No se pudo reprogramar: $e' : 'Could not reschedule: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -281,7 +306,7 @@ class _PatientMyAppointmentsWidgetState
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final isEs = context.isEs;
     final theme = FlutterFlowTheme.of(context);
 
     return Scaffold(
@@ -296,9 +321,9 @@ class _PatientMyAppointmentsWidgetState
               unselectedLabelColor: theme.secondaryText,
               indicatorColor: const Color(0xFF0284C7),
               tabs: [
-                Tab(text: isEs ? 'Próximas (${_citasProximas.length})' : 'Upcoming'),
-                Tab(text: isEs ? 'Historial (${_citasPasadas.length})' : 'Past'),
-                Tab(text: isEs ? 'Canceladas (${_citasCanceladas.length})' : 'Cancelled'),
+                Tab(text: isEs ? 'Próximas (${_citasProximas.length})' : 'Upcoming (${_citasProximas.length})'),
+                Tab(text: isEs ? 'Historial (${_citasPasadas.length})' : 'Past (${_citasPasadas.length})'),
+                Tab(text: isEs ? 'Canceladas (${_citasCanceladas.length})' : 'Cancelled (${_citasCanceladas.length})'),
               ],
             ),
           ),
@@ -325,6 +350,7 @@ class _PatientMyAppointmentsWidgetState
     bool esCancelada = false,
     required bool isEs,
   }) {
+    final theme = FlutterFlowTheme.of(context);
     if (items.isEmpty) {
       return Center(
         child: Padding(
@@ -332,16 +358,16 @@ class _PatientMyAppointmentsWidgetState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.event_note_outlined, size: 54, color: Colors.grey.shade400),
+              Icon(Icons.event_note_outlined, size: 54, color: theme.secondaryText.withValues(alpha: 0.6)),
               const SizedBox(height: 12),
               Text(
                 esProxima
-                    ? (isEs ? 'No tienes citas médicas próximas agendadas.' : 'No upcoming appointments.')
+                    ? (isEs ? 'No tienes citas médicas próximas agendadas.' : 'No upcoming appointments scheduled.')
                     : (esCancelada
                         ? (isEs ? 'No tienes citas canceladas.' : 'No cancelled appointments.')
-                        : (isEs ? 'No tienes citas pasadas en tu historial.' : 'No past appointments.')),
+                        : (isEs ? 'No tienes citas pasadas en tu historial.' : 'No past appointments in your history.')),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 13.5),
+                style: TextStyle(color: theme.secondaryText, fontSize: 13.5),
               ),
             ],
           ),
@@ -366,15 +392,18 @@ class _PatientMyAppointmentsWidgetState
     bool esCancelada = false,
     required bool isEs,
   }) {
+    final theme = FlutterFlowTheme.of(context);
     final dt = DateTime.tryParse(cita['fecha_hora']?.toString() ?? '')?.toLocal();
-    final fechaStr = dt != null ? DateFormat('EEEE d \'de\' MMMM', 'es').format(dt) : 'Fecha por confirmar';
+    final fechaStr = dt != null
+        ? DateFormat(isEs ? 'EEEE d \'de\' MMMM' : 'EEEE, MMMM d', isEs ? 'es' : 'en').format(dt)
+        : (isEs ? 'Fecha por confirmar' : 'Date TBD');
     final horaStr = dt != null ? DateFormat('hh:mm a').format(dt) : '--:--';
     final estado = (cita['estado'] ?? 'pendiente').toString().toLowerCase();
 
-    final docNombre = cita['doctor_nombre'] ?? 'Médico Especialista';
+    final docNombre = cita['doctor_nombre'] ?? (isEs ? 'Médico Especialista' : 'Medical Specialist');
     final docFoto = cita['doctor_foto']?.toString() ?? '';
     final sedeData = cita['doctor_sedes'] as Map<String, dynamic>?;
-    final nombreSede = sedeData?['nombre_sede'] ?? 'Consultorio Principal';
+    final nombreSede = sedeData?['nombre_sede'] ?? (isEs ? 'Consultorio Principal' : 'Main Clinic');
     final motivoCancel = cita['motivo_cancelacion']?.toString();
 
     Color badgeColor = const Color(0xFF10B981);
@@ -384,21 +413,31 @@ class _PatientMyAppointmentsWidgetState
       badgeColor = const Color(0xFFF59E0B);
       badgeTexto = isEs ? 'Por Confirmar' : 'Pending';
     } else if (estado == 'cancelada' || estado == 'rechazada') {
-      badgeColor = Colors.red;
+      badgeColor = Colors.redAccent;
       badgeTexto = isEs ? 'Cancelada' : 'Cancelled';
     } else if (estado == 'atendida' || estado == 'completada') {
       badgeColor = const Color(0xFF15803D);
       badgeTexto = isEs ? 'Atendida' : 'Completed';
     }
 
-            final famNombre = cita['familiar_nombre']?.toString();
-            final famParentesco = cita['familiar_parentesco']?.toString();
-            final estadoPagoCita = (cita['estado_pago_cita'] ?? '').toString().toLowerCase().trim();
-            final refPago = cita['referencia_pago']?.toString().trim();
+    final famNombre = cita['familiar_nombre']?.toString();
+    final famParentesco = cita['familiar_parentesco']?.toString();
+    final estadoPagoCita = (cita['estado_pago_cita'] ?? '').toString().toLowerCase().trim();
+    final refPago = cita['referencia_pago']?.toString().trim();
 
-            return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      elevation: 1.5,
+    final pagoAccent = estadoPagoCita == 'verificado'
+        ? const Color(0xFF16A34A)
+        : (estadoPagoCita == 'rechazado'
+            ? const Color(0xFFEF4444)
+            : const Color(0xFFD97706));
+
+    return Card(
+      color: theme.cardSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: theme.borderColor),
+      ),
+      elevation: theme.isDark ? 0 : 1.5,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -409,20 +448,24 @@ class _PatientMyAppointmentsWidgetState
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEDE9FE),
+                  color: const Color(0xFF7C3AED).withValues(alpha: theme.isDark ? 0.2 : 0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFC4B5FD)),
+                  border: Border.all(color: const Color(0xFF7C3AED).withValues(alpha: 0.4)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.family_restroom_rounded, size: 14, color: Color(0xFF6D28D9)),
+                    const Icon(Icons.family_restroom_rounded, size: 14, color: Color(0xFF8B5CF6)),
                     const SizedBox(width: 6),
                     Text(
                       isEs
                           ? 'Cita para: $famNombre${(famParentesco != null && famParentesco.isNotEmpty) ? " ($famParentesco)" : ""}'
                           : 'For: $famNombre${(famParentesco != null && famParentesco.isNotEmpty) ? " ($famParentesco)" : ""}',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF5B21B6)),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: theme.isDark ? const Color(0xFFC4B5FD) : const Color(0xFF5B21B6),
+                      ),
                     ),
                   ],
                 ),
@@ -432,7 +475,7 @@ class _PatientMyAppointmentsWidgetState
               children: [
                 CircleAvatar(
                   radius: 22,
-                  backgroundColor: const Color(0xFFE0F2FE),
+                  backgroundColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
                   backgroundImage: docFoto.isNotEmpty ? NetworkImage(docFoto) : null,
                   child: docFoto.isEmpty ? const Icon(Icons.person, color: Color(0xFF0284C7)) : null,
                 ),
@@ -441,17 +484,20 @@ class _PatientMyAppointmentsWidgetState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(docNombre, style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold)),
-                      Text(nombreSede, style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600)),
+                      Text(
+                        docNombre,
+                        style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                      ),
+                      Text(nombreSede, style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
                     ],
                   ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: badgeColor.withValues(alpha: 0.1),
+                    color: badgeColor.withValues(alpha: theme.isDark ? 0.2 : 0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: badgeColor.withValues(alpha: 0.4)),
+                    border: Border.all(color: badgeColor.withValues(alpha: 0.45)),
                   ),
                   child: Text(badgeTexto, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: badgeColor)),
                 ),
@@ -464,11 +510,7 @@ class _PatientMyAppointmentsWidgetState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: estadoPagoCita == 'verificado'
-                      ? const Color(0xFFDCFCE7)
-                      : (estadoPagoCita == 'rechazado'
-                          ? const Color(0xFFFEE2E2)
-                          : const Color(0xFFFEF3C7)),
+                  color: pagoAccent.withValues(alpha: theme.isDark ? 0.2 : 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -481,27 +523,27 @@ class _PatientMyAppointmentsWidgetState
                               ? Icons.error_outline_rounded
                               : Icons.receipt_long_rounded),
                       size: 14,
-                      color: estadoPagoCita == 'verificado'
-                          ? const Color(0xFF15803D)
-                          : (estadoPagoCita == 'rechazado'
-                              ? const Color(0xFFB91C1C)
-                              : const Color(0xFFB45309)),
+                      color: pagoAccent,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      estadoPagoCita == 'verificado'
-                          ? 'Pago verificado${(refPago != null && refPago.isNotEmpty) ? " • Ref: $refPago" : ""}'
-                          : (estadoPagoCita == 'rechazado'
-                              ? 'Comprobante observado — contacta recepción'
-                              : 'Comprobante en verificación${(refPago != null && refPago.isNotEmpty) ? " • Ref: $refPago" : ""}'),
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: estadoPagoCita == 'verificado'
-                            ? const Color(0xFF15803D)
+                    Flexible(
+                      child: Text(
+                        estadoPagoCita == 'verificado'
+                            ? (isEs
+                                ? 'Pago verificado${(refPago != null && refPago.isNotEmpty) ? " • Ref: $refPago" : ""}'
+                                : 'Payment verified${(refPago != null && refPago.isNotEmpty) ? " • Ref: $refPago" : ""}')
                             : (estadoPagoCita == 'rechazado'
-                                ? const Color(0xFFB91C1C)
-                                : const Color(0xFFB45309)),
+                                ? (isEs
+                                    ? 'Comprobante observado — contacta recepción'
+                                    : 'Receipt issue — contact reception')
+                                : (isEs
+                                    ? 'Comprobante en verificación${(refPago != null && refPago.isNotEmpty) ? " • Ref: $refPago" : ""}'
+                                    : 'Receipt under review${(refPago != null && refPago.isNotEmpty) ? " • Ref: $refPago" : ""}')),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: pagoAccent,
+                        ),
                       ),
                     ),
                   ],
@@ -513,24 +555,41 @@ class _PatientMyAppointmentsWidgetState
               children: [
                 const Icon(Icons.calendar_today_rounded, size: 14, color: Color(0xFF0284C7)),
                 const SizedBox(width: 6),
-                Text(fechaStr, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                Flexible(
+                  child: Text(
+                    fechaStr,
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText),
+                  ),
+                ),
                 const SizedBox(width: 14),
                 const Icon(Icons.access_time_rounded, size: 14, color: Color(0xFF0284C7)),
                 const SizedBox(width: 6),
-                Text(horaStr, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                Text(
+                  horaStr,
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText),
+                ),
               ],
             ),
             if (esCancelada && motivoCancel != null && motivoCancel.isNotEmpty) ...[
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(
+                  color: Colors.red.withValues(alpha: theme.isDark ? 0.18 : 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline, size: 14, color: Colors.red),
+                    const Icon(Icons.info_outline, size: 14, color: Colors.redAccent),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text('Motivo: $motivoCancel', style: TextStyle(fontSize: 11, color: Colors.red.shade900)),
+                      child: Text(
+                        isEs ? 'Motivo: $motivoCancel' : 'Reason: $motivoCancel',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: theme.isDark ? const Color(0xFFFCA5A5) : Colors.red.shade900,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -543,8 +602,8 @@ class _PatientMyAppointmentsWidgetState
                 children: [
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.red,
-                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                      foregroundColor: Colors.redAccent,
+                      side: BorderSide(color: Colors.redAccent.withValues(alpha: 0.5)),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     ),
                     onPressed: () => _cancelarCita(cita),

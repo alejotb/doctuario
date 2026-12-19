@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../backend/supabase/supabase.dart';
+import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../services/i18n_service.dart';
 import '../../services/medical_exam_service.dart';
 import '../../services/medical_report_printer_service.dart';
@@ -436,14 +437,16 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final fechaStr = widget.examen.fechaEstudio != null
         ? DateFormat('dd/MM/yyyy').format(widget.examen.fechaEstudio!)
-        : 'Fecha no especificada';
+        : (isEs ? 'Fecha no especificada' : 'Date unspecified');
     final tipo = widget.examen.tipoExamen ?? 'General';
     final esRevisado = _estadoActual == 'revisado';
 
     return Dialog(
+      backgroundColor: theme.cardSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       clipBehavior: Clip.antiAlias,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
@@ -480,7 +483,7 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          widget.examen.titulo ?? 'Visor de Estudio Médico',
+                          widget.examen.titulo ?? (isEs ? 'Visor de Estudio Médico' : 'Medical Study Viewer'),
                           style: GoogleFonts.mooli(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -529,7 +532,7 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                   ],
                   IconButton(
                     icon: const Icon(Icons.close_rounded, color: Colors.white70),
-                    tooltip: 'Cerrar',
+                    tooltip: isEs ? 'Cerrar' : 'Close',
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -538,22 +541,22 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
             // Contenido central
             Expanded(
               child: Container(
-                color: const Color(0xFFF1F5F9),
+                color: theme.primaryBackground,
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildViewerContent(),
+                      _buildViewerContent(theme, isEs),
                       if (widget.puedeMarcarRevisado) ...[
                         const SizedBox(height: 16),
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: theme.cardSurface,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: theme.borderColor),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -574,7 +577,7 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                                         style: GoogleFonts.mooli(
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.bold,
-                                          color: const Color(0xFF0F172A),
+                                          color: theme.primaryText,
                                         ),
                                       ),
                                     ],
@@ -601,26 +604,26 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                                   maxLines: 4,
                                   minLines: 2,
                                   onChanged: (v) => _hallazgosActuales = v,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     height: 1.45,
-                                    color: Color(0xFF1E293B),
+                                    color: theme.primaryText,
                                   ),
                                   decoration: InputDecoration(
                                     hintText: isEs
                                         ? 'Escribe aquí los hallazgos clínicos, interpretación o dictamen del estudio...'
                                         : 'Write clinical findings or interpretation here...',
-                                    hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+                                    hintStyle: TextStyle(fontSize: 12, color: theme.secondaryText),
                                     filled: true,
-                                    fillColor: const Color(0xFFF8FAFC),
+                                    fillColor: theme.surfaceTint,
                                     contentPadding: const EdgeInsets.all(12),
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(10),
-                                      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                                      borderSide: BorderSide(color: theme.borderColor),
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(10),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                      borderSide: BorderSide(color: theme.borderColor),
                                     ),
                                   ),
                                 )
@@ -631,10 +634,10 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                                       : (isEs
                                           ? 'Sin hallazgos clínicos registrados aún.'
                                           : 'No findings recorded yet.'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     height: 1.45,
-                                    color: Color(0xFF334155),
+                                    color: theme.primaryText,
                                   ),
                                 ),
                             ],
@@ -649,9 +652,9 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
             // Barra inferior de acciones
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+              decoration: BoxDecoration(
+                color: theme.cardSurface,
+                border: Border(top: BorderSide(color: theme.borderColor)),
               ),
               child: Wrap(
                 alignment: WrapAlignment.spaceBetween,
@@ -689,7 +692,7 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFF0284C7),
-                            side: const BorderSide(color: Color(0xFFBAE6FD)),
+                            side: BorderSide(color: const Color(0xFF0284C7).withValues(alpha: 0.45)),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -703,8 +706,8 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                           (widget.puedeMarcarRevisado || (widget.examen.getField<bool>('compartir_con_paciente') ?? true)))
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF0F766E),
-                            side: const BorderSide(color: Color(0xFF99F6E4)),
+                            foregroundColor: const Color(0xFF0D9488),
+                            side: BorderSide(color: const Color(0xFF0D9488).withValues(alpha: 0.45)),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -741,7 +744,7 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
     );
   }
 
-  Widget _buildViewerContent() {
+  Widget _buildViewerContent(FlutterFlowTheme theme, bool isEs) {
     if (_cargandoUrl) {
       return Container(
         height: 360,
@@ -761,19 +764,21 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
         height: 220,
         width: double.infinity,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: theme.cardSurface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: theme.borderColor),
         ),
-        child: const Center(
+        child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.notes_rounded, size: 48, color: Colors.grey),
-              SizedBox(height: 10),
+              Icon(Icons.notes_rounded, size: 48, color: theme.secondaryText),
+              const SizedBox(height: 10),
               Text(
-                'Estudio de reporte clínico (sin archivo gráfico adjunto)',
-                style: TextStyle(fontSize: 13, color: Colors.grey),
+                isEs
+                    ? 'Estudio de reporte clínico (sin archivo gráfico adjunto)'
+                    : 'Clinical text report (no image/PDF attachment)',
+                style: TextStyle(fontSize: 13, color: theme.secondaryText),
               ),
             ],
           ),
@@ -806,10 +811,10 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                       : const Center(
                           child: CircularProgressIndicator(color: Colors.white),
                         ),
-                  errorBuilder: (_, __, ___) => const Center(
+                  errorBuilder: (_, __, ___) => Center(
                     child: Text(
-                      'No se pudo cargar la imagen médica',
-                      style: TextStyle(color: Colors.white70),
+                      isEs ? 'No se pudo cargar la imagen médica' : 'Could not load medical image',
+                      style: const TextStyle(color: Colors.white70),
                     ),
                   ),
                 ),
@@ -829,21 +834,21 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                   children: [
                     IconButton(
                       icon: const Icon(Icons.zoom_in, color: Colors.white, size: 20),
-                      tooltip: 'Acercar',
+                      tooltip: isEs ? 'Acercar' : 'Zoom in',
                       onPressed: () => _transformController.value =
                           (_transformController.value.clone()
                             ..scaleByDouble(1.2, 1.2, 1.0, 1.0)),
                     ),
                     IconButton(
                       icon: const Icon(Icons.zoom_out, color: Colors.white, size: 20),
-                      tooltip: 'Alejar',
+                      tooltip: isEs ? 'Alejar' : 'Zoom out',
                       onPressed: () => _transformController.value =
                           (_transformController.value.clone()
                             ..scaleByDouble(0.8, 0.8, 1.0, 1.0)),
                     ),
                     IconButton(
                       icon: const Icon(Icons.restart_alt_rounded, color: Colors.white, size: 20),
-                      tooltip: 'Restablecer',
+                      tooltip: isEs ? 'Restablecer' : 'Reset',
                       onPressed: () => _transformController.value = Matrix4.identity(),
                     ),
                   ],
@@ -878,17 +883,17 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: theme.borderColor),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: Color(0xFFE0F2FE),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -899,14 +904,16 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
           ),
           const SizedBox(height: 16),
           Text(
-            widget.examen.titulo ?? 'Archivo de Estudio Médico Especializado',
-            style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold),
+            widget.examen.titulo ?? (isEs ? 'Archivo de Estudio Médico Especializado' : 'Specialized Medical Study File'),
+            style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
           Text(
-            'Formato médico ($formatoDisplay / .$extDisplay) almacenado de forma segura.\nDescárgalo para abrirlo en tu software médico especializado (DICOM / Electrocardiografía).',
-            style: const TextStyle(fontSize: 12.5, color: Colors.black54, height: 1.4),
+            isEs
+                ? 'Formato médico ($formatoDisplay / .$extDisplay) almacenado de forma segura.\nDescárgalo para abrirlo en tu software médico especializado (DICOM / Electrocardiografía).'
+                : 'Specialized medical format ($formatoDisplay / .$extDisplay) securely stored.\nDownload it to open in your specialized medical viewer (DICOM / ECG).',
+            style: TextStyle(fontSize: 12.5, color: theme.secondaryText, height: 1.4),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 20),
@@ -921,9 +928,9 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
             ),
             onPressed: _abrirEnlaceExterno,
             icon: const Icon(Icons.download_rounded, size: 18),
-            label: const Text(
-              'Descargar Archivo Original',
-              style: TextStyle(fontWeight: FontWeight.bold),
+            label: Text(
+              isEs ? 'Descargar Archivo Original' : 'Download Original File',
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
         ],

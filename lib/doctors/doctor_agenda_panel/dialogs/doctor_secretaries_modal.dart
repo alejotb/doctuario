@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '/backend/supabase/supabase.dart';
+import '/flutter_flow/flutter_flow_theme.dart';
+import '/services/i18n_service.dart';
 import '/services/secretary_management_service.dart';
 
 /// Modal para que el médico gestione sus secretarias, las invite por correo electrónico
@@ -76,9 +78,10 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
 
   Future<void> _vincularSecretaria() async {
     if (!_formKey.currentState!.validate()) return;
+    final isEs = context.isEs;
     if (_selectedSedeId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Seleccione una sede para la secretaria')),
+        SnackBar(content: Text(isEs ? 'Seleccione una sede para la secretaria' : 'Select a clinic for the secretary')),
       );
       return;
     }
@@ -94,9 +97,9 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
       _emailController.clear();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            backgroundColor: Color(0xFF0284C7),
-            content: Text('Secretaria asignada exitosamente.'),
+          SnackBar(
+            backgroundColor: const Color(0xFF0284C7),
+            content: Text(isEs ? 'Secretaria asignada exitosamente.' : 'Secretary assigned successfully.'),
           ),
         );
       }
@@ -106,7 +109,7 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: Colors.red,
-            content: Text('Error vinculando secretaria: $e'),
+            content: Text('${isEs ? "Error vinculando secretaria" : "Error linking secretary"}: $e'),
           ),
         );
       }
@@ -116,22 +119,25 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
   }
 
   Future<void> _desvincular(SecretaryAssignment sec) async {
+    final isEs = context.isEs;
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Desvincular Secretaria'),
+        title: Text(isEs ? 'Desvincular Secretaria' : 'Unlink Secretary'),
         content: Text(
-          '¿Desea desvincular a ${sec.nombre} (${sec.email}) de su consulta?',
+          isEs
+              ? '¿Desea desvincular a ${sec.nombre} (${sec.email}) de su consulta?'
+              : 'Do you want to unlink ${sec.nombre} (${sec.email}) from your clinic?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
+            child: Text(isEs ? 'Cancelar' : 'Cancel'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Desvincular', style: TextStyle(color: Colors.white)),
+            child: Text(isEs ? 'Desvincular' : 'Unlink', style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -148,14 +154,16 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
       padding: EdgeInsets.only(bottom: bottomInset),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         children: [
@@ -165,7 +173,7 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: Colors.grey.shade300,
+              color: theme.borderColor,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -181,7 +189,7 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                        color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(
@@ -195,17 +203,18 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Mis Secretarias',
+                          isEs ? 'Mis Secretarias' : 'My Secretaries',
                           style: GoogleFonts.mooli(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
+                            color: theme.primaryText,
                           ),
                         ),
                         Text(
-                          'Asigna asistentes para recepción y triaje',
+                          isEs ? 'Asigna asistentes para recepción y triaje' : 'Assign assistants for reception & triage',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade600,
+                            color: theme.secondaryText,
                           ),
                         ),
                       ],
@@ -213,13 +222,13 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
                   ],
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close),
+                  icon: Icon(Icons.close, color: theme.secondaryText),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1),
+          Divider(height: 1, color: theme.borderColor),
 
           Expanded(
             child: SingleChildScrollView(
@@ -228,16 +237,16 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Formulario para invitar/asignar
-                  _buildInviteSection(),
+                  _buildInviteSection(theme, isEs),
                   const SizedBox(height: 24),
 
                   // Lista de secretarias vinculadas
                   Text(
-                    'Secretarias Asignadas (${_secretarias.length})',
+                    '${isEs ? "Secretarias Asignadas" : "Assigned Secretaries"} (${_secretarias.length})',
                     style: GoogleFonts.mooli(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF1E293B),
+                      color: theme.primaryText,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -250,9 +259,9 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
                       ),
                     )
                   else if (_secretarias.isEmpty)
-                    _buildEmptyState()
+                    _buildEmptyState(theme, isEs)
                   else
-                    ..._secretarias.map((s) => _buildSecretaryCard(s)),
+                    ..._secretarias.map((s) => _buildSecretaryCard(theme, isEs, s)),
                 ],
               ),
             ),
@@ -262,13 +271,13 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
     );
   }
 
-  Widget _buildInviteSection() {
+  Widget _buildInviteSection(FlutterFlowTheme theme, bool isEs) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: theme.surfaceTint,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.borderColor),
       ),
       child: Form(
         key: _formKey,
@@ -284,19 +293,21 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Vincular o Invitar Asistente',
+                  isEs ? 'Vincular o Invitar Asistente' : 'Link or Invite Assistant',
                   style: GoogleFonts.mooli(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF0F172A),
+                    color: theme.primaryText,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              'Ingresa el correo electrónico. Si la secretaria ya trabaja para otros médicos, se vinculará de inmediato a tu sede.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              isEs
+                  ? 'Ingresa el correo electrónico. Si la secretaria ya trabaja para otros médicos, se vinculará de inmediato a tu sede.'
+                  : 'Enter the email address. If the assistant already works with other doctors, they will link immediately to your clinic.',
+              style: TextStyle(fontSize: 12, color: theme.secondaryText),
             ),
             const SizedBox(height: 14),
 
@@ -305,17 +316,17 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(
-                labelText: 'Correo electrónico de la secretaria',
-                hintText: 'ejemplo@asistente.com',
+                labelText: isEs ? 'Correo electrónico de la secretaria' : 'Secretary email address',
+                hintText: isEs ? 'ejemplo@asistente.com' : 'example@assistant.com',
                 prefixIcon: const Icon(Icons.email_outlined, size: 20),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: theme.cardSurface,
               ),
               validator: (v) {
-                if (v == null || v.trim().isEmpty) return 'El correo es requerido';
-                if (!v.contains('@') || !v.contains('.')) return 'Correo inválido';
+                if (v == null || v.trim().isEmpty) return isEs ? 'El correo es requerido' : 'Email is required';
+                if (!v.contains('@') || !v.contains('.')) return isEs ? 'Correo inválido' : 'Invalid email';
                 return null;
               },
             ),
@@ -325,13 +336,14 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
             DropdownButtonFormField<String>(
               key: ValueKey('modal_sede_${_selectedSedeId}_${widget.sedes.length}'),
               initialValue: _selectedSedeId,
+              dropdownColor: theme.cardSurface,
               decoration: InputDecoration(
-                labelText: 'Sede de Atención Asignada',
+                labelText: isEs ? 'Sede de Atención Asignada' : 'Assigned Clinic Location',
                 prefixIcon: const Icon(Icons.business_rounded, size: 20),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: theme.cardSurface,
               ),
               items: widget.sedes.map((s) {
                 return DropdownMenuItem(
@@ -363,7 +375,9 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
                       )
                     : const Icon(Icons.link_rounded, color: Colors.white),
                 label: Text(
-                  _isSaving ? 'Vinculando...' : 'Asignar a mi Consulta',
+                  _isSaving
+                      ? (isEs ? 'Vinculando...' : 'Linking...')
+                      : (isEs ? 'Asignar a mi Consulta' : 'Assign to My Clinic'),
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -378,17 +392,18 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
     );
   }
 
-  Widget _buildSecretaryCard(SecretaryAssignment sec) {
+  Widget _buildSecretaryCard(FlutterFlowTheme theme, bool isEs, SecretaryAssignment sec) {
+    final tealFg = theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.borderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: theme.isDark ? 0.16 : 0.03),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -398,7 +413,7 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundColor: const Color(0xFF0284C7).withValues(alpha: 0.15),
+            backgroundColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.15),
             backgroundImage: (sec.fotoUrl != null && sec.fotoUrl!.isNotEmpty)
                 ? NetworkImage(sec.fotoUrl!)
                 : null,
@@ -413,11 +428,11 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
               children: [
                 Text(
                   sec.nombre,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: theme.primaryText),
                 ),
                 Text(
                   sec.email,
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                  style: TextStyle(color: theme.secondaryText, fontSize: 12),
                 ),
                 const SizedBox(height: 4),
                 Row(
@@ -425,10 +440,10 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
                     const Icon(Icons.location_on, size: 14, color: Color(0xFF14B8A6)),
                     const SizedBox(width: 4),
                     Text(
-                      sec.nombreSede ?? 'Sin sede',
-                      style: const TextStyle(
+                      sec.nombreSede ?? (isEs ? 'Sin sede' : 'No clinic'),
+                      style: TextStyle(
                         fontSize: 11,
-                        color: Color(0xFF0F766E),
+                        color: tealFg,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -438,7 +453,7 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
             ),
           ),
           IconButton(
-            tooltip: 'Desvincular',
+            tooltip: isEs ? 'Desvincular' : 'Unlink',
             icon: const Icon(Icons.link_off_rounded, color: Colors.redAccent),
             onPressed: () => _desvincular(sec),
           ),
@@ -447,23 +462,25 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(FlutterFlowTheme theme, bool isEs) {
     return Container(
       padding: const EdgeInsets.all(24),
       alignment: Alignment.center,
       child: Column(
         children: [
-          Icon(Icons.people_outline_rounded, size: 48, color: Colors.grey.shade400),
+          Icon(Icons.people_outline_rounded, size: 48, color: theme.secondaryText.withValues(alpha: 0.6)),
           const SizedBox(height: 8),
-          const Text(
-            'Aún no has asignado secretarias',
-            style: TextStyle(fontWeight: FontWeight.w600),
+          Text(
+            isEs ? 'Aún no has asignado secretarias' : 'No secretaries assigned yet',
+            style: TextStyle(fontWeight: FontWeight.w600, color: theme.primaryText),
           ),
           const SizedBox(height: 4),
           Text(
-            'Invita a tu asistente para que gestione la sala de espera y las llegadas.',
+            isEs
+                ? 'Invita a tu asistente para que gestione la sala de espera y las llegadas.'
+                : 'Invite your assistant to manage the waiting room and arrivals.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+            style: TextStyle(fontSize: 12, color: theme.secondaryText),
           ),
         ],
       ),

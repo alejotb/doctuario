@@ -150,17 +150,22 @@ class _DoctorConsultasRealizadasWidgetState
   }
 
   Future<void> _descartarBorrador(CitasRow cita) async {
+    final isEs = I18nService.instance.isSpanish;
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Descartar Borrador', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
-        content: const Text('¿Estás seguro de descartar este borrador? Los datos no guardados se perderán y la cita volverá a su estado programado.'),
+        title: Text(isEs ? 'Descartar Borrador' : 'Discard Draft', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+        content: Text(
+          isEs
+              ? '¿Estás seguro de descartar este borrador? Los datos no guardados se perderán y la cita volverá a su estado programado.'
+              : 'Are you sure you want to discard this draft? Unsaved data will be lost and the appointment will return to scheduled status.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(isEs ? 'Cancelar' : 'Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Descartar'),
+            child: Text(isEs ? 'Descartar' : 'Discard'),
           ),
         ],
       ),
@@ -192,7 +197,8 @@ class _DoctorConsultasRealizadasWidgetState
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final isEs = context.isEs;
+    final locale = context.dateLocale;
     final theme = FlutterFlowTheme.of(context);
     final borradoresFiltrados = _filtrarCitas(_citasBorradores);
     final realizadasFiltradas = _filtrarCitas(_citasRealizadas);
@@ -223,11 +229,11 @@ class _DoctorConsultasRealizadasWidgetState
                       padding: const EdgeInsets.all(18),
                       children: [
                         if (_filtroActivo != 'completadas' && borradoresFiltrados.isNotEmpty) ...[
-                          _buildSeccionBorradores(borradoresFiltrados, isEs, theme),
+                          _buildSeccionBorradores(borradoresFiltrados, isEs, locale, theme),
                           const SizedBox(height: 22),
                         ],
                         if (_filtroActivo != 'borradores') ...[
-                          _buildSeccionRealizadas(realizadasFiltradas, isEs, theme),
+                          _buildSeccionRealizadas(realizadasFiltradas, isEs, locale, theme),
                         ],
                       ],
                     ),
@@ -239,11 +245,12 @@ class _DoctorConsultasRealizadasWidgetState
   }
 
   Widget _buildHeaderFiltros(bool isEs, FlutterFlowTheme theme) {
+    final total = _citasBorradores.length + _citasRealizadas.length;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
         color: theme.secondaryBackground,
-        border: Border(bottom: BorderSide(color: theme.alternate)),
+        border: Border(bottom: BorderSide(color: theme.borderColor)),
       ),
       child: Column(
         children: [
@@ -255,22 +262,25 @@ class _DoctorConsultasRealizadasWidgetState
               hintStyle: TextStyle(color: theme.secondaryText),
               prefixIcon: Icon(Icons.search_rounded, size: 20, color: theme.secondaryText),
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: theme.alternate)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: theme.alternate)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: theme.borderColor)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: theme.borderColor)),
               filled: true,
-              fillColor: theme.primaryBackground,
+              fillColor: theme.surfaceTint,
             ),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              _buildFiltroChip('todos', isEs ? 'Todos (${_citasBorradores.length + _citasRealizadas.length})' : 'All', theme),
-              const SizedBox(width: 8),
-              _buildFiltroChip('borradores', '📝 ${isEs ? "Borradores" : "Drafts"} (${_citasBorradores.length})', theme),
-              const SizedBox(width: 8),
-              _buildFiltroChip('completadas', '✅ ${isEs ? "Realizadas" : "Completed"} (${_citasRealizadas.length})', theme),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildFiltroChip('todos', isEs ? 'Todos ($total)' : 'All ($total)', theme),
+                const SizedBox(width: 8),
+                _buildFiltroChip('borradores', '📝 ${isEs ? "Borradores" : "Drafts"} (${_citasBorradores.length})', theme),
+                const SizedBox(width: 8),
+                _buildFiltroChip('completadas', '✅ ${isEs ? "Realizadas" : "Completed"} (${_citasRealizadas.length})', theme),
+              ],
+            ),
           ),
         ],
       ),
@@ -283,53 +293,60 @@ class _DoctorConsultasRealizadasWidgetState
       label: Text(label, style: TextStyle(fontSize: 12, fontWeight: isSel ? FontWeight.bold : FontWeight.normal, color: isSel ? Colors.white : theme.primaryText)),
       selected: isSel,
       selectedColor: const Color(0xFF0284C7),
-      backgroundColor: theme.primaryBackground,
+      backgroundColor: theme.surfaceTint,
       onSelected: (_) => setState(() => _filtroActivo = key),
     );
   }
 
-  Widget _buildSeccionBorradores(List<CitasRow> lista, bool isEs, FlutterFlowTheme theme) {
+  Widget _buildSeccionBorradores(List<CitasRow> lista, bool isEs, String locale, FlutterFlowTheme theme) {
+    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Icon(Icons.edit_note_rounded, color: Color(0xFFD97706), size: 22),
+            Icon(Icons.edit_note_rounded, color: amberFg, size: 22),
             const SizedBox(width: 8),
-            Text(
-              isEs ? 'Consultas en Borrador / En Curso (${lista.length})' : 'Draft Consultations (${lista.length})',
-              style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFFB45309)),
+            Expanded(
+              child: Text(
+                isEs ? 'Consultas en Borrador / En Curso (${lista.length})' : 'Draft / In-Progress Consultations (${lista.length})',
+                style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: amberFg),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 10),
         Column(
-          children: lista.map((c) => _buildCardBorrador(c, isEs)).toList(),
+          children: lista.map((c) => _buildCardBorrador(c, isEs, locale, theme)).toList(),
         ),
       ],
     );
   }
 
-  Widget _buildCardBorrador(CitasRow c, bool isEs) {
+  Widget _buildCardBorrador(CitasRow c, bool isEs, String locale, FlutterFlowTheme theme) {
     final pac = _pacientesMap[c.idPaciente];
-    final nombre = pac?.nombre ?? 'Paciente';
-    final fechaStr = c.fechaHora != null ? DateFormat('dd/MM/yyyy - hh:mm a').format(c.fechaHora!) : 'Fecha';
+    final nombre = pac?.nombre ?? (isEs ? 'Paciente' : 'Patient');
+    final fechaStr = c.fechaHora != null ? DateFormat('dd/MM/yyyy - hh:mm a', locale).format(c.fechaHora!) : (isEs ? 'Fecha' : 'Date');
+    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
+        color: const Color(0xFFD97706).withValues(alpha: theme.isDark ? 0.16 : 0.10),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFDE68A)),
+        border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.45)),
         boxShadow: [BoxShadow(color: Colors.amber.withValues(alpha: 0.05), blurRadius: 6, offset: const Offset(0, 2))],
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(10)),
-            child: const Icon(Icons.pending_actions_rounded, color: Color(0xFFD97706), size: 24),
+            decoration: BoxDecoration(
+              color: const Color(0xFFD97706).withValues(alpha: theme.isDark ? 0.25 : 0.18),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.pending_actions_rounded, color: amberFg, size: 24),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -338,16 +355,27 @@ class _DoctorConsultasRealizadasWidgetState
               children: [
                 Row(
                   children: [
-                    Flexible(child: Text(nombre, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+                    Flexible(child: Text(nombre, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: theme.primaryText))),
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(color: const Color(0xFFFDE68A), borderRadius: BorderRadius.circular(4)),
-                      child: const Text('Borrador activo', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF92400E))),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD97706).withValues(alpha: theme.isDark ? 0.28 : 0.20),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        isEs ? 'Borrador activo' : 'Active draft',
+                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: amberFg),
+                      ),
                     ),
                   ],
                 ),
-                Text('Cita: $fechaStr | Motivo: ${c.motivo ?? "Consulta"}', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700)),
+                Text(
+                  isEs
+                      ? 'Cita: $fechaStr | Motivo: ${c.motivo ?? "Consulta"}'
+                      : 'Appt: $fechaStr | Reason: ${c.motivo ?? "Consultation"}',
+                  style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
+                ),
               ],
             ),
           ),
@@ -359,7 +387,7 @@ class _DoctorConsultasRealizadasWidgetState
             onPressed: () => _abrirWorkspaceConsulta(c),
           ),
           IconButton(
-            tooltip: 'Descartar borrador',
+            tooltip: isEs ? 'Descartar borrador' : 'Discard draft',
             icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
             onPressed: () => _descartarBorrador(c),
           ),
@@ -368,7 +396,7 @@ class _DoctorConsultasRealizadasWidgetState
     );
   }
 
-  Widget _buildSeccionRealizadas(List<CitasRow> lista, bool isEs, FlutterFlowTheme theme) {
+  Widget _buildSeccionRealizadas(List<CitasRow> lista, bool isEs, String locale, FlutterFlowTheme theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -376,9 +404,11 @@ class _DoctorConsultasRealizadasWidgetState
           children: [
             const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 20),
             const SizedBox(width: 8),
-            Text(
-              isEs ? 'Historial de Consultas Realizadas (${lista.length})' : 'Completed Consultations (${lista.length})',
-              style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: theme.primaryText),
+            Expanded(
+              child: Text(
+                isEs ? 'Historial de Consultas Realizadas (${lista.length})' : 'Completed Consultations (${lista.length})',
+                style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: theme.primaryText),
+              ),
             ),
           ],
         ),
@@ -386,12 +416,12 @@ class _DoctorConsultasRealizadasWidgetState
         if (lista.isEmpty)
           Container(
             padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(color: theme.secondaryBackground, borderRadius: BorderRadius.circular(12), border: Border.all(color: theme.alternate)),
+            decoration: BoxDecoration(color: theme.cardSurface, borderRadius: BorderRadius.circular(12), border: Border.all(color: theme.borderColor)),
             child: Center(child: Text(isEs ? 'No se encontraron consultas realizadas.' : 'No completed consultations found.', style: TextStyle(color: theme.secondaryText))),
           )
         else
           Column(
-            children: lista.map((c) => _buildCardRealizada(c, isEs, theme)).toList(),
+            children: lista.map((c) => _buildCardRealizada(c, isEs, locale, theme)).toList(),
           ),
       ],
     );
@@ -487,10 +517,10 @@ class _DoctorConsultasRealizadasWidgetState
     );
   }
 
-  Widget _buildCardRealizada(CitasRow c, bool isEs, FlutterFlowTheme theme) {
+  Widget _buildCardRealizada(CitasRow c, bool isEs, String locale, FlutterFlowTheme theme) {
     final pac = _pacientesMap[c.idPaciente];
-    final nombre = pac?.nombre ?? 'Paciente';
-    final fechaStr = c.fechaHora != null ? DateFormat('dd/MM/yyyy - hh:mm a').format(c.fechaHora!) : 'Fecha';
+    final nombre = pac?.nombre ?? (isEs ? 'Paciente' : 'Patient');
+    final fechaStr = c.fechaHora != null ? DateFormat('dd/MM/yyyy - hh:mm a', locale).format(c.fechaHora!) : (isEs ? 'Fecha' : 'Date');
     final notasPreview = (c.notasMedicas != null && !c.notasMedicas!.trim().startsWith('{'))
         ? c.notasMedicas!.trim()
         : null;
@@ -499,16 +529,16 @@ class _DoctorConsultasRealizadasWidgetState
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: theme.secondaryBackground,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.alternate),
+        border: Border.all(color: theme.borderColor),
       ),
       child: Row(
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 18,
-            backgroundColor: Color(0xFFDCFCE7),
-            child: Icon(Icons.check_rounded, color: Color(0xFF16A34A), size: 18),
+            backgroundColor: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.22 : 0.14),
+            child: Icon(Icons.check_rounded, color: theme.isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A), size: 18),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -516,7 +546,7 @@ class _DoctorConsultasRealizadasWidgetState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(nombre, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: theme.primaryText)),
-                Text('Atendido: $fechaStr', style: TextStyle(fontSize: 11, color: theme.secondaryText)),
+                Text(isEs ? 'Atendido: $fechaStr' : 'Completed: $fechaStr', style: TextStyle(fontSize: 11, color: theme.secondaryText)),
                 if (notasPreview != null && notasPreview.isNotEmpty) ...[
                   Text(notasPreview, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
                 ],
@@ -524,13 +554,13 @@ class _DoctorConsultasRealizadasWidgetState
             ),
           ),
           IconButton(
-            tooltip: 'Reimprimir / Ver Récipe',
-            icon: const Icon(Icons.print_outlined, color: Color(0xFF0284C7), size: 18),
+            tooltip: isEs ? 'Reimprimir / Ver Récipe' : 'Reprint / View Prescription',
+            icon: Icon(Icons.print_outlined, color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 18),
             onPressed: () => _reimprimirRecipeReal(c, pac, fechaStr),
           ),
           IconButton(
-            tooltip: 'Abrir expediente',
-            icon: const Icon(Icons.folder_open_rounded, color: Color(0xFF64748B), size: 18),
+            tooltip: isEs ? 'Abrir expediente' : 'Open chart',
+            icon: Icon(Icons.folder_open_rounded, color: theme.secondaryText, size: 18),
             onPressed: () => _abrirWorkspaceConsulta(c),
           ),
         ],

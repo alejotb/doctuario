@@ -9,6 +9,7 @@ import '/doctors/components/doctor_support_dialog.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/services/doctors_service.dart';
+import '/services/i18n_service.dart';
 
 class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
   const AgendaAppBar({
@@ -47,12 +48,12 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
-  String _construirTituloDoctor() {
+  String _construirTituloDoctor(bool isEs) {
     final rawName = doctorNombre?.trim() ?? '';
-    if (rawName.isEmpty) return 'Portal Médico';
+    if (rawName.isEmpty) return isEs ? 'Portal Médico' : 'Doctor Portal';
 
     final isFemale = DoctorItem.isFemaleDoctor(doctorGenero, rawName);
-    final prefix = isFemale ? 'Dra.' : 'Dr.';
+    final prefix = isEs ? (isFemale ? 'Dra.' : 'Dr.') : 'Dr.';
 
     final cleaned = rawName
         .replaceAll(RegExp(r'^(dr\.|dra\.|doctor|doctora)\s+', caseSensitive: false), '')
@@ -61,15 +62,19 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
     return '$prefix $cleaned';
   }
 
-  Widget _buildDisponibilidadBadge() {
+  Widget _buildDisponibilidadBadge(FlutterFlowTheme theme, bool isEs) {
+    final accent = hasCitaEnConsulta ? const Color(0xFFEF4444) : const Color(0xFF10B981);
+    final fg = hasCitaEnConsulta
+        ? (theme.isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B))
+        : (theme.isDark ? const Color(0xFF34D399) : const Color(0xFF065F46));
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 10),
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: hasCitaEnConsulta ? const Color(0xFFFEF2F2) : const Color(0xFFECFDF5),
+        color: accent.withValues(alpha: theme.isDark ? 0.18 : 0.10),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: hasCitaEnConsulta ? const Color(0xFFFECACA) : const Color(0xFFA7F3D0),
+          color: accent.withValues(alpha: 0.45),
         ),
       ),
       child: Row(
@@ -79,17 +84,19 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
             width: 7,
             height: 7,
             decoration: BoxDecoration(
-              color: hasCitaEnConsulta ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+              color: accent,
               shape: BoxShape.circle,
             ),
           ),
           const SizedBox(width: 5),
           Text(
-            hasCitaEnConsulta ? 'En Consulta' : 'Disponible',
+            hasCitaEnConsulta
+                ? (isEs ? 'En Consulta' : 'In Exam')
+                : (isEs ? 'Disponible' : 'Available'),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,
-              color: hasCitaEnConsulta ? const Color(0xFF991B1B) : const Color(0xFF065F46),
+              color: fg,
             ),
           ),
         ],
@@ -99,21 +106,26 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final accentTeal = theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E);
     final isMobile = MediaQuery.of(context).size.width < 768;
 
+    final String defaultPortal = isEs ? 'Portal Clínico' : 'Clinical Portal';
     final String sedeNombre = sedeSeleccionadaId == null
         ? (sedes.length > 1
-            ? 'Todas las Sedes'
-            : (sedes.isNotEmpty ? sedes.first.nombreSede ?? 'Portal Clínico' : 'Portal Clínico'))
+            ? (isEs ? 'Todas las Sedes' : 'All Locations')
+            : (sedes.isNotEmpty ? sedes.first.nombreSede ?? defaultPortal : defaultPortal))
         : (sedes
                 .firstWhere(
                   (s) => s.id == sedeSeleccionadaId,
                   orElse: () => sedes.first,
                 )
                 .nombreSede ??
-            'Portal Clínico');
+            defaultPortal);
 
-    final String doctorTitleFormatted = _construirTituloDoctor();
+    final String doctorTitleFormatted = _construirTituloDoctor(isEs);
     final String subtitleText = sedeNombre;
 
     final String photoToShow = (doctorPhotoUrl != null && doctorPhotoUrl!.isNotEmpty)
@@ -124,8 +136,8 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
       return AppBar(
         centerTitle: false,
         titleSpacing: 4,
-        backgroundColor: Colors.white,
-        foregroundColor: FlutterFlowTheme.of(context).primaryText,
+        backgroundColor: theme.secondaryBackground,
+        foregroundColor: theme.primaryText,
         elevation: 0.5,
         title: Row(
           children: [
@@ -134,7 +146,7 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
               height: 28,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(7),
-                border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.25), width: 1.0),
+                border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.30), width: 1.0),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(6),
@@ -147,17 +159,18 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                 doctorTitleFormatted,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold, color: theme.primaryText),
               ),
             ),
             const SizedBox(width: 6),
-            _buildDisponibilidadBadge(),
+            _buildDisponibilidadBadge(theme, isEs),
           ],
         ),
         actions: [
           PopupMenuButton<String>(
-            tooltip: 'Opciones de Agenda',
-            icon: const Icon(Icons.more_vert_rounded, color: Color(0xFF0284C7)),
+            tooltip: isEs ? 'Opciones de Agenda' : 'Schedule Options',
+            color: theme.cardSurface,
+            icon: Icon(Icons.more_vert_rounded, color: accentBlue),
             onSelected: (val) async {
               switch (val) {
                 case 'nueva_cita':
@@ -195,78 +208,78 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
               }
             },
             itemBuilder: (ctx) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'nueva_cita',
                 child: Row(
                   children: [
-                    Icon(Icons.add_circle_outline, color: Color(0xFF0284C7), size: 18),
-                    SizedBox(width: 10),
-                    Text('Agendar Cita', style: TextStyle(fontSize: 13)),
+                    Icon(Icons.add_circle_outline, color: accentBlue, size: 18),
+                    const SizedBox(width: 10),
+                    Text(isEs ? 'Agendar Cita' : 'New Appointment', style: TextStyle(fontSize: 13, color: theme.primaryText)),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'urgencia',
                 child: Row(
                   children: [
-                    Icon(Icons.emergency, color: Colors.red, size: 18),
-                    SizedBox(width: 10),
-                    Text('Ingresar Urgencia', style: TextStyle(fontSize: 13)),
+                    const Icon(Icons.emergency, color: Colors.red, size: 18),
+                    const SizedBox(width: 10),
+                    Text(isEs ? 'Ingresar Urgencia' : 'Add Urgent Visit', style: TextStyle(fontSize: 13, color: theme.primaryText)),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'retraso',
                 child: Row(
                   children: [
-                    Icon(Icons.campaign, color: Colors.orange, size: 18),
-                    SizedBox(width: 10),
-                    Text('Avisar Retraso', style: TextStyle(fontSize: 13)),
+                    const Icon(Icons.campaign, color: Colors.orange, size: 18),
+                    const SizedBox(width: 10),
+                    Text(isEs ? 'Avisar Retraso' : 'Notify Delay', style: TextStyle(fontSize: 13, color: theme.primaryText)),
                   ],
                 ),
               ),
               const PopupMenuDivider(),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'sedes',
                 child: Row(
                   children: [
-                    Icon(Icons.location_city_rounded, color: Color(0xFF0284C7), size: 18),
-                    SizedBox(width: 10),
-                    Text('Mis Sedes', style: TextStyle(fontSize: 13)),
+                    Icon(Icons.location_city_rounded, color: accentBlue, size: 18),
+                    const SizedBox(width: 10),
+                    Text(isEs ? 'Mis Sedes' : 'My Clinics', style: TextStyle(fontSize: 13, color: theme.primaryText)),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'pacientes',
                 child: Row(
                   children: [
-                    Icon(Icons.people_alt_rounded, color: Color(0xFF334155), size: 18),
-                    SizedBox(width: 10),
-                    Text('Mis Pacientes', style: TextStyle(fontSize: 13)),
+                    Icon(Icons.people_alt_rounded, color: theme.secondaryText, size: 18),
+                    const SizedBox(width: 10),
+                    Text(isEs ? 'Mis Pacientes' : 'My Patients', style: TextStyle(fontSize: 13, color: theme.primaryText)),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'secretarias',
                 child: Row(
                   children: [
-                    Icon(Icons.support_agent_rounded, color: Color(0xFF0F766E), size: 18),
-                    SizedBox(width: 10),
-                    Text('Mis Secretarias', style: TextStyle(fontSize: 13)),
+                    Icon(Icons.support_agent_rounded, color: accentTeal, size: 18),
+                    const SizedBox(width: 10),
+                    Text(isEs ? 'Mis Secretarias' : 'My Secretaries', style: TextStyle(fontSize: 13, color: theme.primaryText)),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'refresh',
-                child: Row(children: [Icon(Icons.refresh, size: 18), SizedBox(width: 10), Text('Actualizar Agenda', style: TextStyle(fontSize: 13))]),
+                child: Row(children: [Icon(Icons.refresh, size: 18, color: theme.secondaryText), const SizedBox(width: 10), Text(isEs ? 'Actualizar Agenda' : 'Refresh Schedule', style: TextStyle(fontSize: 13, color: theme.primaryText))]),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'perfil',
-                child: Row(children: [Icon(Icons.person_outline, size: 18), SizedBox(width: 10), Text('Mi Perfil', style: TextStyle(fontSize: 13))]),
+                child: Row(children: [Icon(Icons.person_outline, size: 18, color: theme.secondaryText), const SizedBox(width: 10), Text(isEs ? 'Mi Perfil' : 'My Profile', style: TextStyle(fontSize: 13, color: theme.primaryText))]),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'soporte',
-                child: Row(children: [Icon(Icons.headset_mic_rounded, color: Color(0xFF0284C7), size: 18), SizedBox(width: 10), Text('Soporte y Ayuda', style: TextStyle(fontSize: 13))]),
+                child: Row(children: [Icon(Icons.headset_mic_rounded, color: accentBlue, size: 18), const SizedBox(width: 10), Text(isEs ? 'Soporte y Ayuda' : 'Support & Help', style: TextStyle(fontSize: 13, color: theme.primaryText))]),
               ),
             ],
           ),
@@ -285,7 +298,7 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(9),
               border: Border.all(
-                color: const Color(0xFF0284C7).withValues(alpha: 0.25),
+                color: const Color(0xFF0284C7).withValues(alpha: 0.30),
                 width: 1.0,
               ),
             ),
@@ -309,6 +322,7 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                     style: GoogleFonts.mooli(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
+                      color: theme.primaryText,
                     ),
                   ),
                   Text(
@@ -316,14 +330,15 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                     style: GoogleFonts.mooli(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
-                      color: const Color(0xFF0284C7),
+                      color: accentBlue,
                     ),
                   ),
                 ],
               ),
               if (sedes.length > 1 && onSedeChanged != null)
                 PopupMenuButton<String?>(
-                  tooltip: 'Cambiar o filtrar sede',
+                  tooltip: isEs ? 'Cambiar o filtrar sede' : 'Switch or filter clinic',
+                  color: theme.cardSurface,
                   initialValue: sedeSeleccionadaId,
                   onSelected: onSedeChanged,
                   child: Row(
@@ -333,25 +348,25 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                         subtitleText,
                         style: GoogleFonts.mooli(
                           fontSize: 10.5,
-                          color: const Color(0xFF0284C7),
+                          color: accentBlue,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const Icon(Icons.arrow_drop_down, size: 14, color: Color(0xFF0284C7)),
+                      Icon(Icons.arrow_drop_down, size: 14, color: accentBlue),
                     ],
                   ),
                   itemBuilder: (ctx) => [
-                    const PopupMenuItem<String?>(
+                    PopupMenuItem<String?>(
                       value: null,
                       child: Text(
-                        '🌐 Todas las Sedes',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        isEs ? '🌐 Todas las Sedes' : '🌐 All Locations',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.primaryText),
                       ),
                     ),
                     ...sedes.map(
                       (s) => PopupMenuItem<String?>(
                         value: s.id,
-                        child: Text(s.nombreSede ?? 'Sede', style: const TextStyle(fontSize: 12)),
+                        child: Text(s.nombreSede ?? (isEs ? 'Sede' : 'Clinic'), style: TextStyle(fontSize: 12, color: theme.primaryText)),
                       ),
                     ),
                   ],
@@ -361,59 +376,59 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                   subtitleText,
                   style: GoogleFonts.mooli(
                     fontSize: 10.5,
-                    color: FlutterFlowTheme.of(context).secondaryText,
+                    color: theme.secondaryText,
                   ),
                 ),
             ],
           ),
         ],
       ),
-      backgroundColor: Colors.white,
-      foregroundColor: FlutterFlowTheme.of(context).primaryText,
+      backgroundColor: theme.secondaryBackground,
+      foregroundColor: theme.primaryText,
       elevation: 0.5,
       actions: [
-        _buildDisponibilidadBadge(),
+        _buildDisponibilidadBadge(theme, isEs),
         const SizedBox(width: 4),
         IconButton(
-          tooltip: 'Mis Sedes',
-          icon: const Icon(Icons.location_city_rounded, color: Color(0xFF0284C7)),
+          tooltip: isEs ? 'Mis Sedes' : 'My Clinics',
+          icon: Icon(Icons.location_city_rounded, color: accentBlue),
           onPressed: () => context.goNamed(DoctorSedesConfigWidget.routeName),
         ),
         IconButton(
-          tooltip: 'Mis Pacientes',
+          tooltip: isEs ? 'Mis Pacientes' : 'My Patients',
           icon: const Icon(Icons.people_alt_rounded),
           onPressed: () => context.goNamed(DoctorPacientesListWidget.routeName),
         ),
         IconButton(
-          tooltip: 'Mis Secretarias',
-          icon: const Icon(Icons.support_agent_rounded, color: Color(0xFF0F766E)),
+          tooltip: isEs ? 'Mis Secretarias' : 'My Secretaries',
+          icon: Icon(Icons.support_agent_rounded, color: accentTeal),
           onPressed: () {
             DoctorSecretariesModal.show(context, idDoctor: idDoctor, sedes: sedes);
           },
         ),
         IconButton(
-          tooltip: 'Agendar Cita',
-          icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF0284C7)),
+          tooltip: isEs ? 'Agendar Cita' : 'New Appointment',
+          icon: Icon(Icons.add_circle_outline_rounded, color: accentBlue),
           onPressed: onNuevaCita,
         ),
         IconButton(
-          tooltip: 'Avisar Retraso / Salida',
+          tooltip: isEs ? 'Avisar Retraso / Salida' : 'Notify Delay / Absence',
           icon: const Icon(Icons.campaign, color: Colors.orange),
           onPressed: onAvisarRetraso,
         ),
         IconButton(
-          tooltip: 'Ingresar Urgencia',
+          tooltip: isEs ? 'Ingresar Urgencia' : 'Add Urgent Visit',
           icon: const Icon(Icons.emergency, color: Colors.red),
           onPressed: onIngresarUrgencia,
         ),
         IconButton(
-          tooltip: 'Actualizar',
+          tooltip: isEs ? 'Actualizar' : 'Refresh',
           icon: const Icon(Icons.refresh),
           onPressed: onRefresh,
         ),
         IconButton(
-          tooltip: 'Soporte y Ayuda',
-          icon: const Icon(Icons.headset_mic_rounded, color: Color(0xFF0284C7)),
+          tooltip: isEs ? 'Soporte y Ayuda' : 'Support & Help',
+          icon: Icon(Icons.headset_mic_rounded, color: accentBlue),
           onPressed: () {
             DoctorSupportDialog.show(
               context,
@@ -438,7 +453,7 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: const Color(0xFF0284C7).withValues(alpha: 0.4),
+                    color: const Color(0xFF0284C7).withValues(alpha: 0.45),
                     width: 1.5,
                   ),
                 ),

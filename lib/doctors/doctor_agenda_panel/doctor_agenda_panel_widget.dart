@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../auth/supabase_auth/auth_util.dart';
 import '../../backend/supabase/supabase.dart';
+import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../flutter_flow/flutter_flow_util.dart';
 import '../../my_account/home/home_widget.dart';
 import 'components/agenda_metrics_strip.dart';
@@ -403,15 +404,16 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
-    final loc = isEs ? 'es' : 'en';
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final loc = context.dateLocale;
     final finSemana = _inicioSemana.add(const Duration(days: 6));
     final tituloMes = DateFormat('MMMM yyyy', loc).format(_fechaSeleccionada).toUpperCase();
     final rangoSemanaStr =
         '${_inicioSemana.day} - ${finSemana.day} ${DateFormat('MMM', loc).format(finSemana)}';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: theme.primaryBackground,
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : LayoutBuilder(
@@ -436,28 +438,52 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
                         children: [
                           OutlinedButton.icon(
                             onPressed: () => _mostrarDialogoNuevaCita(esEmergencia: true),
-                            icon: const Icon(Icons.emergency_rounded, size: 16, color: Color(0xFFE11D48)),
+                            icon: Icon(
+                              Icons.emergency_rounded,
+                              size: 16,
+                              color: theme.isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
+                            ),
                             label: Text(
                               isEs ? 'Ingresar Urgencia' : 'Emergency Admission',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFBE123C)),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: theme.isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C),
+                              ),
                             ),
                             style: OutlinedButton.styleFrom(
-                              backgroundColor: const Color(0xFFFFF1F2),
-                              side: const BorderSide(color: Color(0xFFFECDD3)),
+                              backgroundColor: const Color(0xFFE11D48)
+                                  .withValues(alpha: theme.isDark ? 0.18 : 0.08),
+                              side: BorderSide(
+                                color: const Color(0xFFE11D48)
+                                    .withValues(alpha: theme.isDark ? 0.40 : 0.28),
+                              ),
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
                           ),
                           OutlinedButton.icon(
                             onPressed: () => DoctorDelayBroadcastDialog.show(context, idDoctor: widget.idDoctor, onNotificado: _cargarDatos),
-                            icon: const Icon(Icons.campaign_rounded, size: 16, color: Color(0xFFD97706)),
+                            icon: Icon(
+                              Icons.campaign_rounded,
+                              size: 16,
+                              color: theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
+                            ),
                             label: Text(
                               isEs ? 'Avisar Retraso / Salida' : 'Broadcast Delay / Exit',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFB45309)),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: theme.isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
+                              ),
                             ),
                             style: OutlinedButton.styleFrom(
-                              backgroundColor: const Color(0xFFFFFBEB),
-                              side: const BorderSide(color: Color(0xFFFDE68A)),
+                              backgroundColor: const Color(0xFFD97706)
+                                  .withValues(alpha: theme.isDark ? 0.18 : 0.10),
+                              side: BorderSide(
+                                color: const Color(0xFFD97706)
+                                    .withValues(alpha: theme.isDark ? 0.40 : 0.30),
+                              ),
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
@@ -497,9 +523,9 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
           ? null
           : BottomNavigationBar(
               currentIndex: 0,
-              selectedItemColor: const Color(0xFF0284C7),
-              unselectedItemColor: const Color(0xFF64748B),
-              backgroundColor: Colors.white,
+              selectedItemColor: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+              unselectedItemColor: theme.secondaryText,
+              backgroundColor: theme.secondaryBackground,
               type: BottomNavigationBarType.fixed,
               onTap: (idx) {
                 if (idx == 1) {

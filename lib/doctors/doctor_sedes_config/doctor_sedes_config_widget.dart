@@ -82,29 +82,32 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
   }
 
   Future<void> _eliminarSede(DoctorSedesRow sede) async {
+    final isEs = I18nService.instance.isSpanish;
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.orange),
-            SizedBox(width: 8),
-            Text('Eliminar Consultorio'),
+            const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+            const SizedBox(width: 8),
+            Text(isEs ? 'Eliminar Consultorio' : 'Delete Clinic'),
           ],
         ),
         content: Text(
-          '¿Estás seguro de que deseas eliminar "${sede.nombreSede}"? También se eliminarán los horarios asociados a esta sede.',
+          isEs
+              ? '¿Estás seguro de que deseas eliminar "${sede.nombreSede}"? También se eliminarán los horarios asociados a esta sede.'
+              : 'Are you sure you want to delete "${sede.nombreSede}"? Associated schedules for this location will also be deleted.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
+            child: Text(isEs ? 'Cancelar' : 'Cancel'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Eliminar', style: TextStyle(color: Colors.white)),
+            child: Text(isEs ? 'Eliminar' : 'Delete', style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -123,8 +126,8 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Consultorio eliminado con éxito.'),
+          SnackBar(
+            content: Text(isEs ? 'Consultorio eliminado con éxito.' : 'Clinic deleted successfully.'),
             backgroundColor: Colors.teal,
           ),
         );
@@ -134,7 +137,7 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al eliminar consultorio: $e'),
+            content: Text(isEs ? 'Error al eliminar consultorio: $e' : 'Error deleting clinic: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -163,6 +166,7 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
 
   void _compartirPerfil() async {
     if (_doctorUsuario == null || _doctorInfo == null) return;
+    final isEs = I18nService.instance.isSpanish;
     final texto = await DoctorShareHelper.generarTextoCompartirDoctor(
       doctorUsuario: _doctorUsuario!,
       doctorInfo: _doctorInfo!,
@@ -171,9 +175,11 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
     );
 
     if (!mounted) return;
+    final theme = FlutterFlowTheme.of(context);
 
     showModalBottomSheet(
       context: context,
+      backgroundColor: theme.cardSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -183,13 +189,20 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Compartir Perfil y Horarios',
-                style: GoogleFonts.mooli(
-                    fontWeight: FontWeight.bold, fontSize: 18)),
+            Text(
+              isEs ? 'Compartir Perfil y Horarios' : 'Share Profile & Schedules',
+              style: GoogleFonts.mooli(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+                color: theme.primaryText,
+              ),
+            ),
             const SizedBox(height: 8),
-            const Text(
-              'Comparte tus sedes de atención y horarios con pacientes para que agenden sus consultas presenciales fácilmente.',
-              style: TextStyle(fontSize: 13, color: Colors.grey),
+            Text(
+              isEs
+                  ? 'Comparte tus sedes de atención y horarios con pacientes para que agenden sus consultas presenciales fácilmente.'
+                  : 'Share your clinic locations and schedules with patients so they can easily book in-person visits.',
+              style: TextStyle(fontSize: 13, color: theme.secondaryText),
             ),
             const SizedBox(height: 20),
             ListTile(
@@ -197,7 +210,10 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                 backgroundColor: Colors.green,
                 child: Icon(Icons.chat, color: Colors.white),
               ),
-              title: const Text('Enviar por WhatsApp'),
+              title: Text(
+                isEs ? 'Enviar por WhatsApp' : 'Send via WhatsApp',
+                style: TextStyle(color: theme.primaryText, fontWeight: FontWeight.w600),
+              ),
               onTap: () {
                 Navigator.pop(ctx);
                 DoctorShareHelper.compartirPorWhatsApp(texto);
@@ -208,14 +224,17 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                 backgroundColor: Colors.blueGrey,
                 child: Icon(Icons.copy, color: Colors.white),
               ),
-              title: const Text('Copiar al Portapapeles'),
+              title: Text(
+                isEs ? 'Copiar al Portapapeles' : 'Copy to Clipboard',
+                style: TextStyle(color: theme.primaryText, fontWeight: FontWeight.w600),
+              ),
               onTap: () async {
                 Navigator.pop(ctx);
                 await DoctorShareHelper.copiarAlPortapapeles(texto);
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('📋 Perfil copiado al portapapeles.'),
+                    SnackBar(
+                      content: Text(isEs ? '📋 Perfil copiado al portapapeles.' : '📋 Profile copied to clipboard.'),
                       backgroundColor: Colors.teal,
                     ),
                   );
@@ -231,7 +250,7 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
-    final isEs = I18nService.instance.isSpanish;
+    final isEs = context.isEs;
 
     return Scaffold(
       backgroundColor: theme.primaryBackground,
@@ -242,7 +261,7 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
         actions: [
           IconButton(
             tooltip: isEs ? 'Compartir Perfil y Horarios' : 'Share Profile & Schedules',
-            icon: const Icon(Icons.share, color: Colors.teal),
+            icon: Icon(Icons.share, color: theme.isDark ? const Color(0xFF2DD4BF) : Colors.teal),
             onPressed: _compartirPerfil,
           ),
         ],
@@ -250,15 +269,15 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _sedes.isEmpty
-              ? _buildEmptyState()
+              ? _buildEmptyState(theme, isEs)
               : RefreshIndicator(
                   onRefresh: _cargarDatos,
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      _buildInfoBanner(),
+                      _buildInfoBanner(theme, isEs),
                       const SizedBox(height: 16),
-                      ..._sedes.map((sede) => _buildSedeCard(sede)),
+                      ..._sedes.map((sede) => _buildSedeCard(sede, theme, isEs)),
                       const SizedBox(height: 80),
                     ],
                   ),
@@ -276,25 +295,27 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
     );
   }
 
-  Widget _buildInfoBanner() {
+  Widget _buildInfoBanner(FlutterFlowTheme theme, bool isEs) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFE0F2F1),
+        color: const Color(0xFF0D9488).withValues(alpha: theme.isDark ? 0.16 : 0.10),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF80CBC4)),
+        border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.45)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, color: Color(0xFF00796B), size: 22),
+          Icon(Icons.info_outline, color: theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF00796B), size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Puedes configurar múltiples consultorios privados o sedes en clínicas y hospitales de Valera y el país, cada uno con sus propios días y turnos de atención.',
+              isEs
+                  ? 'Puedes configurar múltiples consultorios privados o sedes en clínicas y hospitales del país, cada uno con sus propios días y turnos de atención.'
+                  : 'You can configure multiple private offices or clinic/hospital locations, each with its own consultation days and shifts.',
               style: TextStyle(
                 fontSize: 12.5,
-                color: Colors.teal.shade900,
+                color: theme.isDark ? const Color(0xFF99F6E4) : Colors.teal.shade900,
                 height: 1.35,
               ),
             ),
@@ -304,7 +325,7 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(FlutterFlowTheme theme, bool isEs) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -313,45 +334,47 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
           children: [
             Container(
               padding: const EdgeInsets.all(24),
-              decoration: const BoxDecoration(
-                color: Color(0xFFE0F2F1),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0D9488).withValues(alpha: theme.isDark ? 0.20 : 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.add_business_rounded,
                 size: 56,
-                color: Color(0xFF00796B),
+                color: theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF00796B),
               ),
             ),
             const SizedBox(height: 20),
             Text(
-              'Aún no tienes consultorios registrados',
+              isEs ? 'Aún no tienes consultorios registrados' : 'No clinics registered yet',
               textAlign: TextAlign.center,
               style: GoogleFonts.mooli(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: FlutterFlowTheme.of(context).primaryText,
+                color: theme.primaryText,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Registra tu consultorio privado o selecciona la clínica / hospital donde consultas para que tus pacientes puedan agendar citas.',
+              isEs
+                  ? 'Registra tu consultorio privado o selecciona la clínica / hospital donde consultas para que tus pacientes puedan agendar citas.'
+                  : 'Register your private office or select the clinic/hospital where you practice so patients can book appointments.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 13, color: theme.secondaryText),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: FlutterFlowTheme.of(context).primary,
+                backgroundColor: theme.primary,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
               ),
               icon: const Icon(Icons.add, color: Colors.white),
-              label: const Text(
-                'Registrar Primer Consultorio',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              label: Text(
+                isEs ? 'Registrar Primer Consultorio' : 'Register First Clinic',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
               ),
               onPressed: () => _abrirModalSede(),
             ),
@@ -361,18 +384,22 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
     );
   }
 
-  Widget _buildSedeCard(DoctorSedesRow sede) {
-    final theme = FlutterFlowTheme.of(context);
+  Widget _buildSedeCard(DoctorSedesRow sede, FlutterFlowTheme theme, bool isEs) {
     final esPrivado = sede.tipoLugar == 'privado';
     final horariosSede = _horarios.where((h) => h.idSede == sede.id).toList();
+    final accentBase = esPrivado ? const Color(0xFF0D9488) : const Color(0xFF4F46E5);
+    final accentFg = esPrivado
+        ? (theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF00796B))
+        : (theme.isDark ? const Color(0xFFA5B4FC) : const Color(0xFF3949AB));
 
     return Card(
+      color: theme.cardSurface,
       elevation: 2,
       margin: const EdgeInsets.only(bottom: 16),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: esPrivado ? Colors.teal.shade200 : Colors.indigo.shade200,
+          color: accentBase.withValues(alpha: theme.isDark ? 0.40 : 0.30),
           width: 1,
         ),
       ),
@@ -388,16 +415,12 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: esPrivado
-                        ? const Color(0xFFE0F2F1)
-                        : const Color(0xFFE8EAF6),
+                    color: accentBase.withValues(alpha: theme.isDark ? 0.20 : 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     esPrivado ? Icons.home_work_rounded : Icons.local_hospital,
-                    color: esPrivado
-                        ? const Color(0xFF00796B)
-                        : const Color(0xFF3949AB),
+                    color: accentFg,
                     size: 26,
                   ),
                 ),
@@ -412,19 +435,17 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: esPrivado
-                                  ? Colors.teal.shade100
-                                  : Colors.indigo.shade100,
+                              color: accentBase.withValues(alpha: theme.isDark ? 0.22 : 0.14),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              esPrivado ? 'CONSULTORIO PRIVADO' : 'CLÍNICA / HOSPITAL',
+                              esPrivado
+                                  ? (isEs ? 'CONSULTORIO PRIVADO' : 'PRIVATE OFFICE')
+                                  : (isEs ? 'CLÍNICA / HOSPITAL' : 'CLINIC / HOSPITAL'),
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
-                                color: esPrivado
-                                    ? Colors.teal.shade900
-                                    : Colors.indigo.shade900,
+                                color: accentFg,
                               ),
                             ),
                           ),
@@ -432,7 +453,7 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        sede.nombreSede ?? 'Consultorio',
+                        sede.nombreSede ?? (isEs ? 'Consultorio' : 'Clinic'),
                         style: GoogleFonts.mooli(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -448,7 +469,7 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: Colors.blueGrey.shade700,
+                              color: theme.secondaryText,
                             ),
                           ),
                         ),
@@ -456,7 +477,8 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                   ),
                 ),
                 PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_vert),
+                  icon: Icon(Icons.more_vert, color: theme.secondaryText),
+                  color: theme.cardSurface,
                   onSelected: (val) {
                     if (val == 'editar') {
                       _abrirModalSede(sedeExistente: sede);
@@ -465,24 +487,24 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                     }
                   },
                   itemBuilder: (ctx) => [
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'editar',
                       child: Row(
                         children: [
-                          Icon(Icons.edit, size: 18, color: Colors.blue),
-                          SizedBox(width: 8),
-                          Text('Editar Consultorio'),
+                          const Icon(Icons.edit, size: 18, color: Colors.blue),
+                          const SizedBox(width: 8),
+                          Text(isEs ? 'Editar Consultorio' : 'Edit Clinic', style: TextStyle(color: theme.primaryText)),
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'eliminar',
                       child: Row(
                         children: [
-                          Icon(Icons.delete, size: 18, color: Colors.red),
-                          SizedBox(width: 8),
-                          Text('Eliminar Consultorio',
-                              style: TextStyle(color: Colors.red)),
+                          const Icon(Icons.delete, size: 18, color: Colors.red),
+                          const SizedBox(width: 8),
+                          Text(isEs ? 'Eliminar Consultorio' : 'Delete Clinic',
+                              style: const TextStyle(color: Colors.red)),
                         ],
                       ),
                     ),
@@ -499,34 +521,37 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.location_on_outlined,
-                        size: 16, color: Colors.grey),
+                    Icon(Icons.location_on_outlined,
+                        size: 16, color: theme.secondaryText),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         sede.direccion!,
                         style: TextStyle(
-                            fontSize: 12.5, color: Colors.grey.shade700),
+                            fontSize: 12.5, color: theme.secondaryText),
                       ),
                     ),
                   ],
                 ),
               ),
 
-            Row(
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
               children: [
                 if (sede.ciudad != null && sede.ciudad!.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(right: 12, top: 2),
+                    padding: const EdgeInsets.only(top: 2),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.location_city,
-                            size: 16, color: Colors.grey),
+                        Icon(Icons.location_city,
+                            size: 16, color: theme.secondaryText),
                         const SizedBox(width: 4),
                         Text(
                           '${sede.ciudad}${sede.estado != null ? ', ${sede.estado}' : ''}',
                           style: TextStyle(
-                              fontSize: 12, color: Colors.grey.shade700),
+                              fontSize: 12, color: theme.secondaryText),
                         ),
                       ],
                     ),
@@ -536,6 +561,7 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           sede.telefonoVisible ?? true
@@ -543,17 +569,17 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                               : Icons.phone_locked,
                           size: 14,
                           color: sede.telefonoVisible ?? true
-                              ? Colors.teal
-                              : Colors.blueGrey,
+                              ? (theme.isDark ? const Color(0xFF2DD4BF) : Colors.teal)
+                              : theme.secondaryText,
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          '${sede.telefonoContacto!} ${sede.telefonoVisible ?? true ? "" : "(Oculto)"}',
+                          '${sede.telefonoContacto!} ${sede.telefonoVisible ?? true ? "" : (isEs ? "(Oculto)" : "(Hidden)")}',
                           style: TextStyle(
                               fontSize: 12,
                               color: sede.telefonoVisible ?? true
-                                  ? Colors.teal
-                                  : Colors.blueGrey,
+                                  ? (theme.isDark ? const Color(0xFF2DD4BF) : Colors.teal)
+                                  : theme.secondaryText,
                               fontWeight: FontWeight.w600),
                         ),
                       ],
@@ -578,21 +604,21 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: Colors.blue.shade50,
+                      color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.18 : 0.10),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.blue.shade200),
+                      border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.4)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.map_outlined, size: 16, color: Colors.blue),
+                        Icon(Icons.map_outlined, size: 16, color: theme.isDark ? const Color(0xFF38BDF8) : Colors.blue),
                         const SizedBox(width: 6),
                         Text(
-                          'Ver ubicación en Google Maps',
+                          isEs ? 'Ver ubicación en Google Maps' : 'View on Google Maps',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Colors.blue.shade800,
+                            color: theme.isDark ? const Color(0xFF38BDF8) : Colors.blue.shade800,
                           ),
                         ),
                       ],
@@ -601,14 +627,14 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                 ),
               ),
 
-            const Divider(height: 22),
+            Divider(height: 22, color: theme.borderColor),
 
             // Sección de Horarios Configurados
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '⏰ Horarios y Turnos:',
+                  isEs ? '⏰ Horarios y Turnos:' : '⏰ Schedules & Shifts:',
                   style: GoogleFonts.mooli(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
@@ -620,16 +646,16 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: Colors.amber.shade50,
+                      color: const Color(0xFFD97706).withValues(alpha: theme.isDark ? 0.20 : 0.12),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: Colors.amber.shade300),
+                      border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.45)),
                     ),
                     child: Text(
-                      '⏱️ ${sede.duracionConsultaMinutos} min / consulta',
+                      isEs ? '⏱️ ${sede.duracionConsultaMinutos} min / consulta' : '⏱️ ${sede.duracionConsultaMinutos} min / visit',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: Colors.amber.shade900,
+                        color: theme.isDark ? const Color(0xFFFBBF24) : Colors.amber.shade900,
                       ),
                     ),
                   ),
@@ -642,12 +668,15 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: theme.surfaceTint,
                   borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: theme.borderColor),
                 ),
                 child: Text(
-                  'Sin horarios activos definidos. Toca en los 3 puntos para editar.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  isEs
+                      ? 'Sin horarios activos definidos. Toca en los 3 puntos para editar.'
+                      : 'No active schedules defined. Tap the 3 dots to edit.',
+                  style: TextStyle(fontSize: 12, color: theme.secondaryText),
                 ),
               )
             else
@@ -655,10 +684,10 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                 spacing: 8,
                 runSpacing: 6,
                 children: horariosSede.map((h) {
-                  final dia = _nombreDia(h.diaSemana ?? 1);
+                  final dia = _nombreDia(h.diaSemana ?? 1, isEs);
                   final mod = h.modalidadAtencion == 'orden_llegada'
-                      ? 'Llegada'
-                      : 'Cita';
+                      ? (isEs ? 'Llegada' : 'Walk-in')
+                      : (isEs ? 'Cita' : 'Appt');
                   final inicio = h.horaInicio != null
                       ? _formatearHora(h.horaInicio!)
                       : '08:00 AM';
@@ -669,26 +698,26 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: Colors.teal.shade50,
+                      color: const Color(0xFF0D9488).withValues(alpha: theme.isDark ? 0.18 : 0.10),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.teal.shade200),
+                      border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.4)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           '$dia: ',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF00796B),
+                            color: theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF00796B),
                           ),
                         ),
                         Text(
                           '$inicio - $fin ($mod)',
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: Colors.teal.shade900,
+                            color: theme.isDark ? const Color(0xFFCCFBF1) : Colors.teal.shade900,
                           ),
                         ),
                       ],
@@ -712,24 +741,24 @@ class _DoctorSedesConfigWidgetState extends State<DoctorSedesConfigWidget> {
     return '$hora12:$min $ampm';
   }
 
-  String _nombreDia(int dia) {
+  String _nombreDia(int dia, bool isEs) {
     switch (dia) {
       case 1:
-        return 'Lun';
+        return isEs ? 'Lun' : 'Mon';
       case 2:
-        return 'Mar';
+        return isEs ? 'Mar' : 'Tue';
       case 3:
-        return 'Mié';
+        return isEs ? 'Mié' : 'Wed';
       case 4:
-        return 'Jue';
+        return isEs ? 'Jue' : 'Thu';
       case 5:
-        return 'Vie';
+        return isEs ? 'Vie' : 'Fri';
       case 6:
-        return 'Sáb';
+        return isEs ? 'Sáb' : 'Sat';
       case 7:
-        return 'Dom';
+        return isEs ? 'Dom' : 'Sun';
       default:
-        return 'Día $dia';
+        return isEs ? 'Día $dia' : 'Day $dia';
     }
   }
 }
@@ -1512,11 +1541,14 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final tealFg = theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF00796B);
+    final indigoFg = theme.isDark ? const Color(0xFFA5B4FC) : const Color(0xFF3949AB);
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.90,
       decoration: BoxDecoration(
-        color: theme.secondaryBackground,
+        color: theme.cardSurface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -1527,7 +1559,7 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
             width: 44,
             height: 4,
             decoration: BoxDecoration(
-              color: Colors.grey.shade400,
+              color: theme.borderColor,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -1540,8 +1572,8 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
               children: [
                 Text(
                   widget.sedeExistente == null
-                      ? 'Registrar Consultorio'
-                      : 'Editar Consultorio',
+                      ? (isEs ? 'Registrar Consultorio' : 'Register Clinic')
+                      : (isEs ? 'Editar Consultorio' : 'Edit Clinic'),
                   style: GoogleFonts.mooli(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -1549,13 +1581,13 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close),
+                  icon: Icon(Icons.close, color: theme.secondaryText),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1),
+          Divider(height: 1, color: theme.borderColor),
 
           // Contenido con Scroll
           Expanded(
@@ -1564,7 +1596,7 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
               children: [
                 // 1. Selector de Tipo de Lugar
                 Text(
-                  '1. Tipo de Consultorio / Ubicación',
+                  isEs ? '1. Tipo de Consultorio / Ubicación' : '1. Clinic / Location Type',
                   style: GoogleFonts.mooli(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
@@ -1576,21 +1608,23 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                   children: [
                     Expanded(
                       child: _buildTipoCard(
+                        theme: theme,
                         id: 'centro_medico',
-                        titulo: 'Clínica / Hospital',
-                        subtitulo: 'Centro Asistencial Compartido',
+                        titulo: isEs ? 'Clínica / Hospital' : 'Clinic / Hospital',
+                        subtitulo: isEs ? 'Centro Asistencial Compartido' : 'Shared Medical Center',
                         icon: Icons.local_hospital,
-                        color: const Color(0xFF3949AB),
+                        color: indigoFg,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: _buildTipoCard(
+                        theme: theme,
                         id: 'privado',
-                        titulo: 'Consultorio Privado',
-                        subtitulo: 'Oficina / Local Personal',
+                        titulo: isEs ? 'Consultorio Privado' : 'Private Office',
+                        subtitulo: isEs ? 'Oficina / Local Personal' : 'Personal Office / Suite',
                         icon: Icons.home_work_rounded,
-                        color: const Color(0xFF00796B),
+                        color: tealFg,
                       ),
                     ),
                   ],
@@ -1599,7 +1633,7 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
 
                 // 2. Ubicación Geográfica (Estado y Ciudad)
                 Text(
-                  '2. Ubicación en Venezuela',
+                  isEs ? '2. Ubicación en Venezuela' : '2. Location in Venezuela',
                   style: GoogleFonts.mooli(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
@@ -1616,15 +1650,17 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                             ? _estadoSeleccionado
                             : (VenezuelaLocations.getEstados().isNotEmpty ? VenezuelaLocations.getEstados().first : null),
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Estado',
-                          border: OutlineInputBorder(),
+                        dropdownColor: theme.cardSurface,
+                        style: TextStyle(color: theme.primaryText),
+                        decoration: InputDecoration(
+                          labelText: isEs ? 'Estado' : 'State',
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
                         items: VenezuelaLocations.getEstados()
                             .map((e) => DropdownMenuItem(
                                   value: e,
-                                  child: Text(e, overflow: TextOverflow.ellipsis),
+                                  child: Text(e, overflow: TextOverflow.ellipsis, style: TextStyle(color: theme.primaryText)),
                                 ))
                             .toList(),
                         onChanged: (nuevoEstado) {
@@ -1654,15 +1690,17 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                                 ? VenezuelaLocations.getCiudadesPorEstado(_estadoSeleccionado).first
                                 : null),
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Ciudad',
-                          border: OutlineInputBorder(),
+                        dropdownColor: theme.cardSurface,
+                        style: TextStyle(color: theme.primaryText),
+                        decoration: InputDecoration(
+                          labelText: isEs ? 'Ciudad' : 'City',
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
                         items: VenezuelaLocations.getCiudadesPorEstado(_estadoSeleccionado)
                             .map((c) => DropdownMenuItem(
                                   value: c,
-                                  child: Text(c, overflow: TextOverflow.ellipsis),
+                                  child: Text(c, overflow: TextOverflow.ellipsis, style: TextStyle(color: theme.primaryText)),
                                 ))
                             .toList(),
                         onChanged: (nuevaCiudad) {
@@ -1685,18 +1723,22 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        '3. Centro Médico / Clínica',
-                        style: GoogleFonts.mooli(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          color: theme.primary,
+                      Flexible(
+                        child: Text(
+                          isEs ? '3. Centro Médico / Clínica' : '3. Medical Center / Clinic',
+                          style: GoogleFonts.mooli(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: theme.primary,
+                          ),
                         ),
                       ),
                       TextButton.icon(
                         icon: const Icon(Icons.add, size: 16),
-                        label: const Text('+ Agregar Centro',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        label: Text(
+                          isEs ? '+ Agregar Centro' : '+ Add Center',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
                         onPressed: _abrirDialogoNuevoCentro,
                       ),
                     ],
@@ -1711,29 +1753,31 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.amber.shade50,
+                        color: const Color(0xFFD97706).withValues(alpha: theme.isDark ? 0.16 : 0.10),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.amber.shade300),
+                        border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.45)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'No hay clínicas registradas aún en esta ciudad.',
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                          Text(
+                            isEs ? 'No hay clínicas registradas aún en esta ciudad.' : 'No clinics registered in this city yet.',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Toca "+ Agregar Centro" para registrar la clínica u hospital.',
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                          Text(
+                            isEs ? 'Toca "+ Agregar Centro" para registrar la clínica u hospital.' : 'Tap "+ Add Center" to register the clinic or hospital.',
+                            style: TextStyle(fontSize: 12, color: theme.secondaryText),
                           ),
                           const SizedBox(height: 8),
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.teal),
                             icon: const Icon(Icons.add, size: 16, color: Colors.white),
-                            label: const Text('Agregar Clínica / Hospital',
-                                style: TextStyle(color: Colors.white, fontSize: 12)),
+                            label: Text(
+                              isEs ? 'Agregar Clínica / Hospital' : 'Add Clinic / Hospital',
+                              style: const TextStyle(color: Colors.white, fontSize: 12),
+                            ),
                             onPressed: _abrirDialogoNuevoCentro,
                           ),
                         ],
@@ -1743,10 +1787,12 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                     DropdownButtonFormField<CentroMedicoItem>(
                       initialValue: _centroSeleccionado,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Selecciona la Clínica u Hospital *',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.local_hospital, color: Colors.teal),
+                      dropdownColor: theme.cardSurface,
+                      style: TextStyle(fontSize: 13.5, color: theme.primaryText),
+                      decoration: InputDecoration(
+                        labelText: isEs ? 'Selecciona la Clínica u Hospital *' : 'Select Clinic or Hospital *',
+                        border: const OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.local_hospital, color: tealFg),
                       ),
                       items: _centrosDisponibles
                           .map((c) => DropdownMenuItem(
@@ -1754,7 +1800,7 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                                 child: Text(
                                   '${c.nombre} (${c.tipo})',
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 13.5),
+                                  style: TextStyle(fontSize: 13.5, color: theme.primaryText),
                                 ),
                               ))
                           .toList(),
@@ -1775,20 +1821,24 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDF4),
+                        color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.16 : 0.10),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                        border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.45)),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.location_on, color: Color(0xFF16A34A), size: 18),
+                          Icon(Icons.location_on, color: theme.isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A), size: 18),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               _centroSeleccionado!.direccion?.isNotEmpty == true
                                   ? _centroSeleccionado!.direccion!
                                   : '$_ciudadSeleccionada, $_estadoSeleccionado',
-                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF15803D), fontWeight: FontWeight.w500),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: theme.isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D),
+                                fontWeight: FontWeight.w500,
+                              ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1799,8 +1849,8 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
-                            icon: const Icon(Icons.open_in_new, size: 14, color: Color(0xFF00796B)),
-                            label: const Text('Google Maps', style: TextStyle(fontSize: 11.5, color: Color(0xFF00796B), fontWeight: FontWeight.bold)),
+                            icon: Icon(Icons.open_in_new, size: 14, color: tealFg),
+                            label: Text('Google Maps', style: TextStyle(fontSize: 11.5, color: tealFg, fontWeight: FontWeight.bold)),
                             onPressed: () {
                               LocationMapsService.abrirEnGoogleMaps(
                                 nombreLugar: _centroSeleccionado!.nombre,
@@ -1823,12 +1873,13 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                         flex: 5,
                         child: TextField(
                           controller: _pisoCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Piso / Nivel *',
-                            hintText: 'Ej. 2, PB, 1',
-                            helperText: 'Piso o planta',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.layers_rounded, color: Colors.teal),
+                          style: TextStyle(color: theme.primaryText),
+                          decoration: InputDecoration(
+                            labelText: isEs ? 'Piso / Nivel *' : 'Floor / Level *',
+                            hintText: isEs ? 'Ej. 2, PB, 1' : 'E.g. 2, GF, 1',
+                            helperText: isEs ? 'Piso o planta' : 'Floor or level',
+                            border: const OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.layers_rounded, color: tealFg),
                           ),
                         ),
                       ),
@@ -1837,12 +1888,13 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                         flex: 6,
                         child: TextField(
                           controller: _numeroLocalCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'N° / Letra Consultorio *',
-                            hintText: 'Ej. 4B, 102, A',
-                            helperText: 'Número o letra',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.meeting_room, color: Colors.teal),
+                          style: TextStyle(color: theme.primaryText),
+                          decoration: InputDecoration(
+                            labelText: isEs ? 'N° / Letra Consultorio *' : 'Office / Suite # *',
+                            hintText: isEs ? 'Ej. 4B, 102, A' : 'E.g. 4B, 102, A',
+                            helperText: isEs ? 'Número o letra' : 'Number or letter',
+                            border: const OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.meeting_room, color: tealFg),
                           ),
                         ),
                       ),
@@ -1851,7 +1903,7 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                 ] else ...[
                   // Consultorio Personal Privado
                   Text(
-                    '3. Datos del Consultorio Privado',
+                    isEs ? '3. Datos del Consultorio Privado' : '3. Private Office Details',
                     style: GoogleFonts.mooli(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
@@ -1861,11 +1913,12 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: _nombrePrivadoCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre del Consultorio / Oficina *',
-                      hintText: 'Ej. Consultorio Privado Dr. Rodríguez',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.business, color: Colors.teal),
+                    style: TextStyle(color: theme.primaryText),
+                    decoration: InputDecoration(
+                      labelText: isEs ? 'Nombre del Consultorio / Oficina *' : 'Office / Clinic Name *',
+                      hintText: isEs ? 'Ej. Consultorio Privado Dr. Rodríguez' : 'E.g. Dr. Rodriguez Private Office',
+                      border: const OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.business, color: tealFg),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1875,11 +1928,12 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                       Expanded(
                         child: TextField(
                           controller: _direccionCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Dirección o Punto de Referencia *',
-                            hintText: 'Ej. Av. Bolívar entre Calles 8 y 9, Valera',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.pin_drop, color: Colors.teal),
+                          style: TextStyle(color: theme.primaryText),
+                          decoration: InputDecoration(
+                            labelText: isEs ? 'Dirección o Punto de Referencia *' : 'Address or Landmark *',
+                            hintText: isEs ? 'Ej. Av. Bolívar entre Calles 8 y 9' : 'E.g. Main Ave between 8th and 9th St',
+                            border: const OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.pin_drop, color: tealFg),
                           ),
                         ),
                       ),
@@ -1899,7 +1953,7 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                           ],
                         ),
                         child: IconButton(
-                          tooltip: 'Ubicar en el mapa interactivo',
+                          tooltip: isEs ? 'Ubicar en el mapa interactivo' : 'Pin on interactive map',
                           icon: const Icon(Icons.edit_location_alt_rounded, color: Colors.white, size: 24),
                           onPressed: () async {
                             final result = await MapLocationPickerDialog.mostrar(
@@ -1937,7 +1991,7 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                             if (mounted) {
                               ScaffoldMessenger.of(this.context).showSnackBar(
                                 SnackBar(
-                                  content: Text('📍 Ubicación fijada: ${result.direccion}'),
+                                  content: Text(isEs ? '📍 Ubicación fijada: ${result.direccion}' : '📍 Location pinned: ${result.direccion}'),
                                   backgroundColor: const Color(0xFF00796B),
                                 ),
                               );
@@ -1955,12 +2009,13 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                         flex: 5,
                         child: TextField(
                           controller: _pisoCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Piso / Nivel (Opcional)',
-                            hintText: 'Ej. 2, PB, 1',
-                            helperText: 'Piso o planta',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.layers_rounded, color: Colors.teal),
+                          style: TextStyle(color: theme.primaryText),
+                          decoration: InputDecoration(
+                            labelText: isEs ? 'Piso / Nivel (Opcional)' : 'Floor / Level (Optional)',
+                            hintText: isEs ? 'Ej. 2, PB, 1' : 'E.g. 2, GF, 1',
+                            helperText: isEs ? 'Piso o planta' : 'Floor or level',
+                            border: const OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.layers_rounded, color: tealFg),
                           ),
                         ),
                       ),
@@ -1969,12 +2024,13 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                         flex: 6,
                         child: TextField(
                           controller: _numeroLocalCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'N° / Letra Consultorio (Opcional)',
-                            hintText: 'Ej. 4B, 102, A',
-                            helperText: 'Número o letra',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.meeting_room, color: Colors.teal),
+                          style: TextStyle(color: theme.primaryText),
+                          decoration: InputDecoration(
+                            labelText: isEs ? 'N° / Letra Consultorio (Opcional)' : 'Office / Suite # (Optional)',
+                            hintText: isEs ? 'Ej. 4B, 102, A' : 'E.g. 4B, 102, A',
+                            helperText: isEs ? 'Número o letra' : 'Number or letter',
+                            border: const OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.meeting_room, color: tealFg),
                           ),
                         ),
                       ),
@@ -2000,8 +2056,10 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              'Coordenadas (${_latitud!.toStringAsFixed(4)}, ${_longitud!.toStringAsFixed(4)}). Toca para ver en Google Maps.',
-                              style: TextStyle(fontSize: 11, color: Colors.teal.shade800, fontWeight: FontWeight.w600),
+                              isEs
+                                  ? 'Coordenadas (${_latitud!.toStringAsFixed(4)}, ${_longitud!.toStringAsFixed(4)}). Toca para ver en Google Maps.'
+                                  : 'Coordinates (${_latitud!.toStringAsFixed(4)}, ${_longitud!.toStringAsFixed(4)}). Tap to view on Google Maps.',
+                              style: TextStyle(fontSize: 11, color: tealFg, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
@@ -2012,30 +2070,33 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                 TextField(
                   controller: _telefonoCtrl,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Teléfono de Contacto del Consultorio',
-                    hintText: 'Ej. 0271-2210000 o 0414-1234567',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.phone, color: Colors.teal),
+                  style: TextStyle(color: theme.primaryText),
+                  decoration: InputDecoration(
+                    labelText: isEs ? 'Teléfono de Contacto del Consultorio' : 'Clinic Contact Phone',
+                    hintText: isEs ? 'Ej. 0271-2210000 o 0414-1234567' : 'E.g. 0271-2210000 or 0414-1234567',
+                    border: const OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.phone, color: tealFg),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.teal.shade50.withValues(alpha: 0.5),
+                    color: const Color(0xFF0D9488).withValues(alpha: theme.isDark ? 0.14 : 0.08),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.teal.shade100),
+                    border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.35)),
                   ),
                   child: SwitchListTile(
-                    title: const Text(
-                      '¿Mostrar este teléfono a los pacientes en la app?',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    title: Text(
+                      isEs
+                          ? '¿Mostrar este teléfono a los pacientes en la app?'
+                          : 'Show this phone number to patients in the app?',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: theme.primaryText),
                     ),
                     subtitle: Text(
                       _telefonoVisible
-                          ? 'Visible públicamente para citas y dudas de pacientes.'
-                          : 'Oculto para pacientes. Solo tú y tu personal lo verán.',
-                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700),
+                          ? (isEs ? 'Visible públicamente para citas y dudas de pacientes.' : 'Publicly visible for appointments and patient inquiries.')
+                          : (isEs ? 'Oculto para pacientes. Solo tú y tu personal lo verán.' : 'Hidden from patients. Only you and your staff see it.'),
+                      style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
                     ),
                     value: _telefonoVisible,
                     activeThumbColor: const Color(0xFF00796B),
@@ -2046,12 +2107,12 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                 ),
 
                 const SizedBox(height: 24),
-                const Divider(),
+                Divider(color: theme.borderColor),
                 const SizedBox(height: 8),
 
                 // 4. Configuración de Horario para esta Sede
                 Text(
-                  '4. Horarios y Días de Atención en esta Sede',
+                  isEs ? '4. Horarios y Días de Atención en esta Sede' : '4. Schedules & Days at This Location',
                   style: GoogleFonts.mooli(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
@@ -2059,9 +2120,11 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Selecciona los días de la semana en que atiendes en esta ubicación:',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                Text(
+                  isEs
+                      ? 'Selecciona los días de la semana en que atiendes en esta ubicación:'
+                      : 'Select the days of the week you practice at this location:',
+                  style: TextStyle(fontSize: 12, color: theme.secondaryText),
                 ),
                 const SizedBox(height: 10),
 
@@ -2070,13 +2133,13 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _buildDiaChip(1, 'Lunes'),
-                    _buildDiaChip(2, 'Martes'),
-                    _buildDiaChip(3, 'Miércoles'),
-                    _buildDiaChip(4, 'Jueves'),
-                    _buildDiaChip(5, 'Viernes'),
-                    _buildDiaChip(6, 'Sábado'),
-                    _buildDiaChip(7, 'Domingo'),
+                    _buildDiaChip(theme, 1, isEs ? 'Lunes' : 'Monday'),
+                    _buildDiaChip(theme, 2, isEs ? 'Martes' : 'Tuesday'),
+                    _buildDiaChip(theme, 3, isEs ? 'Miércoles' : 'Wednesday'),
+                    _buildDiaChip(theme, 4, isEs ? 'Jueves' : 'Thursday'),
+                    _buildDiaChip(theme, 5, isEs ? 'Viernes' : 'Friday'),
+                    _buildDiaChip(theme, 6, isEs ? 'Sábado' : 'Saturday'),
+                    _buildDiaChip(theme, 7, isEs ? 'Domingo' : 'Sunday'),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -2086,7 +2149,8 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                   children: [
                     Expanded(
                       child: _buildTimePickerTile(
-                        label: 'Hora Inicio',
+                        theme: theme,
+                        label: isEs ? 'Hora Inicio' : 'Start Time',
                         time: _horaInicio,
                         onTap: () async {
                           final t = await showTimePicker(
@@ -2100,7 +2164,8 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _buildTimePickerTile(
-                        label: 'Hora Fin',
+                        theme: theme,
+                        label: isEs ? 'Hora Fin' : 'End Time',
                         time: _horaFin,
                         onTap: () async {
                           final t = await showTimePicker(
@@ -2119,23 +2184,33 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
+                    color: theme.surfaceTint,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade300),
+                    border: Border.all(color: theme.borderColor),
                   ),
                   child: Column(
                     children: [
                       SwitchListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
                         dense: true,
-                        title: const Row(
+                        title: Row(
                           children: [
-                            Icon(Icons.restaurant_rounded, size: 18, color: Colors.teal),
-                            SizedBox(width: 8),
-                            Text('Pausa de Almuerzo / Comida', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            Icon(Icons.restaurant_rounded, size: 18, color: tealFg),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                isEs ? 'Pausa de Almuerzo / Comida' : 'Lunch / Meal Break',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText),
+                              ),
+                            ),
                           ],
                         ),
-                        subtitle: const Text('Bloquea citas de pacientes durante tu horario de comida.', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
+                        subtitle: Text(
+                          isEs
+                              ? 'Bloquea citas de pacientes durante tu horario de comida.'
+                              : 'Blocks patient appointments during your meal break.',
+                          style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
+                        ),
                         value: _tienePausaAlmuerzo,
                         activeTrackColor: Colors.teal,
                         onChanged: (v) => setState(() => _tienePausaAlmuerzo = v),
@@ -2146,13 +2221,14 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                           children: [
                             Expanded(
                               child: _buildTimePickerTile(
-                                label: 'Inicio Almuerzo',
+                                theme: theme,
+                                label: isEs ? 'Inicio Almuerzo' : 'Lunch Start',
                                 time: _horaInicioAlmuerzo,
                                 onTap: () async {
                                   final t = await showTimePicker(
                                     context: context,
                                     initialTime: _horaInicioAlmuerzo,
-                                    helpText: 'INICIO DE ALMUERZO',
+                                    helpText: isEs ? 'INICIO DE ALMUERZO' : 'LUNCH START',
                                   );
                                   if (t != null) setState(() => _horaInicioAlmuerzo = t);
                                 },
@@ -2161,13 +2237,14 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: _buildTimePickerTile(
-                                label: 'Fin Almuerzo',
+                                theme: theme,
+                                label: isEs ? 'Fin Almuerzo' : 'Lunch End',
                                 time: _horaFinAlmuerzo,
                                 onTap: () async {
                                   final t = await showTimePicker(
                                     context: context,
                                     initialTime: _horaFinAlmuerzo,
-                                    helpText: 'FIN DE ALMUERZO',
+                                    helpText: isEs ? 'FIN DE ALMUERZO' : 'LUNCH END',
                                   );
                                   if (t != null) setState(() => _horaFinAlmuerzo = t);
                                 },
@@ -2184,19 +2261,21 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                 // Modalidad de Atención
                 DropdownButtonFormField<String>(
                   initialValue: _modalidad,
-                  decoration: const InputDecoration(
-                    labelText: 'Modalidad de Atención',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.schedule, color: Colors.teal),
+                  dropdownColor: theme.cardSurface,
+                  style: TextStyle(color: theme.primaryText),
+                  decoration: InputDecoration(
+                    labelText: isEs ? 'Modalidad de Atención' : 'Scheduling Mode',
+                    border: const OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.schedule, color: tealFg),
                   ),
-                  items: const [
+                  items: [
                     DropdownMenuItem(
                       value: 'hora_fija',
-                      child: Text('Hora Fija (Cita Agendada)'),
+                      child: Text(isEs ? 'Hora Fija (Cita Agendada)' : 'Fixed Time (Scheduled Appt)', style: TextStyle(color: theme.primaryText)),
                     ),
                     DropdownMenuItem(
                       value: 'orden_llegada',
-                      child: Text('Por Orden de Llegada'),
+                      child: Text(isEs ? 'Por Orden de Llegada' : 'Walk-in Order', style: TextStyle(color: theme.primaryText)),
                     ),
                   ],
                   onChanged: (val) {
@@ -2211,17 +2290,15 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         initialValue: _duracionMinutos,
-                        decoration: const InputDecoration(
-                          labelText: 'Duración Cita',
-                          border: OutlineInputBorder(),
+                        dropdownColor: theme.cardSurface,
+                        style: TextStyle(color: theme.primaryText),
+                        decoration: InputDecoration(
+                          labelText: isEs ? 'Duración Cita' : 'Visit Duration',
+                          border: const OutlineInputBorder(),
                         ),
-                        items: const [
-                          DropdownMenuItem(value: 15, child: Text('15 min')),
-                          DropdownMenuItem(value: 20, child: Text('20 min')),
-                          DropdownMenuItem(value: 30, child: Text('30 min')),
-                          DropdownMenuItem(value: 45, child: Text('45 min')),
-                          DropdownMenuItem(value: 60, child: Text('60 min')),
-                        ],
+                        items: [15, 20, 30, 45, 60]
+                            .map((m) => DropdownMenuItem(value: m, child: Text('$m min', style: TextStyle(color: theme.primaryText))))
+                            .toList(),
                         onChanged: (val) {
                           if (val != null) setState(() => _duracionMinutos = val);
                         },
@@ -2231,13 +2308,14 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         initialValue: _cupoMaximo,
-                        decoration: const InputDecoration(
-                          labelText: 'Cupo Máx / Día',
-                          border: OutlineInputBorder(),
+                        dropdownColor: theme.cardSurface,
+                        style: TextStyle(color: theme.primaryText),
+                        decoration: InputDecoration(
+                          labelText: isEs ? 'Cupo Máx / Día' : 'Max Quota / Day',
+                          border: const OutlineInputBorder(),
                         ),
                         items: [5, 10, 15, 20, 25, 30, 40, 50]
-                            .map((c) =>
-                                DropdownMenuItem(value: c, child: Text('$c pac.')))
+                            .map((c) => DropdownMenuItem(value: c, child: Text(isEs ? '$c pac.' : '$c pts.', style: TextStyle(color: theme.primaryText))))
                             .toList(),
                         onChanged: (val) {
                           if (val != null) setState(() => _cupoMaximo = val);
@@ -2264,8 +2342,8 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
                         ? const CircularProgressIndicator(color: Colors.white)
                         : Text(
                             widget.sedeExistente == null
-                                ? 'Guardar Consultorio y Horario'
-                                : 'Actualizar Consultorio',
+                                ? (isEs ? 'Guardar Consultorio y Horario' : 'Save Clinic & Schedule')
+                                : (isEs ? 'Actualizar Consultorio' : 'Update Clinic'),
                             style: GoogleFonts.mooli(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
@@ -2284,6 +2362,7 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
   }
 
   Widget _buildTipoCard({
+    required FlutterFlowTheme theme,
     required String id,
     required String titulo,
     required String subtitulo,
@@ -2297,10 +2376,10 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: seleccionado ? color.withValues(alpha: 0.08) : Colors.grey.shade50,
+          color: seleccionado ? color.withValues(alpha: theme.isDark ? 0.18 : 0.10) : theme.surfaceTint,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: seleccionado ? color : Colors.grey.shade300,
+            color: seleccionado ? color : theme.borderColor,
             width: seleccionado ? 2 : 1,
           ),
         ),
@@ -2310,7 +2389,7 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Icon(icon, color: seleccionado ? color : Colors.grey, size: 24),
+                Icon(icon, color: seleccionado ? color : theme.secondaryText, size: 24),
                 if (seleccionado)
                   Icon(Icons.check_circle, color: color, size: 18),
               ],
@@ -2321,13 +2400,13 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
-                color: seleccionado ? color : Colors.black87,
+                color: seleccionado ? color : theme.primaryText,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               subtitulo,
-              style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 10.5, color: theme.secondaryText),
             ),
           ],
         ),
@@ -2335,15 +2414,16 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
     );
   }
 
-  Widget _buildDiaChip(int dia, String label) {
+  Widget _buildDiaChip(FlutterFlowTheme theme, int dia, String label) {
     final activo = _diasSeleccionados.contains(dia);
     return FilterChip(
       label: Text(label),
       selected: activo,
+      backgroundColor: theme.surfaceTint,
       selectedColor: const Color(0xFF00796B),
       checkmarkColor: Colors.white,
       labelStyle: TextStyle(
-        color: activo ? Colors.white : Colors.black87,
+        color: activo ? Colors.white : theme.primaryText,
         fontSize: 12,
         fontWeight: activo ? FontWeight.bold : FontWeight.normal,
       ),
@@ -2360,6 +2440,7 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
   }
 
   Widget _buildTimePickerTile({
+    required FlutterFlowTheme theme,
     required String label,
     required TimeOfDay time,
     required VoidCallback onTap,
@@ -2370,23 +2451,24 @@ class _ModalFormularioSedeState extends State<_ModalFormularioSede> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey.shade400),
+          color: theme.surfaceTint,
+          border: Border.all(color: theme.borderColor),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            Text(label, style: TextStyle(fontSize: 11, color: theme.secondaryText)),
             const SizedBox(height: 4),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   _formatearTimeOfDay(time),
-                  style: const TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText),
                 ),
-                const Icon(Icons.access_time, size: 18, color: Colors.teal),
+                Icon(Icons.access_time, size: 18, color: theme.isDark ? const Color(0xFF2DD4BF) : Colors.teal),
               ],
             ),
           ],

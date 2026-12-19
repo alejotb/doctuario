@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '/components/map_location_picker_dialog.dart';
+import '/flutter_flow/flutter_flow_theme.dart';
+import '/services/i18n_service.dart';
 import '/services/location_maps_service.dart';
 import '/services/medical_centers_service.dart';
 import '/services/venezuela_locations.dart';
@@ -71,6 +73,7 @@ class DoctorSetupSedeCard extends StatelessWidget {
   }
 
   void _onToggleDia(BuildContext context, int dia, bool selected) {
+    final isEs = I18nService.instance.isSpanish;
     if (selected) {
       final conflicto = DoctorSetupSedeEntry.verificarConflictoHorario(
         todasLasSedes: todasLasSedes, indexSedeActual: index, dia: dia,
@@ -85,7 +88,12 @@ class DoctorSetupSedeCard extends StatelessWidget {
       if (sede.diasSeleccionados.length > 1) {
         sede.diasSeleccionados.remove(dia);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('⚠️ Cada sede debe tener al menos un día asignado.'), backgroundColor: Colors.orange));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isEs ? '⚠️ Cada sede debe tener al menos un día asignado.' : '⚠️ Each clinic must have at least one day assigned.'),
+            backgroundColor: Colors.orange,
+          ),
+        );
       }
     }
     onActualizarUI();
@@ -93,6 +101,9 @@ class DoctorSetupSedeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
     final estados = VenezuelaLocations.getEstados();
     final diasOcupadosOtraSede = DoctorSetupSedeEntry.getMapaDiasOcupados(todasLasSedes, excluirIndex: index);
     final diasLibres = DoctorSetupSedeEntry.getDiasLibresRestantes(todasLasSedes);
@@ -101,10 +112,13 @@ class DoctorSetupSedeCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: index == 0 ? const Color(0xFFBAE6FD) : const Color(0xFFE2E8F0), width: index == 0 ? 1.5 : 1.0),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 3))],
+        border: Border.all(
+          color: index == 0 ? const Color(0xFF0284C7).withValues(alpha: 0.5) : theme.borderColor,
+          width: index == 0 ? 1.5 : 1.0,
+        ),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: theme.isDark ? 0.16 : 0.03), blurRadius: 10, offset: const Offset(0, 3))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,25 +126,29 @@ class DoctorSetupSedeCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: index == 0 ? const Color(0xFFF0F9FF) : const Color(0xFFF8FAFC),
+              color: index == 0
+                  ? const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.16 : 0.08)
+                  : theme.surfaceTint,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
-              border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+              border: Border(bottom: BorderSide(color: theme.borderColor)),
             ),
             child: Row(
               children: [
-                Icon(Icons.store_mall_directory_rounded, color: index == 0 ? const Color(0xFF0284C7) : const Color(0xFF64748B), size: 20),
+                Icon(Icons.store_mall_directory_rounded, color: index == 0 ? accentBlue : theme.secondaryText, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    index == 0 ? 'Sede #1 (Sede Principal)' : 'Sede #${index + 1}',
-                    style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                    index == 0
+                        ? (isEs ? 'Sede #1 (Sede Principal)' : 'Clinic #1 (Main Location)')
+                        : (isEs ? 'Sede #${index + 1}' : 'Clinic #${index + 1}'),
+                    style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                   ),
                 ),
                 if (index > 0)
                   TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626), visualDensity: VisualDensity.compact),
+                    style: TextButton.styleFrom(foregroundColor: theme.isDark ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626), visualDensity: VisualDensity.compact),
                     icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                    label: const Text('Quitar Sede', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                    label: Text(isEs ? 'Quitar Sede' : 'Remove', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                     onPressed: onEliminarSede,
                   ),
               ],
@@ -145,8 +163,8 @@ class DoctorSetupSedeCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: DoctorSetupChoiceChip(
-                        label: 'Clínica / Hospital',
-                        subtitle: 'Consultorio en centro de salud',
+                        label: isEs ? 'Clínica / Hospital' : 'Clinic / Hospital',
+                        subtitle: isEs ? 'Consultorio en centro de salud' : 'Office inside medical center',
                         icon: Icons.local_hospital_rounded,
                         selected: sede.tipoLugar == 'clinica',
                         onTap: () { sede.tipoLugar = 'clinica'; onActualizarUI(); },
@@ -155,8 +173,8 @@ class DoctorSetupSedeCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: DoctorSetupChoiceChip(
-                        label: 'Consultorio Privado',
-                        subtitle: 'Local o centro independiente',
+                        label: isEs ? 'Consultorio Privado' : 'Private Office',
+                        subtitle: isEs ? 'Local o centro independiente' : 'Independent office or suite',
                         icon: Icons.business_rounded,
                         selected: sede.tipoLugar == 'privado',
                         onTap: () {
@@ -177,8 +195,10 @@ class DoctorSetupSedeCard extends StatelessWidget {
                       child: DropdownButtonFormField<String>(
                         key: ValueKey(sede.estado),
                         initialValue: estados.contains(sede.estado) ? sede.estado : estados.first,
-                        decoration: const InputDecoration(labelText: 'Estado', isDense: true, border: OutlineInputBorder()),
-                        items: estados.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 12.5)))).toList(),
+                        dropdownColor: theme.cardSurface,
+                        style: TextStyle(fontSize: 12.5, color: theme.primaryText),
+                        decoration: InputDecoration(labelText: isEs ? 'Estado' : 'State', isDense: true, border: const OutlineInputBorder()),
+                        items: estados.map((e) => DropdownMenuItem(value: e, child: Text(e, style: TextStyle(fontSize: 12.5, color: theme.primaryText)))).toList(),
                         onChanged: (val) {
                           if (val != null) {
                             sede.estado = val;
@@ -194,8 +214,10 @@ class DoctorSetupSedeCard extends StatelessWidget {
                       child: DropdownButtonFormField<String>(
                         key: ValueKey('${sede.estado}_${sede.ciudad}'),
                         initialValue: sede.ciudadesDisponibles.contains(sede.ciudad) ? sede.ciudad : (sede.ciudadesDisponibles.isNotEmpty ? sede.ciudadesDisponibles.first : null),
-                        decoration: const InputDecoration(labelText: 'Ciudad', isDense: true, border: OutlineInputBorder()),
-                        items: sede.ciudadesDisponibles.map((c) => DropdownMenuItem(value: c, child: Text(c, style: const TextStyle(fontSize: 12.5)))).toList(),
+                        dropdownColor: theme.cardSurface,
+                        style: TextStyle(fontSize: 12.5, color: theme.primaryText),
+                        decoration: InputDecoration(labelText: isEs ? 'Ciudad' : 'City', isDense: true, border: const OutlineInputBorder()),
+                        items: sede.ciudadesDisponibles.map((c) => DropdownMenuItem(value: c, child: Text(c, style: TextStyle(fontSize: 12.5, color: theme.primaryText)))).toList(),
                         onChanged: (val) {
                           if (val != null) {
                             sede.ciudad = val;
@@ -216,8 +238,10 @@ class DoctorSetupSedeCard extends StatelessWidget {
                           initialValue: centrosMedicos.any((c) => c.id == sede.centroSeleccionado?.id)
                               ? centrosMedicos.firstWhere((c) => c.id == sede.centroSeleccionado?.id)
                               : (centrosMedicos.isNotEmpty ? centrosMedicos.first : null),
-                          decoration: const InputDecoration(labelText: 'Clínica / Centro Médico', isDense: true, border: OutlineInputBorder()),
-                          items: centrosMedicos.map((cm) => DropdownMenuItem(value: cm, child: Text(cm.nombre, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)))).toList(),
+                          dropdownColor: theme.cardSurface,
+                          style: TextStyle(fontSize: 12.5, color: theme.primaryText),
+                          decoration: InputDecoration(labelText: isEs ? 'Clínica / Centro Médico' : 'Clinic / Medical Center', isDense: true, border: const OutlineInputBorder()),
+                          items: centrosMedicos.map((cm) => DropdownMenuItem(value: cm, child: Text(cm.nombre, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: theme.primaryText)))).toList(),
                           onChanged: (val) {
                             sede.centroSeleccionado = val;
                             onActualizarUI();
@@ -226,8 +250,8 @@ class DoctorSetupSedeCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       IconButton(
-                        tooltip: 'Crear nuevo centro médico',
-                        icon: const Icon(Icons.add_business_rounded, color: Color(0xFF0284C7)),
+                        tooltip: isEs ? 'Crear nuevo centro médico' : 'Create new medical center',
+                        icon: Icon(Icons.add_business_rounded, color: accentBlue),
                         onPressed: onMostrarModalCrearCentro,
                       ),
                     ],
@@ -238,12 +262,13 @@ class DoctorSetupSedeCard extends StatelessWidget {
                     children: [
                       TextFormField(
                         controller: sede.nombreSedeCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Nombre del Consultorio Privado',
-                          hintText: 'Ej. Consultorio de Dr. Mendoza',
-                          helperText: 'Sugerencia automática de tu consultorio.',
+                        style: TextStyle(color: theme.primaryText),
+                        decoration: InputDecoration(
+                          labelText: isEs ? 'Nombre del Consultorio Privado' : 'Private Office Name',
+                          hintText: isEs ? 'Ej. Consultorio de Dr. Mendoza' : 'E.g. Dr. Mendoza Medical Office',
+                          helperText: isEs ? 'Sugerencia automática de tu consultorio.' : 'Automatic suggestion for your office.',
                           isDense: true,
-                          border: OutlineInputBorder(),
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -251,10 +276,10 @@ class DoctorSetupSedeCard extends StatelessWidget {
                         spacing: 6,
                         runSpacing: 4,
                         children: sugerenciasNombre.map((sug) => ActionChip(
-                          avatar: const Icon(Icons.auto_awesome, size: 13, color: Color(0xFF0284C7)),
-                          label: Text(sug, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF0369A1))),
-                          backgroundColor: const Color(0xFFF0F9FF),
-                          side: const BorderSide(color: Color(0xFFBAE6FD)),
+                          avatar: Icon(Icons.auto_awesome, size: 13, color: accentBlue),
+                          label: Text(sug, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: accentBlue)),
+                          backgroundColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.18 : 0.10),
+                          side: BorderSide(color: const Color(0xFF0284C7).withValues(alpha: 0.45)),
                           onPressed: () {
                             sede.nombreSedeCtrl.text = sug;
                             onActualizarUI();
@@ -269,19 +294,20 @@ class DoctorSetupSedeCard extends StatelessWidget {
                       Expanded(
                         child: TextFormField(
                           controller: sede.direccionCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Dirección o Punto de Referencia',
-                            hintText: 'Calle, avenida, edificio...',
+                          style: TextStyle(color: theme.primaryText),
+                          decoration: InputDecoration(
+                            labelText: isEs ? 'Dirección o Punto de Referencia' : 'Address or Landmark',
+                            hintText: isEs ? 'Calle, avenida, edificio...' : 'Street, avenue, building...',
                             isDense: true,
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.pin_drop_rounded, size: 18),
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.pin_drop_rounded, size: 18),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       IconButton.filled(
                         style: IconButton.styleFrom(backgroundColor: const Color(0xFF0284C7), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                        tooltip: 'Seleccionar ubicación en el mapa',
+                        tooltip: isEs ? 'Seleccionar ubicación en el mapa' : 'Select location on map',
                         icon: const Icon(Icons.map_rounded, color: Colors.white, size: 20),
                         onPressed: () async {
                           final dir = sede.direccionCtrl.text.trim();
@@ -324,8 +350,10 @@ class DoctorSetupSedeCard extends StatelessWidget {
                           const SizedBox(width: 5),
                           Expanded(
                             child: Text(
-                              'GPS: (${sede.latitud!.toStringAsFixed(4)}, ${sede.longitud!.toStringAsFixed(4)}) • Toca para previsualizar',
-                              style: const TextStyle(fontSize: 11, color: Color(0xFF047857), fontWeight: FontWeight.bold),
+                              isEs
+                                  ? 'GPS: (${sede.latitud!.toStringAsFixed(4)}, ${sede.longitud!.toStringAsFixed(4)}) • Toca para previsualizar'
+                                  : 'GPS: (${sede.latitud!.toStringAsFixed(4)}, ${sede.longitud!.toStringAsFixed(4)}) • Tap to preview',
+                              style: TextStyle(fontSize: 11, color: theme.isDark ? const Color(0xFF34D399) : const Color(0xFF047857), fontWeight: FontWeight.bold),
                             ),
                           ),
                         ]),
@@ -338,14 +366,16 @@ class DoctorSetupSedeCard extends StatelessWidget {
                     Expanded(
                       child: TextFormField(
                         controller: sede.pisoCtrl,
-                        decoration: const InputDecoration(labelText: 'Piso / Nivel (Opcional)', hintText: 'Ej. Piso 3, PB', isDense: true, border: OutlineInputBorder()),
+                        style: TextStyle(color: theme.primaryText),
+                        decoration: InputDecoration(labelText: isEs ? 'Piso / Nivel (Opcional)' : 'Floor / Level (Optional)', hintText: isEs ? 'Ej. Piso 3, PB' : 'E.g. Floor 3, GF', isDense: true, border: const OutlineInputBorder()),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: TextFormField(
                         controller: sede.numeroLocalCtrl,
-                        decoration: const InputDecoration(labelText: 'Nº Local / Consultorio (Opcional)', hintText: 'Ej. 304, Local 5', isDense: true, border: OutlineInputBorder()),
+                        style: TextStyle(color: theme.primaryText),
+                        decoration: InputDecoration(labelText: isEs ? 'Nº Local / Consultorio (Opcional)' : 'Suite / Office # (Optional)', hintText: isEs ? 'Ej. 304, Local 5' : 'E.g. 304, Suite 5', isDense: true, border: const OutlineInputBorder()),
                       ),
                     ),
                   ],
@@ -358,16 +388,21 @@ class DoctorSetupSedeCard extends StatelessWidget {
                       child: TextFormField(
                         controller: sede.telefonoCtrl,
                         keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(labelText: 'Teléfono de Contacto (Opcional)', isDense: true, border: OutlineInputBorder(), prefixIcon: Icon(Icons.phone_rounded, size: 16)),
+                        style: TextStyle(color: theme.primaryText),
+                        decoration: InputDecoration(labelText: isEs ? 'Teléfono de Contacto (Opcional)' : 'Contact Phone (Optional)', isDense: true, border: const OutlineInputBorder(), prefixIcon: const Icon(Icons.phone_rounded, size: 16)),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       flex: 2,
                       child: FilterChip(
-                        label: Text(sede.telefonoVisible ? 'Visible' : 'Oculto', style: const TextStyle(fontSize: 11)),
+                        label: Text(
+                          sede.telefonoVisible ? (isEs ? 'Visible' : 'Visible') : (isEs ? 'Oculto' : 'Hidden'),
+                          style: TextStyle(fontSize: 11, color: sede.telefonoVisible ? accentBlue : theme.secondaryText),
+                        ),
                         selected: sede.telefonoVisible,
-                        selectedColor: const Color(0xFFE0F2FE),
+                        backgroundColor: theme.surfaceTint,
+                        selectedColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.24 : 0.16),
                         onSelected: (val) {
                           sede.telefonoVisible = val;
                           onActualizarUI();
@@ -376,18 +411,23 @@ class DoctorSetupSedeCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider()),
+                Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Divider(color: theme.borderColor)),
                 Row(
                   children: [
-                    const Icon(Icons.access_time_filled_rounded, size: 18, color: Color(0xFF059669)),
+                    Icon(Icons.access_time_filled_rounded, size: 18, color: theme.isDark ? const Color(0xFF34D399) : const Color(0xFF059669)),
                     const SizedBox(width: 6),
-                    Text('Días y Horarios en esta sede:', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A))),
+                    Text(isEs ? 'Días y Horarios en esta sede:' : 'Days & Hours at this clinic:', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
                   ],
                 ),
                 if (diasLibres.isNotEmpty && index > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 4, bottom: 6),
-                    child: Text('Días libres restantes: ${diasLibres.map((d) => DoctorSetupSedeEntry.nombreDiaCorto(d)).join(", ")}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF059669), fontWeight: FontWeight.w600)),
+                    child: Text(
+                      isEs
+                          ? 'Días libres restantes: ${diasLibres.map((d) => DoctorSetupSedeEntry.nombreDiaCorto(d)).join(", ")}'
+                          : 'Remaining open days: ${diasLibres.map((d) => DoctorSetupSedeEntry.nombreDiaCorto(d)).join(", ")}',
+                      style: TextStyle(fontSize: 11.5, color: theme.isDark ? const Color(0xFF34D399) : const Color(0xFF059669), fontWeight: FontWeight.w600),
+                    ),
                   ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -406,10 +446,22 @@ class DoctorSetupSedeCard extends StatelessWidget {
                       labelStyle: TextStyle(
                         fontSize: 11.5,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                        color: isSelected ? Colors.white : (nombreOtraSede != null ? Colors.orange.shade800 : const Color(0xFF334155)),
+                        color: isSelected
+                            ? Colors.white
+                            : (nombreOtraSede != null
+                                ? (theme.isDark ? const Color(0xFFFBBF24) : Colors.orange.shade800)
+                                : theme.primaryText),
                       ),
-                      backgroundColor: nombreOtraSede != null ? Colors.orange.shade50 : const Color(0xFFF1F5F9),
-                      side: BorderSide(color: isSelected ? const Color(0xFF0284C7) : (nombreOtraSede != null ? Colors.orange.shade300 : const Color(0xFFCBD5E1))),
+                      backgroundColor: nombreOtraSede != null
+                          ? const Color(0xFFD97706).withValues(alpha: theme.isDark ? 0.18 : 0.10)
+                          : theme.surfaceTint,
+                      side: BorderSide(
+                        color: isSelected
+                            ? const Color(0xFF0284C7)
+                            : (nombreOtraSede != null
+                                ? const Color(0xFFD97706).withValues(alpha: 0.45)
+                                : theme.borderColor),
+                      ),
                       onSelected: (val) => _onToggleDia(context, dia, val),
                     );
                   }),
@@ -419,7 +471,7 @@ class DoctorSetupSedeCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: DoctorSetupTimePickerBox(
-                        label: 'Hora Inicio',
+                        label: isEs ? 'Hora Inicio' : 'Start Time',
                         timeStr: DoctorSetupSedeEntry.formatearTime(sede.horaInicio),
                         icon: Icons.access_time_rounded,
                         onTap: () => _seleccionarHora(context, true),
@@ -428,7 +480,7 @@ class DoctorSetupSedeCard extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: DoctorSetupTimePickerBox(
-                        label: 'Hora Fin',
+                        label: isEs ? 'Hora Fin' : 'End Time',
                         timeStr: DoctorSetupSedeEntry.formatearTime(sede.horaFin),
                         icon: Icons.access_time_filled_rounded,
                         onTap: () => _seleccionarHora(context, false),
@@ -440,11 +492,11 @@ class DoctorSetupSedeCard extends StatelessWidget {
                 Row(
                   children: [
                     Checkbox(value: sede.tienePausaAlmuerzo, onChanged: (val) { sede.tienePausaAlmuerzo = val ?? false; onActualizarUI(); }),
-                    const Text('Pausa de Almuerzo', style: TextStyle(fontSize: 12)),
+                    Text(isEs ? 'Pausa de Almuerzo' : 'Lunch Break', style: TextStyle(fontSize: 12, color: theme.primaryText)),
                     if (sede.tienePausaAlmuerzo) ...[
                       const SizedBox(width: 8),
                       TextButton(onPressed: () => _seleccionarHoraAlmuerzo(context, true), child: Text(DoctorSetupSedeEntry.formatearTime(sede.horaInicioAlmuerzo), style: const TextStyle(fontSize: 11.5))),
-                      const Text('-', style: TextStyle(fontSize: 11)),
+                      Text('-', style: TextStyle(fontSize: 11, color: theme.secondaryText)),
                       TextButton(onPressed: () => _seleccionarHoraAlmuerzo(context, false), child: Text(DoctorSetupSedeEntry.formatearTime(sede.horaFinAlmuerzo), style: const TextStyle(fontSize: 11.5))),
                     ],
                   ],
@@ -456,10 +508,12 @@ class DoctorSetupSedeCard extends StatelessWidget {
                       child: DropdownButtonFormField<String>(
                         key: ValueKey(sede.modalidadAtencion),
                         initialValue: sede.modalidadAtencion,
-                        decoration: const InputDecoration(labelText: 'Modalidad', isDense: true, border: OutlineInputBorder()),
-                        items: const [
-                          DropdownMenuItem(value: 'cita_previa', child: Text('Por Horario (Cita Previa)', style: TextStyle(fontSize: 12))),
-                          DropdownMenuItem(value: 'orden_llegada', child: Text('Orden de Llegada (Cupos)', style: TextStyle(fontSize: 12))),
+                        dropdownColor: theme.cardSurface,
+                        style: TextStyle(fontSize: 12, color: theme.primaryText),
+                        decoration: InputDecoration(labelText: isEs ? 'Modalidad' : 'Mode', isDense: true, border: const OutlineInputBorder()),
+                        items: [
+                          DropdownMenuItem(value: 'cita_previa', child: Text(isEs ? 'Por Horario (Cita Previa)' : 'Fixed Time (Appointment)', style: TextStyle(fontSize: 12, color: theme.primaryText))),
+                          DropdownMenuItem(value: 'orden_llegada', child: Text(isEs ? 'Orden de Llegada (Cupos)' : 'Walk-in Order (Quota)', style: TextStyle(fontSize: 12, color: theme.primaryText))),
                         ],
                         onChanged: (val) { if (val != null) { sede.modalidadAtencion = val; onActualizarUI(); } },
                       ),
@@ -470,8 +524,10 @@ class DoctorSetupSedeCard extends StatelessWidget {
                       child: DropdownButtonFormField<int>(
                         key: ValueKey(sede.duracionMinutos),
                         initialValue: sede.duracionMinutos,
-                        decoration: const InputDecoration(labelText: 'Duración', isDense: true, border: OutlineInputBorder()),
-                        items: const [15, 20, 30, 45, 60].map((m) => DropdownMenuItem(value: m, child: Text('$m min', style: const TextStyle(fontSize: 12)))).toList(),
+                        dropdownColor: theme.cardSurface,
+                        style: TextStyle(fontSize: 12, color: theme.primaryText),
+                        decoration: InputDecoration(labelText: isEs ? 'Duración' : 'Duration', isDense: true, border: const OutlineInputBorder()),
+                        items: const [15, 20, 30, 45, 60].map((m) => DropdownMenuItem(value: m, child: Text('$m min', style: TextStyle(fontSize: 12, color: theme.primaryText)))).toList(),
                         onChanged: (val) { if (val != null) { sede.duracionMinutos = val; onActualizarUI(); } },
                       ),
                     ),

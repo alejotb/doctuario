@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/i18n_service.dart';
 import 'agenda_appointment_item_card.dart';
 import '../dialogs/manage_day_appointments_dialog.dart';
@@ -95,7 +96,8 @@ class AgendaTimelineList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final esOrdenLlegada = sedeActual?.modalidadAtencion == 'orden_llegada';
     final now = DateTime.now();
     final hoy = DateTime(now.year, now.month, now.day);
@@ -123,20 +125,22 @@ class AgendaTimelineList extends StatelessWidget {
             ? (isEs ? 'Selecciona un horario disponible para la cita' : 'Select an available time slot for the appointment')
             : (isEs ? '${citasDelDia.length} citas registradas • Por Horario' : '${citasDelDia.length} appointments • By Time Slot');
 
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: modoSeleccionTurno ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
+          color: modoSeleccionTurno ? accentBlue : theme.borderColor,
           width: modoSeleccionTurno ? 1.5 : 1.0,
         ),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: theme.isDark ? 0.16 : 0.02), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (modoSeleccionTurno) _buildBannerModoSeleccionTurno(isEs),
+          if (modoSeleccionTurno) _buildBannerModoSeleccionTurno(theme, isEs),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
@@ -148,14 +152,14 @@ class AgendaTimelineList extends StatelessWidget {
                     children: [
                       Text(
                         fechaTitulo,
-                        style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                        style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         subtituloModalidad,
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: modoSeleccionTurno ? const Color(0xFF0284C7) : Colors.grey.shade500,
+                          color: modoSeleccionTurno ? accentBlue : theme.secondaryText,
                           fontWeight: modoSeleccionTurno ? FontWeight.w600 : FontWeight.normal,
                         ),
                       ),
@@ -182,8 +186,9 @@ class AgendaTimelineList extends StatelessWidget {
                   DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: filtroEstado,
+                      dropdownColor: theme.cardSurface,
                       isDense: true,
-                      style: const TextStyle(fontSize: 12, color: Colors.black87),
+                      style: TextStyle(fontSize: 12, color: theme.primaryText),
                       items: [
                         DropdownMenuItem(value: 'todos', child: Text(isEs ? 'Todos' : 'All')),
                         DropdownMenuItem(value: 'en_sala', child: Text(isEs ? 'En sala' : 'Waiting')),
@@ -199,44 +204,45 @@ class AgendaTimelineList extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1),
+          Divider(height: 1, color: theme.borderColor),
           if (esOrdenLlegada) ...[
-            _buildCuposOrdenLlegadaCard(context, esDiaPasado, isEs),
+            _buildCuposOrdenLlegadaCard(context, theme, esDiaPasado, isEs),
             if (citasFiltradas.isEmpty)
-              _buildEmptyCitasState(isEs ? 'No hay pacientes en cola para este día.' : 'No patients in queue for this day.', esDiaPasado: esDiaPasado, isEs: isEs)
+              _buildEmptyCitasState(theme, isEs ? 'No hay pacientes en cola para este día.' : 'No patients in queue for this day.', esDiaPasado: esDiaPasado, isEs: isEs)
             else
               ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: citasFiltradas.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
+                separatorBuilder: (_, __) => Divider(height: 1, color: theme.borderColor),
                 itemBuilder: (context, idx) => _buildItemCard(citasFiltradas[idx]),
               ),
           ] else ...[
             if (modoSeleccionTurno)
-              _buildGrillaSeleccionTurno(context, citasFiltradas, esDiaPasado, isEs)
+              _buildGrillaSeleccionTurno(context, theme, citasFiltradas, esDiaPasado, isEs)
             else
-              _buildListaCitasNormal(context, citasFiltradas, esDiaPasado, isEs),
+              _buildListaCitasNormal(context, theme, citasFiltradas, esDiaPasado, isEs),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildBannerModoSeleccionTurno(bool isEs) {
+  Widget _buildBannerModoSeleccionTurno(FlutterFlowTheme theme, bool isEs) {
+    final blueFg = theme.isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E40AF);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: const BoxDecoration(
-        color: Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(15)),
-        border: Border(bottom: BorderSide(color: Color(0xFFBFDBFE))),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.18 : 0.08),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+        border: Border(bottom: BorderSide(color: const Color(0xFF0284C7).withValues(alpha: 0.35))),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(color: const Color(0xFFDBEAFE), borderRadius: BorderRadius.circular(8)),
-            child: const Icon(Icons.touch_app_rounded, color: Color(0xFF1D4ED8), size: 18),
+            decoration: BoxDecoration(color: const Color(0xFF0284C7).withValues(alpha: 0.2), borderRadius: BorderRadius.circular(8)),
+            child: Icon(Icons.touch_app_rounded, color: blueFg, size: 18),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -245,11 +251,11 @@ class AgendaTimelineList extends StatelessWidget {
               children: [
                 Text(
                   isEs ? 'Selecciona la fecha y hora' : 'Select date and time',
-                  style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold, color: const Color(0xFF1E40AF)),
+                  style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold, color: blueFg),
                 ),
                 Text(
                   isEs ? 'Elige un día arriba y toca el horario disponible para agendar.' : 'Pick a day above and tap an available time slot to schedule.',
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF3B82F6)),
+                  style: TextStyle(fontSize: 11, color: theme.secondaryText),
                 ),
               ],
             ),
@@ -258,7 +264,7 @@ class AgendaTimelineList extends StatelessWidget {
             TextButton.icon(
               onPressed: onCancelarModoTurno,
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFFDC2626),
+                foregroundColor: const Color(0xFFEF4444),
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               ),
@@ -270,9 +276,10 @@ class AgendaTimelineList extends StatelessWidget {
     );
   }
 
-  Widget _buildListaCitasNormal(BuildContext context, List<CitasRow> citas, bool esDiaPasado, bool isEs) {
+  Widget _buildListaCitasNormal(BuildContext context, FlutterFlowTheme theme, List<CitasRow> citas, bool esDiaPasado, bool isEs) {
     if (citas.isEmpty) {
       return _buildEmptyCitasState(
+        theme,
         isEs ? 'No hay citas programadas para este día.' : 'No appointments scheduled for this day.',
         esDiaPasado: esDiaPasado,
         isEs: isEs,
@@ -282,12 +289,12 @@ class AgendaTimelineList extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: citas.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => Divider(height: 1, color: theme.borderColor),
       itemBuilder: (context, idx) => _buildItemCard(citas[idx]),
     );
   }
 
-  Widget _buildEmptyCitasState(String mensaje, {required bool esDiaPasado, required bool isEs}) {
+  Widget _buildEmptyCitasState(FlutterFlowTheme theme, String mensaje, {required bool esDiaPasado, required bool isEs}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
       child: Center(
@@ -295,13 +302,13 @@ class AgendaTimelineList extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: const BoxDecoration(color: Color(0xFFF1F5F9), shape: BoxShape.circle),
-              child: Icon(Icons.calendar_today_outlined, size: 30, color: Colors.grey.shade400),
+              decoration: BoxDecoration(color: theme.surfaceTint, shape: BoxShape.circle),
+              child: Icon(Icons.calendar_today_outlined, size: 30, color: theme.secondaryText.withValues(alpha: 0.65)),
             ),
             const SizedBox(height: 12),
             Text(
               mensaje,
-              style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold, color: const Color(0xFF475569)),
+              style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.primaryText),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 4),
@@ -309,7 +316,7 @@ class AgendaTimelineList extends StatelessWidget {
               esDiaPasado
                   ? (isEs ? 'Esta fecha ya ha concluido.' : 'This date has already passed.')
                   : (isEs ? 'Presiona "Nueva Cita" para programar pacientes en este día.' : 'Press "New Appointment" to schedule patients for this day.'),
-              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500),
+              style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
               textAlign: TextAlign.center,
             ),
             if (!esDiaPasado && onActivarModoTurno != null) ...[
@@ -334,7 +341,9 @@ class AgendaTimelineList extends StatelessWidget {
     );
   }
 
-  Widget _buildGrillaSeleccionTurno(BuildContext context, List<CitasRow> citasFiltradas, bool esDiaPasado, bool isEs) {
+  Widget _buildGrillaSeleccionTurno(BuildContext context, FlutterFlowTheme theme, List<CitasRow> citasFiltradas, bool esDiaPasado, bool isEs) {
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final greenFg = theme.isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
     final Map<String, List<CitasRow>> citasPorHora = {};
     for (final c in citasFiltradas) {
       final horaDt = c.fechaHoraEstimadaActual ?? c.fechaHora;
@@ -348,7 +357,7 @@ class AgendaTimelineList extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _horasEstandar.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => Divider(height: 1, color: theme.borderColor),
       itemBuilder: (context, idx) {
         final horaStr = _horasEstandar[idx];
         final citasEnEstaHora = citasPorHora[horaStr] ?? [];
@@ -361,29 +370,33 @@ class AgendaTimelineList extends StatelessWidget {
 
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          color: estaEnElPasado ? const Color(0xFFF8FAFC) : Colors.white,
+          color: estaEnElPasado ? theme.surfaceTint : theme.cardSurface,
           child: Row(
             children: [
               SizedBox(
                 width: 65,
                 child: Text(
                   horaStr,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: estaEnElPasado ? Colors.grey.shade400 : const Color(0xFF0284C7)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: estaEnElPasado ? theme.secondaryText.withValues(alpha: 0.6) : accentBlue),
                 ),
               ),
               const SizedBox(width: 8),
               if (estaEnElPasado) ...[
-                Icon(Icons.history_toggle_off_rounded, size: 14, color: Colors.grey.shade400),
+                Icon(Icons.history_toggle_off_rounded, size: 14, color: theme.secondaryText.withValues(alpha: 0.6)),
                 const SizedBox(width: 6),
                 Text(
                   isEs ? 'No disponible (Hora concluida)' : 'Unavailable (Time passed)',
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade400, fontStyle: FontStyle.italic),
+                  style: TextStyle(fontSize: 11, color: theme.secondaryText.withValues(alpha: 0.6), fontStyle: FontStyle.italic),
                 ),
               ] else ...[
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: const Color(0xFFF0FDF4), borderRadius: BorderRadius.circular(4), border: Border.all(color: const Color(0xFFBBF7D0))),
-                  child: Text(isEs ? 'Disponible' : 'Available', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.2 : 0.1),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.45)),
+                  ),
+                  child: Text(isEs ? 'Disponible' : 'Available', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: greenFg)),
                 ),
                 const Spacer(),
                 ElevatedButton.icon(
@@ -407,34 +420,39 @@ class AgendaTimelineList extends StatelessWidget {
     );
   }
 
-  Widget _buildCuposOrdenLlegadaCard(BuildContext context, bool esDiaPasado, bool isEs) {
+  Widget _buildCuposOrdenLlegadaCard(BuildContext context, FlutterFlowTheme theme, bool esDiaPasado, bool isEs) {
     final limite = limitePacientesDia ?? 20;
     final ocupados = citasDelDia.length;
     final disponibles = (limite - ocupados).clamp(0, 999);
     final porcentaje = (ocupados / limite).clamp(0.0, 1.0);
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
 
     return Container(
       margin: const EdgeInsets.all(14),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE2E8F0))),
+      decoration: BoxDecoration(color: theme.surfaceTint, borderRadius: BorderRadius.circular(12), border: Border.all(color: theme.borderColor)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.confirmation_number_outlined, size: 18, color: Color(0xFF0284C7)),
+              Icon(Icons.confirmation_number_outlined, size: 18, color: accentBlue),
               const SizedBox(width: 8),
               Text(
                 isEs ? 'Control de Cupos del Día (Orden de Llegada):' : 'Daily Walk-in Quota Control:',
-                style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold),
+                style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText),
               ),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: ocupados >= limite ? const Color(0xFFFEE2E2) : const Color(0xFFE0F2FE), borderRadius: BorderRadius.circular(6)),
+                decoration: BoxDecoration(
+                  color: (ocupados >= limite ? const Color(0xFFEF4444) : const Color(0xFF0284C7))
+                      .withValues(alpha: theme.isDark ? 0.22 : 0.14),
+                  borderRadius: BorderRadius.circular(6),
+                ),
                 child: Text(
                   isEs ? '$ocupados / $limite Ocupados' : '$ocupados / $limite Filled',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: ocupados >= limite ? const Color(0xFFDC2626) : const Color(0xFF0284C7)),
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: ocupados >= limite ? const Color(0xFFEF4444) : accentBlue),
                 ),
               ),
             ],
@@ -445,7 +463,7 @@ class AgendaTimelineList extends StatelessWidget {
             child: LinearProgressIndicator(
               value: porcentaje,
               minHeight: 7,
-              backgroundColor: const Color(0xFFE2E8F0),
+              backgroundColor: theme.borderColor,
               valueColor: AlwaysStoppedAnimation<Color>(ocupados >= limite ? const Color(0xFFEF4444) : const Color(0xFF0284C7)),
             ),
           ),
@@ -453,7 +471,7 @@ class AgendaTimelineList extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(isEs ? 'Quedan $disponibles cupos disponibles.' : '$disponibles slots remaining.', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600)),
+              Text(isEs ? 'Quedan $disponibles cupos disponibles.' : '$disponibles slots remaining.', style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
               if (!esDiaPasado && disponibles > 0)
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7), foregroundColor: Colors.white, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4)),
@@ -462,7 +480,7 @@ class AgendaTimelineList extends StatelessWidget {
                   onPressed: () => onAgendarEnHorario(fechaSeleccionada, '08:00 AM'),
                 )
               else if (esDiaPasado)
-                Text(isEs ? 'Jornada concluida (Fecha pasada)' : 'Shift ended (Past date)', style: const TextStyle(fontSize: 11, color: Colors.grey, fontStyle: FontStyle.italic)),
+                Text(isEs ? 'Jornada concluida (Fecha pasada)' : 'Shift ended (Past date)', style: TextStyle(fontSize: 11, color: theme.secondaryText, fontStyle: FontStyle.italic)),
             ],
           ),
         ],

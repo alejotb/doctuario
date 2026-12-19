@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../backend/supabase/supabase.dart';
+import '../../flutter_flow/flutter_flow_theme.dart';
+import '../../services/i18n_service.dart';
 import '../../services/medical_exam_service.dart';
 import '../../services/venezuela_locations.dart';
 
@@ -129,20 +131,23 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
   }
 
   Future<void> _subirEstudio() async {
+    final isEs = context.isEs;
     if (_pacienteSeleccionado == null) {
-      _mostrarAlerta('Por favor selecciona un paciente.');
+      _mostrarAlerta(isEs ? 'Por favor selecciona un paciente.' : 'Please select a patient.');
       return;
     }
     if (_archivoSeleccionado == null || _archivoSeleccionado!.bytes == null) {
-      _mostrarAlerta('Debes adjuntar el archivo del estudio (PDF, Imagen o formato médico).');
+      _mostrarAlerta(isEs
+          ? 'Debes adjuntar el archivo del estudio (PDF, Imagen o formato médico).'
+          : 'You must attach the study file (PDF, image, or medical format).');
       return;
     }
 
-    String tituloFinal = _estudioEspecificoSeleccionado ?? 'Estudio Clínico';
+    String tituloFinal = _estudioEspecificoSeleccionado ?? (isEs ? 'Estudio Clínico' : 'Clinical Study');
     if (_esOtroEstudioPersonalizado) {
       final custom = _tituloOtroCtrl.text.trim();
       if (custom.isEmpty) {
-        _mostrarAlerta('Ingresa el nombre específico del estudio.');
+        _mostrarAlerta(isEs ? 'Ingresa el nombre específico del estudio.' : 'Enter the specific study name.');
         return;
       }
       tituloFinal = custom;
@@ -168,15 +173,17 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('✅ Estudio registrado con estatus "Por revisar".'),
-            backgroundColor: Color(0xFF10B981),
+          SnackBar(
+            content: Text(isEs
+                ? '✅ Estudio registrado con estatus "Por revisar".'
+                : '✅ Study saved with status "Pending review".'),
+            backgroundColor: const Color(0xFF10B981),
           ),
         );
         widget.onExamenSubido?.call();
       }
     } catch (e) {
-      _mostrarAlerta('Error al subir el estudio: $e');
+      _mostrarAlerta('${isEs ? "Error al subir el estudio" : "Error uploading study"}: $e');
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -188,7 +195,10 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     return Dialog(
+      backgroundColor: theme.cardSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 580, maxHeight: 720),
@@ -198,26 +208,26 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(context),
-              const Divider(height: 20),
+              _buildHeader(context, theme, isEs),
+              Divider(height: 20, color: theme.borderColor),
               Expanded(
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildPacienteSelectorSection(),
+                      _buildPacienteSelectorSection(theme, isEs),
                       const SizedBox(height: 14),
-                      _buildEstudioSelectionSection(),
+                      _buildEstudioSelectionSection(theme, isEs),
                       const SizedBox(height: 14),
-                      _buildFileAttachmentSection(),
+                      _buildFileAttachmentSection(theme, isEs),
                       const SizedBox(height: 14),
-                      _buildSharingConfigSection(),
+                      _buildSharingConfigSection(theme, isEs),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 14),
-              _buildActionButtons(context),
+              _buildActionButtons(context, theme, isEs),
             ],
           ),
         ),
@@ -225,12 +235,12 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, FlutterFlowTheme theme, bool isEs) {
     return Row(
       children: [
         Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: const Color(0xFF0284C7).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+          decoration: BoxDecoration(color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(8)),
           child: const Icon(Icons.upload_file_rounded, color: Color(0xFF0284C7), size: 22),
         ),
         const SizedBox(width: 10),
@@ -238,29 +248,29 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Subir Estudio del Paciente', style: GoogleFonts.mooli(fontSize: 17, fontWeight: FontWeight.bold)),
-              Text('Selecciona el estudio (quedará por revisar)', style: GoogleFonts.mooli(fontSize: 11, color: Colors.grey.shade600)),
+              Text(isEs ? 'Subir Estudio del Paciente' : 'Upload Patient Study', style: GoogleFonts.mooli(fontSize: 17, fontWeight: FontWeight.bold, color: theme.primaryText)),
+              Text(isEs ? 'Selecciona el estudio (quedará por revisar)' : 'Select the study (will be pending review)', style: GoogleFonts.mooli(fontSize: 11, color: theme.secondaryText)),
             ],
           ),
         ),
-        IconButton(onPressed: _guardando ? null : () => Navigator.pop(context), icon: const Icon(Icons.close, size: 20)),
+        IconButton(onPressed: _guardando ? null : () => Navigator.pop(context), icon: Icon(Icons.close, size: 20, color: theme.secondaryText)),
       ],
     );
   }
 
-  Widget _buildPacienteSelectorSection() {
+  Widget _buildPacienteSelectorSection(FlutterFlowTheme theme, bool isEs) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('1. Seleccionar Paciente', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold)),
+        Text(isEs ? '1. Seleccionar Paciente' : '1. Select Patient', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
         const SizedBox(height: 6),
         if (_pacienteSeleccionado != null)
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0FDF4),
+              color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.16 : 0.08),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFF86EFAC)),
+              border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.45)),
             ),
             child: Row(
               children: [
@@ -270,13 +280,13 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_pacienteSeleccionado!.nombre ?? 'Sin nombre', style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13)),
-                      Text('CI: ${_pacienteSeleccionado!.cedula ?? "N/D"} | Tel: ${_pacienteSeleccionado!.telefono ?? "N/D"}',
-                          style: GoogleFonts.mooli(fontSize: 11, color: Colors.grey.shade700)),
+                      Text(_pacienteSeleccionado!.nombre ?? (isEs ? 'Sin nombre' : 'Unnamed'), style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText)),
+                      Text('ID: ${_pacienteSeleccionado!.cedula ?? "N/D"} | Tel: ${_pacienteSeleccionado!.telefono ?? "N/D"}',
+                          style: GoogleFonts.mooli(fontSize: 11, color: theme.secondaryText)),
                     ],
                   ),
                 ),
-                TextButton(onPressed: () => setState(() => _pacienteSeleccionado = null), child: const Text('Cambiar', style: TextStyle(fontSize: 12))),
+                TextButton(onPressed: () => setState(() => _pacienteSeleccionado = null), child: Text(isEs ? 'Cambiar' : 'Change', style: const TextStyle(fontSize: 12))),
               ],
             ),
           )
@@ -284,7 +294,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
           TextField(
             controller: _searchCtrl,
             decoration: InputDecoration(
-              hintText: 'Buscar paciente por nombre o cédula...',
+              hintText: isEs ? 'Buscar paciente por nombre o cédula...' : 'Search patient by name or ID...',
               prefixIcon: const Icon(Icons.search, size: 18),
               suffixIcon: _buscando ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : null,
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -296,17 +306,17 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
             const SizedBox(height: 4),
             Container(
               constraints: const BoxConstraints(maxHeight: 140),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.grey.shade300)),
+              decoration: BoxDecoration(color: theme.surfaceTint, borderRadius: BorderRadius.circular(8), border: Border.all(color: theme.borderColor)),
               child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: _pacientesEncontrados.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
+                separatorBuilder: (_, __) => Divider(height: 1, color: theme.borderColor),
                 itemBuilder: (context, idx) {
                   final p = _pacientesEncontrados[idx];
                   return ListTile(
                     dense: true,
-                    title: Text(p.nombre ?? 'Sin nombre', style: GoogleFonts.mooli(fontWeight: FontWeight.w600, fontSize: 13)),
-                    subtitle: Text('CI: ${p.cedula ?? "N/D"} • ${p.telefono ?? "N/D"}', style: const TextStyle(fontSize: 11)),
+                    title: Text(p.nombre ?? (isEs ? 'Sin nombre' : 'Unnamed'), style: GoogleFonts.mooli(fontWeight: FontWeight.w600, fontSize: 13, color: theme.primaryText)),
+                    subtitle: Text('ID: ${p.cedula ?? "N/D"} • ${p.telefono ?? "N/D"}', style: TextStyle(fontSize: 11, color: theme.secondaryText)),
                     onTap: () => setState(() { _pacienteSeleccionado = p; _pacientesEncontrados = []; _searchCtrl.clear(); }),
                   );
                 },
@@ -318,19 +328,20 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
     );
   }
 
-  Widget _buildEstudioSelectionSection() {
+  Widget _buildEstudioSelectionSection(FlutterFlowTheme theme, bool isEs) {
     final categorias = MedicalExamService.catalogoEstudiosPorTipo.keys.toList();
     final estudiosDisponibles = MedicalExamService.catalogoEstudiosPorTipo[_categoriaSeleccionada] ?? [];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('2. Clasificación del Estudio Realizado', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold)),
+        Text(isEs ? '2. Clasificación del Estudio Realizado' : '2. Study Classification', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
         const SizedBox(height: 6),
         DropdownButtonFormField<String>(
           initialValue: _categoriaSeleccionada,
+          dropdownColor: theme.cardSurface,
           decoration: InputDecoration(
-            labelText: 'Tipo de Estudio (Categoría)',
+            labelText: isEs ? 'Tipo de Estudio (Categoría)' : 'Study Type (Category)',
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
@@ -350,8 +361,9 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
         DropdownButtonFormField<String>(
           key: ValueKey(_categoriaSeleccionada),
           initialValue: _estudioEspecificoSeleccionado,
+          dropdownColor: theme.cardSurface,
           decoration: InputDecoration(
-            labelText: 'Estudio Específico Realizado *',
+            labelText: isEs ? 'Estudio Específico Realizado *' : 'Specific Study Performed *',
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
@@ -370,8 +382,8 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
           TextField(
             controller: _tituloOtroCtrl,
             decoration: InputDecoration(
-              labelText: 'Especifica el Nombre del Estudio *',
-              hintText: 'Ej. Panel Alergénico, Resonancia de Rodilla...',
+              labelText: isEs ? 'Especifica el Nombre del Estudio *' : 'Specify Study Name *',
+              hintText: isEs ? 'Ej. Panel Alergénico, Resonancia de Rodilla...' : 'E.g. Allergy Panel, Knee MRI...',
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             ),
@@ -382,7 +394,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
           controller: _notasCtrl,
           maxLines: 2,
           decoration: InputDecoration(
-            labelText: 'Notas u Observaciones Iniciales (Opcional)',
+            labelText: isEs ? 'Notas u Observaciones Iniciales (Opcional)' : 'Initial Notes / Observations (Optional)',
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
@@ -391,11 +403,11 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
     );
   }
 
-  Widget _buildFileAttachmentSection() {
+  Widget _buildFileAttachmentSection(FlutterFlowTheme theme, bool isEs) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('3. Archivo Adjunto (PDF o Imagen)', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold)),
+        Text(isEs ? '3. Archivo Adjunto (PDF o Imagen)' : '3. Attached File (PDF or Image)', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
         const SizedBox(height: 6),
         InkWell(
           onTap: _seleccionarArchivo,
@@ -404,10 +416,10 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: theme.surfaceTint,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: _archivoSeleccionado != null ? const Color(0xFF0284C7) : const Color(0xFFCBD5E1),
+                color: _archivoSeleccionado != null ? const Color(0xFF0284C7) : theme.borderColor,
                 width: 1.5,
               ),
             ),
@@ -423,19 +435,21 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
                       Expanded(
                         child: Text(
                           '${_archivoSeleccionado!.name} (${((_archivoSeleccionado!.size) / 1024).toStringAsFixed(1)} KB)',
-                          style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 12),
+                          style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 12, color: theme.primaryText),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const Icon(Icons.edit, size: 16, color: Colors.grey),
+                      Icon(Icons.edit, size: 16, color: theme.secondaryText),
                     ],
                   )
                 : Column(
                     children: [
                       const Icon(Icons.cloud_upload_outlined, size: 28, color: Color(0xFF0284C7)),
                       const SizedBox(height: 4),
-                      Text('Seleccionar archivo (PDF, JPG, PNG)',
-                          style: GoogleFonts.mooli(fontSize: 12, color: const Color(0xFF334155), fontWeight: FontWeight.w500)),
+                      Text(
+                        isEs ? 'Seleccionar archivo (PDF, JPG, PNG)' : 'Select file (PDF, JPG, PNG)',
+                        style: GoogleFonts.mooli(fontSize: 12, color: theme.primaryText, fontWeight: FontWeight.w500),
+                      ),
                     ],
                   ),
           ),
@@ -444,13 +458,13 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
     );
   }
 
-  Widget _buildSharingConfigSection() {
+  Widget _buildSharingConfigSection(FlutterFlowTheme theme, bool isEs) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: theme.surfaceTint,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: theme.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -458,7 +472,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('¿Compartir con el paciente?', style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              Text(isEs ? '¿Compartir con el paciente?' : 'Share with patient?', style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText)),
               Switch(
                 value: _compartirConPaciente,
                 activeThumbColor: const Color(0xFF0284C7),
@@ -467,15 +481,19 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
             ],
           ),
           const SizedBox(height: 2),
-          Text('Asocia correo de familiar/tutor si es un paciente sin correo:',
-              style: GoogleFonts.mooli(fontSize: 11, color: Colors.grey.shade600)),
+          Text(
+            isEs
+                ? 'Asocia correo de familiar/tutor si es un paciente sin correo:'
+                : 'Link a family/guardian email if the patient has none:',
+            style: GoogleFonts.mooli(fontSize: 11, color: theme.secondaryText),
+          ),
           const SizedBox(height: 8),
           TextField(
             controller: _correoFamiliarCtrl,
             keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(
-              labelText: 'Correo familiar / tutor responsable',
-              hintText: 'ej. tutor@correo.com',
+              labelText: isEs ? 'Correo familiar / tutor responsable' : 'Family / guardian email',
+              hintText: isEs ? 'ej. tutor@correo.com' : 'e.g. guardian@email.com',
               prefixIcon: const Icon(Icons.family_restroom, size: 18),
               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -486,11 +504,14 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
     );
   }
 
-  Widget _buildActionButtons(BuildContext context) {
+  Widget _buildActionButtons(BuildContext context, FlutterFlowTheme theme, bool isEs) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        TextButton(onPressed: _guardando ? null : () => Navigator.pop(context), child: Text('Cancelar', style: GoogleFonts.mooli(color: Colors.grey.shade700, fontSize: 13))),
+        TextButton(
+          onPressed: _guardando ? null : () => Navigator.pop(context),
+          child: Text(isEs ? 'Cancelar' : 'Cancel', style: GoogleFonts.mooli(color: theme.secondaryText, fontSize: 13)),
+        ),
         const SizedBox(width: 10),
         ElevatedButton.icon(
           onPressed: _guardando ? null : _subirEstudio,
@@ -502,7 +523,12 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
           icon: _guardando
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
               : const Icon(Icons.check_rounded, color: Colors.white, size: 16),
-          label: Text(_guardando ? 'Subiendo...' : 'Guardar (Por Revisar)', style: GoogleFonts.mooli(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+          label: Text(
+            _guardando
+                ? (isEs ? 'Subiendo...' : 'Uploading...')
+                : (isEs ? 'Guardar (Por Revisar)' : 'Save (Pending Review)'),
+            style: GoogleFonts.mooli(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+          ),
         ),
       ],
     );

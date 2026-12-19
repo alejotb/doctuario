@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/appointment_sync_service.dart';
+import '../../../services/i18n_service.dart';
 import '../../../components/skeleton_shimmer.dart';
 
 /// Componente interactivo para mostrar la disponibilidad del doctor:
@@ -109,6 +110,8 @@ class _DoctorAvailabilitySlotsWidgetState
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final locale = context.dateLocale;
     final horario = _horarioParaDiaActual;
     final esOrdenLlegada = horario?.modalidadAtencion == 'orden_llegada' ||
         _sedeActual?.modalidadAtencion == 'orden_llegada';
@@ -116,12 +119,12 @@ class _DoctorAvailabilitySlotsWidgetState
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.alternate),
+        border: Border.all(color: theme.borderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: theme.isDark ? 0.18 : 0.03),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -135,16 +138,25 @@ class _DoctorAvailabilitySlotsWidgetState
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.event_available_rounded, color: Color(0xFF0284C7), size: 20),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.20 : 0.10),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.event_available_rounded, color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 20),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Disponibilidad y Cupos en Vivo', style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: theme.primaryText)),
-                    Text('Elige el día para ver cupos u horarios libres', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600)),
+                    Text(
+                      isEs ? 'Disponibilidad y Cupos en Vivo' : 'Live Availability & Slots',
+                      style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: theme.primaryText),
+                    ),
+                    Text(
+                      isEs ? 'Elige el día para ver cupos u horarios libres' : 'Pick a day to see available slots or spots',
+                      style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
+                    ),
                   ],
                 ),
               ),
@@ -160,10 +172,17 @@ class _DoctorAvailabilitySlotsWidgetState
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      label: Text(sede.nombreSede ?? 'Consultorio', style: TextStyle(fontSize: 12, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, color: isSelected ? Colors.white : Colors.black87)),
+                      label: Text(
+                        sede.nombreSede ?? (isEs ? 'Consultorio' : 'Clinic'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          color: isSelected ? Colors.white : theme.primaryText,
+                        ),
+                      ),
                       selected: isSelected,
                       selectedColor: const Color(0xFF0284C7),
-                      backgroundColor: const Color(0xFFF1F5F9),
+                      backgroundColor: theme.surfaceTint,
                       onSelected: (_) => setState(() { _sedeSeleccionadaId = sede.id; _slotSeleccionado = null; }),
                     ),
                   );
@@ -183,7 +202,9 @@ class _DoctorAvailabilitySlotsWidgetState
                 final isSelected = idx == _diaSeleccionadoIdx;
                 final esHoy = idx == 0;
                 final esManana = idx == 1;
-                final nombreDia = esHoy ? 'HOY' : (esManana ? 'MAÑANA' : DateFormat('EEE', 'es').format(dia).toUpperCase());
+                final nombreDia = esHoy
+                    ? (isEs ? 'HOY' : 'TODAY')
+                    : (esManana ? (isEs ? 'MAÑANA' : 'TMRW') : DateFormat('EEE', locale).format(dia).toUpperCase());
 
                 return InkWell(
                   onTap: () => setState(() { _diaSeleccionadoIdx = idx; _slotSeleccionado = null; }),
@@ -193,17 +214,20 @@ class _DoctorAvailabilitySlotsWidgetState
                     width: 66,
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     decoration: BoxDecoration(
-                      color: isSelected ? const Color(0xFF0284C7) : const Color(0xFFF8FAFC),
+                      color: isSelected ? const Color(0xFF0284C7) : theme.surfaceTint,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: isSelected ? const Color(0xFF0284C7) : const Color(0xFFE2E8F0), width: isSelected ? 1.8 : 1.0),
+                      border: Border.all(
+                        color: isSelected ? const Color(0xFF0284C7) : theme.borderColor,
+                        width: isSelected ? 1.8 : 1.0,
+                      ),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(nombreDia, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isSelected ? Colors.white : Colors.grey.shade600)),
+                        Text(nombreDia, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isSelected ? Colors.white : theme.secondaryText)),
                         const SizedBox(height: 2),
-                        Text(dia.day.toString(), style: GoogleFonts.mooli(fontSize: 17, fontWeight: FontWeight.bold, color: isSelected ? Colors.white : const Color(0xFF0F172A))),
-                        Text(DateFormat('MMM', 'es').format(dia), style: TextStyle(fontSize: 10, color: isSelected ? Colors.white.withValues(alpha: 0.9) : Colors.grey.shade500)),
+                        Text(dia.day.toString(), style: GoogleFonts.mooli(fontSize: 17, fontWeight: FontWeight.bold, color: isSelected ? Colors.white : theme.primaryText)),
+                        Text(DateFormat('MMM', locale).format(dia), style: TextStyle(fontSize: 10, color: isSelected ? Colors.white.withValues(alpha: 0.9) : theme.secondaryText)),
                       ],
                     ),
                   ),
@@ -212,7 +236,7 @@ class _DoctorAvailabilitySlotsWidgetState
             ),
           ),
           const SizedBox(height: 14),
-          const Divider(height: 1),
+          Divider(height: 1, color: theme.borderColor),
           const SizedBox(height: 12),
           if (_isLoading)
             const SkeletonSlotsGrid(count: 8)
@@ -220,25 +244,36 @@ class _DoctorAvailabilitySlotsWidgetState
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE2E8F0))),
+              decoration: BoxDecoration(
+                color: theme.surfaceTint,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: theme.borderColor),
+              ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline, color: Colors.grey, size: 20),
+                  Icon(Icons.info_outline, color: theme.secondaryText, size: 20),
                   const SizedBox(width: 10),
-                  Expanded(child: Text('El especialista no tiene consultas programadas para este día.', style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700))),
+                  Expanded(
+                    child: Text(
+                      isEs
+                          ? 'El especialista no tiene consultas programadas para este día.'
+                          : 'The specialist has no consultations scheduled for this day.',
+                      style: TextStyle(fontSize: 12.5, color: theme.secondaryText),
+                    ),
+                  ),
                 ],
               ),
             )
           else if (esOrdenLlegada)
-            _buildModalidadOrdenLlegada(horario)
+            _buildModalidadOrdenLlegada(theme, isEs, horario)
           else
-            _buildModalidadBloquesHorarios(horario),
+            _buildModalidadBloquesHorarios(theme, isEs, horario),
         ],
       ),
     );
   }
 
-  Widget _buildModalidadOrdenLlegada(HorariosDisponibilidadRow horario) {
+  Widget _buildModalidadOrdenLlegada(FlutterFlowTheme theme, bool isEs, HorariosDisponibilidadRow horario) {
     final quota = AppointmentSyncService.instance.calcularCuposDia(
       fecha: _diaActual,
       limitePacientesDia: widget.limitePacientesDia,
@@ -253,44 +288,70 @@ class _DoctorAvailabilitySlotsWidgetState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Modalidad: Orden de Llegada', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold)),
+            Flexible(
+              child: Text(
+                isEs ? 'Modalidad: Orden de Llegada' : 'Mode: Walk-in Order',
+                style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText),
+              ),
+            ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: quota.estaAgotado ? const Color(0xFFFEE2E2) : const Color(0xFFDCFCE7),
+                color: (quota.estaAgotado ? const Color(0xFFEF4444) : const Color(0xFF16A34A))
+                    .withValues(alpha: theme.isDark ? 0.22 : 0.14),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                quota.estaAgotado ? 'Agotado' : '${quota.cuposDisponibles} cupos libres',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: quota.estaAgotado ? const Color(0xFFDC2626) : const Color(0xFF16A34A)),
+                quota.estaAgotado
+                    ? (isEs ? 'Agotado' : 'Full')
+                    : (isEs ? '${quota.cuposDisponibles} cupos libres' : '${quota.cuposDisponibles} spots left'),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: quota.estaAgotado
+                      ? (theme.isDark ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626))
+                      : (theme.isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A)),
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 6),
-        Text('Atención por orden de llegada física en sala desde las $horaInicio.', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600)),
+        Text(
+          isEs
+              ? 'Atención por orden de llegada física en sala desde las $horaInicio.'
+              : 'Walk-in physical arrival order starting at $horaInicio.',
+          style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
+        ),
         const SizedBox(height: 10),
         ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: LinearProgressIndicator(
             value: porcentajeOcupado,
             minHeight: 8,
-            backgroundColor: const Color(0xFFE2E8F0),
+            backgroundColor: theme.borderColor,
             valueColor: AlwaysStoppedAnimation<Color>(
               quota.estaAgotado ? const Color(0xFFEF4444) : (porcentajeOcupado > 0.75 ? const Color(0xFFF59E0B) : const Color(0xFF10B981)),
             ),
           ),
         ),
         const SizedBox(height: 6),
-        Text('${quota.citasAgendadas} de ${quota.limiteTotal} cupos ocupados hoy', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+        Text(
+          isEs
+              ? '${quota.citasAgendadas} de ${quota.limiteTotal} cupos ocupados hoy'
+              : '${quota.citasAgendadas} of ${quota.limiteTotal} spots taken today',
+          style: TextStyle(fontSize: 11, color: theme.secondaryText),
+        ),
         const SizedBox(height: 14),
         SizedBox(
           width: double.infinity,
           height: 44,
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: quota.estaAgotado ? Colors.grey.shade300 : const Color(0xFF0284C7),
+              backgroundColor: quota.estaAgotado ? theme.borderColor : const Color(0xFF0284C7),
               foregroundColor: Colors.white,
+              disabledBackgroundColor: theme.surfaceTint,
+              disabledForegroundColor: theme.secondaryText,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               elevation: 0,
             ),
@@ -304,14 +365,19 @@ class _DoctorAvailabilitySlotsWidgetState
                     widget.onSeleccionarCita(fechaHora: fechaHoraCita, idSede: _sedeActual?.id ?? '', modalidadAtencion: 'orden_llegada');
                   },
             icon: Icon(quota.estaAgotado ? Icons.block : Icons.bookmark_add_rounded, size: 18),
-            label: Text(quota.estaAgotado ? 'Cupos Agotados para este Día' : 'Apartar Cupo para este Día', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+            label: Text(
+              quota.estaAgotado
+                  ? (isEs ? 'Cupos Agotados para este Día' : 'No Spots Left for This Day')
+                  : (isEs ? 'Apartar Cupo para este Día' : 'Reserve Spot for This Day'),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildModalidadBloquesHorarios(HorariosDisponibilidadRow horario) {
+  Widget _buildModalidadBloquesHorarios(FlutterFlowTheme theme, bool isEs, HorariosDisponibilidadRow horario) {
     final horaInicio = horario.horaInicio?.toString() ?? '08:00';
     final horaFin = horario.horaFin?.toString() ?? '13:00';
 
@@ -330,12 +396,31 @@ class _DoctorAvailabilitySlotsWidgetState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Modalidad: Cita con Horario Fijo', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold)),
-            Text('$libres horarios libres', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: libres > 0 ? const Color(0xFF0284C7) : Colors.red)),
+            Flexible(
+              child: Text(
+                isEs ? 'Modalidad: Cita con Horario Fijo' : 'Mode: Fixed-Time Appointment',
+                style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText),
+              ),
+            ),
+            Text(
+              isEs ? '$libres horarios libres' : '$libres slots available',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: libres > 0
+                    ? (theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))
+                    : (theme.isDark ? const Color(0xFFFCA5A5) : Colors.red),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 4),
-        Text('Duración estimada por consulta: ${widget.duracionCitaMinutos} min', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+        Text(
+          isEs
+              ? 'Duración estimada por consulta: ${widget.duracionCitaMinutos} min'
+              : 'Estimated consultation duration: ${widget.duracionCitaMinutos} min',
+          style: TextStyle(fontSize: 11, color: theme.secondaryText),
+        ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -344,14 +429,14 @@ class _DoctorAvailabilitySlotsWidgetState
             final isSelected = _slotSeleccionado?.horaTexto == slot.horaTexto;
             final isOccupied = slot.estaOcupado;
 
-            Color bgColor = Colors.white;
-            Color borderColor = const Color(0xFFCBD5E1);
-            Color textColor = const Color(0xFF0F172A);
+            Color bgColor = theme.cardSurface;
+            Color borderColor = theme.borderColor;
+            Color textColor = theme.primaryText;
 
             if (isOccupied) {
-              bgColor = const Color(0xFFF1F5F9);
-              borderColor = const Color(0xFFE2E8F0);
-              textColor = const Color(0xFF94A3B8);
+              bgColor = theme.surfaceTint;
+              borderColor = theme.borderColor;
+              textColor = theme.secondaryText.withValues(alpha: 0.65);
             } else if (isSelected) {
               bgColor = const Color(0xFF0284C7);
               borderColor = const Color(0xFF0284C7);
@@ -368,7 +453,7 @@ class _DoctorAvailabilitySlotsWidgetState
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (isOccupied) ...[const Icon(Icons.lock_outline, size: 12, color: Color(0xFF94A3B8)), const SizedBox(width: 4)],
+                    if (isOccupied) ...[Icon(Icons.lock_outline, size: 12, color: theme.secondaryText.withValues(alpha: 0.65)), const SizedBox(width: 4)],
                     Text(slot.horaTexto, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textColor, decoration: isOccupied ? TextDecoration.lineThrough : null)),
                   ],
                 ),
@@ -382,8 +467,10 @@ class _DoctorAvailabilitySlotsWidgetState
           height: 44,
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: _slotSeleccionado == null ? Colors.grey.shade300 : const Color(0xFF0284C7),
+              backgroundColor: _slotSeleccionado == null ? theme.borderColor : const Color(0xFF0284C7),
               foregroundColor: Colors.white,
+              disabledBackgroundColor: theme.surfaceTint,
+              disabledForegroundColor: theme.secondaryText,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               elevation: 0,
             ),
@@ -398,7 +485,9 @@ class _DoctorAvailabilitySlotsWidgetState
                   },
             icon: const Icon(Icons.calendar_today_rounded, size: 17),
             label: Text(
-              _slotSeleccionado == null ? 'Toca un horario libre arriba' : 'Pedir Cita para las ${_slotSeleccionado!.horaTexto}',
+              _slotSeleccionado == null
+                  ? (isEs ? 'Toca un horario libre arriba' : 'Tap an available time above')
+                  : (isEs ? 'Pedir Cita para las ${_slotSeleccionado!.horaTexto}' : 'Book Appointment for ${_slotSeleccionado!.horaTexto}'),
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
             ),
           ),

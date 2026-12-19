@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../backend/supabase/supabase.dart';
+import '../../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../../services/i18n_service.dart';
 
 /// Modal dialog for editing patient clinical & demographic information.
 class EditPatientInfoDialog extends StatefulWidget {
@@ -82,14 +84,15 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
   }
 
   Future<void> _seleccionarFechaNacimiento() async {
+    final isEs = context.isEs;
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
       initialDate: _fechaNacimiento ?? DateTime(now.year - 25, 1, 1),
       firstDate: DateTime(1920),
       lastDate: now,
-      locale: const Locale('es'),
-      helpText: 'Fecha de Nacimiento del Paciente',
+      locale: Locale(isEs ? 'es' : 'en'),
+      helpText: isEs ? 'Fecha de Nacimiento del Paciente' : 'Patient Birth Date',
     );
     if (picked != null) {
       setState(() => _fechaNacimiento = picked);
@@ -98,6 +101,7 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
 
   Future<void> _guardarCambios() async {
     if (!_formKey.currentState!.validate()) return;
+    final isEs = context.isEs;
     setState(() => _isSaving = true);
 
     try {
@@ -129,9 +133,11 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            backgroundColor: Color(0xFF16A34A),
-            content: Text('Información del paciente actualizada con éxito.'),
+          SnackBar(
+            backgroundColor: const Color(0xFF16A34A),
+            content: Text(isEs
+                ? 'Información del paciente actualizada con éxito.'
+                : 'Patient information updated successfully.'),
           ),
         );
       }
@@ -140,7 +146,7 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: const Color(0xFFDC2626),
-            content: Text('Error al actualizar paciente: $e'),
+            content: Text('${isEs ? "Error al actualizar paciente" : "Error updating patient"}: $e'),
           ),
         );
       }
@@ -150,6 +156,8 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
   }
 
   Widget _buildTextField({
+    required FlutterFlowTheme theme,
+    required bool isEs,
     required TextEditingController controller,
     required String label,
     required IconData icon,
@@ -161,20 +169,20 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
       controller: controller,
       keyboardType: keyboardType,
       maxLines: maxLines,
-      style: const TextStyle(fontSize: 13),
+      style: TextStyle(fontSize: 13, color: theme.primaryText),
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon, size: 18, color: const Color(0xFF0284C7)),
         isDense: true,
         filled: true,
-        fillColor: const Color(0xFFF8FAFC),
+        fillColor: theme.surfaceTint,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          borderSide: BorderSide(color: theme.borderColor),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: BorderSide(color: theme.borderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
@@ -182,18 +190,23 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
         ),
       ),
       validator: required
-          ? (v) => (v == null || v.trim().isEmpty) ? 'Este campo es obligatorio' : null
+          ? (v) => (v == null || v.trim().isEmpty)
+              ? (isEs ? 'Este campo es obligatorio' : 'This field is required')
+              : null
           : null,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final fmtFechaNac = _fechaNacimiento != null
         ? DateFormat('dd/MM/yyyy').format(_fechaNacimiento!)
-        : 'Seleccionar fecha';
+        : (isEs ? 'Seleccionar fecha' : 'Select date');
 
     return Dialog(
+      backgroundColor: theme.cardSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
       child: ConstrainedBox(
@@ -209,7 +222,7 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE0F2FE),
+                      color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(Icons.edit_note_rounded, color: Color(0xFF0284C7), size: 24),
@@ -220,23 +233,25 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Editar Datos del Paciente',
-                          style: GoogleFonts.mooli(fontSize: 17, fontWeight: FontWeight.bold),
+                          isEs ? 'Editar Datos del Paciente' : 'Edit Patient Details',
+                          style: GoogleFonts.mooli(fontSize: 17, fontWeight: FontWeight.bold, color: theme.primaryText),
                         ),
                         Text(
-                          'Modifica o complementa la ficha clínica y de contacto.',
-                          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                          isEs
+                              ? 'Modifica o complementa la ficha clínica y de contacto.'
+                              : 'Update clinical and contact information.',
+                          style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: Icon(Icons.close, size: 20, color: theme.secondaryText),
                     onPressed: _isSaving ? null : () => Navigator.pop(context),
                   ),
                 ],
               ),
-              const Divider(height: 24),
+              Divider(height: 24, color: theme.borderColor),
 
               // Form fields
               Expanded(
@@ -245,8 +260,10 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                   child: ListView(
                     children: [
                       _buildTextField(
+                        theme: theme,
+                        isEs: isEs,
                         controller: _nombreCtrl,
-                        label: 'Nombre Completo *',
+                        label: isEs ? 'Nombre Completo *' : 'Full Name *',
                         icon: Icons.person_outline,
                         required: true,
                       ),
@@ -255,16 +272,20 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                         children: [
                           Expanded(
                             child: _buildTextField(
+                              theme: theme,
+                              isEs: isEs,
                               controller: _cedulaCtrl,
-                              label: 'Cédula / Documento',
+                              label: isEs ? 'Cédula / Documento' : 'National ID',
                               icon: Icons.badge_outlined,
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: _buildTextField(
+                              theme: theme,
+                              isEs: isEs,
                               controller: _telefonoCtrl,
-                              label: 'Teléfono',
+                              label: isEs ? 'Teléfono' : 'Phone',
                               icon: Icons.phone_outlined,
                               keyboardType: TextInputType.phone,
                             ),
@@ -276,8 +297,10 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                         children: [
                           Expanded(
                             child: _buildTextField(
+                              theme: theme,
+                              isEs: isEs,
                               controller: _emailCtrl,
-                              label: 'Correo Electrónico',
+                              label: isEs ? 'Correo Electrónico' : 'Email',
                               icon: Icons.email_outlined,
                               keyboardType: TextInputType.emailAddress,
                             ),
@@ -285,8 +308,10 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: _buildTextField(
+                              theme: theme,
+                              isEs: isEs,
                               controller: _ciudadCtrl,
-                              label: 'Ciudad de Origen',
+                              label: isEs ? 'Ciudad de Origen' : 'City',
                               icon: Icons.location_city_outlined,
                             ),
                           ),
@@ -303,9 +328,9 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF8FAFC),
+                                  color: theme.surfaceTint,
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  border: Border.all(color: theme.borderColor),
                                 ),
                                 child: Row(
                                   children: [
@@ -315,8 +340,8 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text('Nacimiento', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
-                                          Text(fmtFechaNac, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                          Text(isEs ? 'Nacimiento' : 'Birth Date', style: TextStyle(fontSize: 10, color: theme.secondaryText)),
+                                          Text(fmtFechaNac, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: theme.primaryText)),
                                         ],
                                       ),
                                     ),
@@ -331,16 +356,17 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: theme.surfaceTint,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                                border: Border.all(color: theme.borderColor),
                               ),
                               child: DropdownButtonHideUnderline(
                                 child: DropdownButton<String>(
                                   value: _tipoSangre,
+                                  dropdownColor: theme.cardSurface,
                                   isExpanded: true,
-                                  hint: const Text('Tipo Sangre', style: TextStyle(fontSize: 12)),
-                                  items: _tiposSangre.map((t) => DropdownMenuItem(value: t, child: Text(t, style: const TextStyle(fontSize: 12)))).toList(),
+                                  hint: Text(isEs ? 'Tipo Sangre' : 'Blood Type', style: TextStyle(fontSize: 12, color: theme.secondaryText)),
+                                  items: _tiposSangre.map((t) => DropdownMenuItem(value: t, child: Text(t, style: TextStyle(fontSize: 12, color: theme.primaryText)))).toList(),
                                   onChanged: (val) => setState(() => _tipoSangre = val),
                                 ),
                               ),
@@ -350,15 +376,19 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                       ),
                       const SizedBox(height: 12),
                       _buildTextField(
+                        theme: theme,
+                        isEs: isEs,
                         controller: _alergiasCtrl,
-                        label: 'Alergias Conocidas',
+                        label: isEs ? 'Alergias Conocidas' : 'Known Allergies',
                         icon: Icons.warning_amber_rounded,
                         maxLines: 2,
                       ),
                       const SizedBox(height: 12),
                       _buildTextField(
+                        theme: theme,
+                        isEs: isEs,
                         controller: _antecedentesCtrl,
-                        label: 'Antecedentes Patológicos / Médicos',
+                        label: isEs ? 'Antecedentes Patológicos / Médicos' : 'Medical / Chronic History',
                         icon: Icons.assignment_outlined,
                         maxLines: 2,
                       ),
@@ -367,7 +397,7 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                 ),
               ),
 
-              const Divider(height: 20),
+              Divider(height: 20, color: theme.borderColor),
 
               // Action buttons
               Row(
@@ -375,7 +405,7 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                 children: [
                   TextButton(
                     onPressed: _isSaving ? null : () => Navigator.pop(context),
-                    child: Text('Cancelar', style: TextStyle(color: Colors.grey.shade700)),
+                    child: Text(isEs ? 'Cancelar' : 'Cancel', style: TextStyle(color: theme.secondaryText)),
                   ),
                   const SizedBox(width: 10),
                   ElevatedButton.icon(
@@ -389,7 +419,12 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                     icon: _isSaving
                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : const Icon(Icons.check_rounded, size: 18),
-                    label: Text(_isSaving ? 'Guardando...' : 'Guardar Cambios', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    label: Text(
+                      _isSaving
+                          ? (isEs ? 'Guardando...' : 'Saving...')
+                          : (isEs ? 'Guardar Cambios' : 'Save Changes'),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ],
               ),

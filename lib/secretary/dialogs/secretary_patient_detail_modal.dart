@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '/backend/supabase/supabase.dart';
+import '/flutter_flow/flutter_flow_theme.dart';
 import '/services/doctor_subscription_service.dart';
 import '/services/emergency_appointment_service.dart';
 import '/services/i18n_service.dart';
@@ -56,10 +57,12 @@ class SecretaryPatientDetailModal extends StatelessWidget {
     );
   }
 
-  String _formatFechaNacimiento(DateTime? fn) {
-    if (fn == null) return 'No registrada';
+  String _formatFechaNacimiento(DateTime? fn, bool isEs) {
+    if (fn == null) return isEs ? 'No registrada' : 'Not recorded';
     final edad = DateTime.now().year - fn.year;
-    return '${fn.day}/${fn.month}/${fn.year} ($edad años)';
+    return isEs
+        ? '${fn.day}/${fn.month}/${fn.year} ($edad años)'
+        : '${fn.day}/${fn.month}/${fn.year} ($edad yrs)';
   }
 
   Color _colorEstado(String estado) {
@@ -98,7 +101,8 @@ class SecretaryPatientDetailModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final hora = cita.fechaHoraEstimadaActual ?? cita.fechaHora;
     final horaStr = hora != null
         ? '${hora.hour.toString().padLeft(2, '0')}:${hora.minute.toString().padLeft(2, '0')}'
@@ -111,12 +115,12 @@ class SecretaryPatientDetailModal extends StatelessWidget {
     final esEspecial = (cita.tratoEspecial ?? false) || (paciente?.esFamiliarMedico ?? false);
 
     final sedeNombre = sedesDoctor.isNotEmpty
-        ? (sedesDoctor.firstWhere((s) => s.id == cita.idSede, orElse: () => sedesDoctor.first).nombreSede ?? 'Consultorio')
-        : 'Consultorio';
+        ? (sedesDoctor.firstWhere((s) => s.id == cita.idSede, orElse: () => sedesDoctor.first).nombreSede ?? (isEs ? 'Consultorio' : 'Clinic'))
+        : (isEs ? 'Consultorio' : 'Clinic');
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: Colors.white,
+      backgroundColor: theme.cardSurface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Container(
         constraints: const BoxConstraints(maxWidth: 540),
@@ -179,7 +183,7 @@ class SecretaryPatientDetailModal extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            paciente?.nombre ?? 'Paciente',
+                            paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
                             style: GoogleFonts.mooli(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -187,7 +191,7 @@ class SecretaryPatientDetailModal extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'Dr(a). ${(doctorActual.nombre ?? "Médico").trim()} • $sedeNombre',
+                            'Dr(a). ${(doctorActual.nombre ?? (isEs ? "Médico" : "Doctor")).trim()} • $sedeNombre',
                             style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
                           ),
                         ],
@@ -209,10 +213,10 @@ class SecretaryPatientDetailModal extends StatelessWidget {
                     spacing: 6,
                     runSpacing: 4,
                     children: [
-                      if (esEmergencia) _buildPill('🚨 EMERGENCIA', Colors.red),
-                      if (esEspecial) _buildPill('⭐ TRATO ESPECIAL / FAMILIAR', Colors.amber.shade800),
-                      if (esForaneo) _buildPill('🚗 FORÁNEO (VIAJA)', Colors.blue),
-                      if (cita.modalidadAtencion == 'orden_llegada') _buildPill('📋 ORDEN DE LLEGADA', Colors.purple),
+                      if (esEmergencia) _buildPill(isEs ? '🚨 EMERGENCIA' : '🚨 EMERGENCY', Colors.red, theme.isDark),
+                      if (esEspecial) _buildPill(isEs ? '⭐ TRATO ESPECIAL / FAMILIAR' : '⭐ PRIORITY / FAMILY', Colors.amber.shade700, theme.isDark),
+                      if (esForaneo) _buildPill(isEs ? '🚗 FORÁNEO (VIAJA)' : '🚗 OUT-OF-TOWN', Colors.blue, theme.isDark),
+                      if (cita.modalidadAtencion == 'orden_llegada') _buildPill(isEs ? '📋 ORDEN DE LLEGADA' : '📋 WALK-IN ORDER', Colors.purple, theme.isDark),
                     ],
                   ),
                 ),
@@ -225,29 +229,29 @@ class SecretaryPatientDetailModal extends StatelessWidget {
                   children: [
                     Text(
                       isEs ? 'Datos del Paciente' : 'Patient Information',
-                      style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF334155)),
+                      style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText),
                     ),
                     const SizedBox(height: 12),
-                    _buildInfoTile(Icons.badge_outlined, isEs ? 'Cédula / Documento' : 'National ID', paciente?.cedula ?? 'No registrada'),
-                    _buildPhoneTile(context, paciente?.telefono, isEs, sedeNombre, hora),
-                    _buildInfoTile(Icons.email_outlined, isEs ? 'Correo Electrónico' : 'Email', paciente?.email ?? 'No registrado'),
-                    _buildInfoTile(Icons.cake_outlined, isEs ? 'Fecha de Nacimiento' : 'Birth Date', _formatFechaNacimiento(paciente?.fechaNacimiento)),
-                    _buildInfoTile(Icons.location_on_outlined, isEs ? 'Ciudad de Origen' : 'City', paciente?.ciudadOrigen ?? 'No registrada'),
+                    _buildInfoTile(theme, Icons.badge_outlined, isEs ? 'Cédula / Documento' : 'National ID', paciente?.cedula ?? (isEs ? 'No registrada' : 'Not recorded')),
+                    _buildPhoneTile(context, theme, paciente?.telefono, isEs, sedeNombre, hora),
+                    _buildInfoTile(theme, Icons.email_outlined, isEs ? 'Correo Electrónico' : 'Email', paciente?.email ?? (isEs ? 'No registrado' : 'Not recorded')),
+                    _buildInfoTile(theme, Icons.cake_outlined, isEs ? 'Fecha de Nacimiento' : 'Birth Date', _formatFechaNacimiento(paciente?.fechaNacimiento, isEs)),
+                    _buildInfoTile(theme, Icons.location_on_outlined, isEs ? 'Ciudad de Origen' : 'City', paciente?.ciudadOrigen ?? (isEs ? 'No registrada' : 'Not recorded')),
 
                     const SizedBox(height: 14),
-                    const Divider(),
+                    Divider(color: theme.borderColor),
                     const SizedBox(height: 10),
 
                     // 4. Datos de la Cita
                     Text(
                       isEs ? 'Detalle de la Cita' : 'Appointment Details',
-                      style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF334155)),
+                      style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText),
                     ),
                     const SizedBox(height: 12),
-                    _buildInfoTile(Icons.calendar_today_outlined, isEs ? 'Fecha y Hora' : 'Date & Time', '$fechaStr • $horaStr'),
-                    _buildInfoTile(Icons.location_city_rounded, isEs ? 'Consultorio / Sede' : 'Clinic', sedeNombre),
+                    _buildInfoTile(theme, Icons.calendar_today_outlined, isEs ? 'Fecha y Hora' : 'Date & Time', '$fechaStr • $horaStr'),
+                    _buildInfoTile(theme, Icons.location_city_rounded, isEs ? 'Consultorio / Sede' : 'Clinic', sedeNombre),
                     if (cita.motivo != null && cita.motivo!.trim().isNotEmpty)
-                      _buildInfoTile(Icons.notes_rounded, isEs ? 'Motivo / Síntomas' : 'Reason / Symptoms', cita.motivo!.trim()),
+                      _buildInfoTile(theme, Icons.notes_rounded, isEs ? 'Motivo / Síntomas' : 'Reason / Symptoms', cita.motivo!.trim()),
 
                     // 4.5 Verificación de Comprobante de Pago (Opcional)
                     if ((cita.comprobantePagoUrl != null && cita.comprobantePagoUrl!.trim().isNotEmpty) ||
@@ -256,7 +260,7 @@ class SecretaryPatientDetailModal extends StatelessWidget {
                         cita.estadoPagoCita == 'verificado' ||
                         cita.estadoPagoCita == 'rechazado') ...[
                       const SizedBox(height: 12),
-                      const Divider(),
+                      Divider(color: theme.borderColor),
                       const SizedBox(height: 10),
                       _PaymentVerificationSection(
                         cita: cita,
@@ -319,8 +323,8 @@ class SecretaryPatientDetailModal extends StatelessWidget {
                             );
                           },
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF0284C7),
-                            side: const BorderSide(color: Color(0xFFBAE6FD)),
+                            foregroundColor: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                            side: BorderSide(color: const Color(0xFF0284C7).withValues(alpha: 0.45)),
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
@@ -339,20 +343,20 @@ class SecretaryPatientDetailModal extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoTile(IconData icon, String label, String value) {
+  Widget _buildInfoTile(FlutterFlowTheme theme, IconData icon, String label, String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: const Color(0xFF64748B)),
+          Icon(icon, size: 18, color: theme.secondaryText),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
-                Text(value, style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w600)),
+                Text(label, style: TextStyle(fontSize: 11, color: theme.secondaryText, fontWeight: FontWeight.w500)),
+                Text(value, style: TextStyle(fontSize: 13.5, color: theme.primaryText, fontWeight: FontWeight.w600)),
               ],
             ),
           ),
@@ -361,21 +365,21 @@ class SecretaryPatientDetailModal extends StatelessWidget {
     );
   }
 
-  Widget _buildPhoneTile(BuildContext context, String? tel, bool isEs, String sedeNombre, DateTime? hora) {
+  Widget _buildPhoneTile(BuildContext context, FlutterFlowTheme theme, String? tel, bool isEs, String sedeNombre, DateTime? hora) {
     final hasTel = tel != null && tel.trim().isNotEmpty;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.phone_outlined, size: 18, color: Color(0xFF64748B)),
+          Icon(Icons.phone_outlined, size: 18, color: theme.secondaryText),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(isEs ? 'Teléfono de Contacto' : 'Phone Number', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
-                Text(hasTel ? tel : 'No registrado', style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w600)),
+                Text(isEs ? 'Teléfono de Contacto' : 'Phone Number', style: TextStyle(fontSize: 11, color: theme.secondaryText, fontWeight: FontWeight.w500)),
+                Text(hasTel ? tel : (isEs ? 'No registrado' : 'Not recorded'), style: TextStyle(fontSize: 13.5, color: theme.primaryText, fontWeight: FontWeight.w600)),
               ],
             ),
           ),
@@ -384,7 +388,7 @@ class SecretaryPatientDetailModal extends StatelessWidget {
               onPressed: () {
                 EmergencyAppointmentService().abrirWhatsAppAviso(
                   telefonoPaciente: tel,
-                  nombrePaciente: paciente?.nombre ?? 'Paciente',
+                  nombrePaciente: paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
                   nombreDoctor: doctorActual.nombre ?? 'Doctor',
                   nombreSede: sedeNombre,
                   nuevaHoraEstimada: hora ?? DateTime.now(),
@@ -407,10 +411,10 @@ class SecretaryPatientDetailModal extends StatelessWidget {
     );
   }
 
-  Widget _buildPill(String text, Color color) {
+  Widget _buildPill(String text, Color color, bool isDark) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+      decoration: BoxDecoration(color: color.withValues(alpha: isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(6)),
       child: Text(text, style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.bold)),
     );
   }
@@ -454,8 +458,10 @@ class _PaymentVerificationSectionState
       if (!mounted) return;
       if (signedUrl == null || signedUrl.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No se pudo obtener el enlace seguro del comprobante.'),
+          SnackBar(
+            content: Text(widget.isEs
+                ? 'No se pudo obtener el enlace seguro del comprobante.'
+                : 'Could not retrieve the secure receipt link.'),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -512,10 +518,12 @@ class _PaymentVerificationSectionState
                             child: Center(child: CircularProgressIndicator()),
                           );
                         },
-                        errorBuilder: (_, __, ___) => const Padding(
-                          padding: EdgeInsets.all(24),
+                        errorBuilder: (_, __, ___) => Padding(
+                          padding: const EdgeInsets.all(24),
                           child: Text(
-                            'No se pudo renderizar la vista previa. Usa "Abrir enlace" para verlo.',
+                            widget.isEs
+                                ? 'No se pudo renderizar la vista previa. Usa "Abrir en nueva pestaña" para verlo.'
+                                : 'Could not render preview. Use "Open in new tab" to view it.',
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -534,7 +542,7 @@ class _PaymentVerificationSectionState
                       }
                     },
                     icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                    label: const Text('Abrir en nueva pestaña'),
+                    label: Text(widget.isEs ? 'Abrir en nueva pestaña' : 'Open in new tab'),
                   ),
                 ),
               ],
@@ -560,20 +568,22 @@ class _PaymentVerificationSectionState
         context: context,
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: const Text('Rechazar Comprobante'),
+          title: Text(widget.isEs ? 'Rechazar Comprobante' : 'Reject Receipt'),
           content: TextField(
             controller: ctrl,
             maxLines: 2,
-            decoration: const InputDecoration(
-              labelText: 'Motivo (opcional)',
-              hintText: 'Ej. Referencia no localizada o monto incompleto',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: widget.isEs ? 'Motivo (opcional)' : 'Reason (optional)',
+              hintText: widget.isEs
+                  ? 'Ej. Referencia no localizada o monto incompleto'
+                  : 'E.g. Reference not found or incomplete amount',
+              border: const OutlineInputBorder(),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar'),
+              child: Text(widget.isEs ? 'Cancelar' : 'Cancel'),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
@@ -581,7 +591,7 @@ class _PaymentVerificationSectionState
                 backgroundColor: const Color(0xFFE11D48),
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Rechazar'),
+              child: Text(widget.isEs ? 'Rechazar' : 'Reject'),
             ),
           ],
         ),
@@ -606,8 +616,12 @@ class _PaymentVerificationSectionState
           SnackBar(
             content: Text(
               aprobar
-                  ? '✅ Comprobante verificado y paciente notificado.'
-                  : '⚠️ Comprobante marcado como observado/rechazado.',
+                  ? (widget.isEs
+                      ? '✅ Comprobante verificado y paciente notificado.'
+                      : '✅ Receipt verified and patient notified.')
+                  : (widget.isEs
+                      ? '⚠️ Comprobante marcado como observado/rechazado.'
+                      : '⚠️ Receipt marked as rejected.'),
             ),
             backgroundColor:
                 aprobar ? const Color(0xFF059669) : const Color(0xFFD97706),
@@ -615,8 +629,10 @@ class _PaymentVerificationSectionState
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No se pudo actualizar el estado del comprobante.'),
+          SnackBar(
+            content: Text(widget.isEs
+                ? 'No se pudo actualizar el estado del comprobante.'
+                : 'Could not update receipt status.'),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -628,6 +644,7 @@ class _PaymentVerificationSectionState
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
     final colorEstado = _estadoPago == 'verificado'
         ? const Color(0xFF059669)
         : (_estadoPago == 'rechazado'
@@ -645,9 +662,9 @@ class _PaymentVerificationSectionState
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: colorEstado.withValues(alpha: 0.06),
+        color: colorEstado.withValues(alpha: theme.isDark ? 0.16 : 0.06),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colorEstado.withValues(alpha: 0.35)),
+        border: Border.all(color: colorEstado.withValues(alpha: 0.45)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -664,7 +681,7 @@ class _PaymentVerificationSectionState
                     style: GoogleFonts.mooli(
                       fontSize: 13.5,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF0F172A),
+                      color: theme.primaryText,
                     ),
                   ),
                 ],
@@ -672,7 +689,7 @@ class _PaymentVerificationSectionState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: colorEstado.withValues(alpha: 0.14),
+                  color: colorEstado.withValues(alpha: theme.isDark ? 0.25 : 0.14),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -689,13 +706,13 @@ class _PaymentVerificationSectionState
           const SizedBox(height: 8),
           if (widget.cita.metodoPago != null && widget.cita.metodoPago!.trim().isNotEmpty)
             Text(
-              'Método: ${widget.cita.metodoPago}',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              '${widget.isEs ? "Método" : "Method"}: ${widget.cita.metodoPago}',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.secondaryText),
             ),
           if (widget.cita.referenciaPago != null && widget.cita.referenciaPago!.trim().isNotEmpty)
             Text(
-              'Referencia: ${widget.cita.referenciaPago}',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+              '${widget.isEs ? "Referencia" : "Reference"}: ${widget.cita.referenciaPago}',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText),
             ),
           const SizedBox(height: 10),
           Wrap(
@@ -717,8 +734,8 @@ class _PaymentVerificationSectionState
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0284C7),
-                    side: const BorderSide(color: Color(0xFFBAE6FD)),
+                    foregroundColor: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                    side: BorderSide(color: const Color(0xFF0284C7).withValues(alpha: 0.45)),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   ),
                 ),
@@ -746,7 +763,7 @@ class _PaymentVerificationSectionState
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFE11D48),
-                    side: const BorderSide(color: Color(0xFFFECDD3)),
+                    side: BorderSide(color: const Color(0xFFE11D48).withValues(alpha: 0.45)),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   ),
                 ),

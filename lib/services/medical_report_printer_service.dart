@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../backend/supabase/supabase.dart';
+import '../flutter_flow/flutter_flow_theme.dart';
+import 'i18n_service.dart';
 import 'web_print_helper.dart';
 
 /// Servicio para generar, previsualizar e imprimir reportes médicos
@@ -82,10 +84,13 @@ class MedicalReportPrinterService {
       builder: (dialogCtx) {
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
+            final theme = FlutterFlowTheme.of(ctx);
+            final isEs = ctx.isEs;
             final anchoHoja = esMediaHoja ? 460.0 : 650.0;
             final paddingHoja = esMediaHoja ? 16.0 : 24.0;
 
             return Dialog(
+              backgroundColor: theme.cardSurface,
               insetPadding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
               shape: RoundedRectangleBorder(
@@ -104,8 +109,11 @@ class MedicalReportPrinterService {
                         Expanded(
                           child: Row(
                             children: [
-                              const Icon(Icons.print_outlined,
-                                  color: Color(0xFF0284C7), size: 22),
+                              Icon(Icons.print_outlined,
+                                  color: theme.isDark
+                                      ? const Color(0xFF38BDF8)
+                                      : const Color(0xFF0284C7),
+                                  size: 22),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -114,7 +122,7 @@ class MedicalReportPrinterService {
                                   style: GoogleFonts.mooli(
                                     fontSize: 15.5,
                                     fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF0F172A),
+                                    color: theme.primaryText,
                                   ),
                                 ),
                               ),
@@ -130,7 +138,7 @@ class MedicalReportPrinterService {
                                     SupaFlow.client.auth.currentUser
                                         ?.userMetadata?['nombre']
                                         ?.toString() ??
-                                    'Doctor Tratante';
+                                    (isEs ? 'Doctor Tratante' : 'Attending Physician');
                                 final docNombreFmt = nombreDoc.startsWith('Dr')
                                     ? nombreDoc
                                     : 'Dr(a). $nombreDoc';
@@ -144,7 +152,7 @@ class MedicalReportPrinterService {
                                   doctorColegiatura: docInfoEfectivo?.nroColegiatura,
                                   doctorClinica: docInfoEfectivo?.clinicasReferencia,
                                   logoUrl: effectiveLogo,
-                                  pacienteNombre: paciente?.nombre ?? 'Paciente',
+                                  pacienteNombre: paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
                                   pacienteIdentificacion: paciente?.cedula,
                                   fechaStr: DateFormat('dd/MM/yyyy - hh:mm a')
                                       .format(DateTime.now()),
@@ -156,8 +164,12 @@ class MedicalReportPrinterService {
                                     SnackBar(
                                       content: Text(
                                         esMediaHoja
-                                            ? '🖨️ Documento enviado a impresión (Media Hoja).'
-                                            : '🖨️ Documento enviado a impresión (Hoja Completa).',
+                                            ? (isEs
+                                                ? '🖨️ Documento enviado a impresión (Media Hoja).'
+                                                : '🖨️ Document sent to printer (Half Page).')
+                                            : (isEs
+                                                ? '🖨️ Documento enviado a impresión (Hoja Completa).'
+                                                : '🖨️ Document sent to printer (Full Page).'),
                                       ),
                                       duration: const Duration(seconds: 2),
                                     ),
@@ -165,15 +177,17 @@ class MedicalReportPrinterService {
                                 }
                               },
                               icon: const Icon(Icons.print, size: 18),
-                              label: const Text('Imprimir'),
+                              label: Text(isEs ? 'Imprimir' : 'Print'),
                               style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xFF0284C7),
+                                foregroundColor: theme.isDark
+                                    ? const Color(0xFF38BDF8)
+                                    : const Color(0xFF0284C7),
                               ),
                             ),
                             IconButton(
                               onPressed: () => Navigator.of(dialogCtx).pop(),
-                              icon: const Icon(Icons.close, color: Colors.grey),
-                              tooltip: 'Cerrar',
+                              icon: Icon(Icons.close, color: theme.secondaryText),
+                              tooltip: isEs ? 'Cerrar' : 'Close',
                             ),
                           ],
                         ),
@@ -187,43 +201,71 @@ class MedicalReportPrinterService {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         ChoiceChip(
-                          label: const Text('Hoja Completa',
-                              style: TextStyle(fontSize: 11.5)),
+                          label: Text(isEs ? 'Hoja Completa' : 'Full Page',
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: !esMediaHoja
+                                      ? (theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1))
+                                      : theme.primaryText)),
                           selected: !esMediaHoja,
+                          backgroundColor: theme.surfaceTint,
+                          selectedColor: const Color(0xFF0284C7)
+                              .withValues(alpha: theme.isDark ? 0.25 : 0.16),
                           onSelected: (v) {
                             if (v) setDialogState(() => esMediaHoja = false);
                           },
                         ),
                         ChoiceChip(
-                          label: const Text('Media Hoja',
-                              style: TextStyle(fontSize: 11.5)),
+                          label: Text(isEs ? 'Media Hoja' : 'Half Page',
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: esMediaHoja
+                                      ? (theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1))
+                                      : theme.primaryText)),
                           selected: esMediaHoja,
+                          backgroundColor: theme.surfaceTint,
+                          selectedColor: const Color(0xFF0284C7)
+                              .withValues(alpha: theme.isDark ? 0.25 : 0.16),
                           onSelected: (v) {
                             if (v) setDialogState(() => esMediaHoja = true);
                           },
                         ),
                         const SizedBox(width: 8),
                         ChoiceChip(
-                          label: const Text('Por Bloques',
-                              style: TextStyle(fontSize: 11.5)),
+                          label: Text(isEs ? 'Por Bloques' : 'Structured',
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: !usarTextoLibre
+                                      ? (theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1))
+                                      : theme.primaryText)),
                           selected: !usarTextoLibre,
+                          backgroundColor: theme.surfaceTint,
+                          selectedColor: const Color(0xFF0284C7)
+                              .withValues(alpha: theme.isDark ? 0.25 : 0.16),
                           onSelected: (v) {
                             if (v) setDialogState(() => usarTextoLibre = false);
                           },
                         ),
                         ChoiceChip(
-                          label: const Text('Texto Completo',
-                              style: TextStyle(fontSize: 11.5)),
+                          label: Text(isEs ? 'Texto Completo' : 'Free Text',
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: usarTextoLibre
+                                      ? (theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1))
+                                      : theme.primaryText)),
                           selected: usarTextoLibre,
+                          backgroundColor: theme.surfaceTint,
+                          selectedColor: const Color(0xFF0284C7)
+                              .withValues(alpha: theme.isDark ? 0.25 : 0.16),
                           onSelected: (v) {
                             if (v) setDialogState(() => usarTextoLibre = true);
                           },
                         ),
                       ],
                     ),
-                    const Divider(height: 20),
+                    Divider(height: 20, color: theme.borderColor),
 
-                    // Hoja médica con membrete (Área scrolleable)
+                    // Hoja médica con membrete (Área scrolleable — papel blanco + tinta negra fija)
                     Expanded(
                       child: SingleChildScrollView(
                         child: Center(
@@ -237,61 +279,74 @@ class MedicalReportPrinterService {
                               border: Border.all(color: Colors.grey.shade300),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.04),
+                                  color: Colors.black.withValues(alpha: 0.08),
                                   blurRadius: 10,
                                   offset: const Offset(0, 4),
                                 ),
                               ],
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // 1. MEMBRETE / ENCABEZADO INSTITUCIONAL
-                                _buildEncabezadoMembrete(
-                                  doctorUsuario: docUsrEfectivo,
-                                  doctorInfo: docInfoEfectivo,
-                                  logoUrl: effectiveLogo,
-                                ),
-                                const Divider(
-                                    thickness: 2, color: Color(0xFF0284C7)),
-                                const SizedBox(height: 12),
+                            child: DefaultTextStyle.merge(
+                              style: const TextStyle(color: Color(0xFF0F172A)),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // 1. MEMBRETE / ENCABEZADO INSTITUCIONAL
+                                  _buildEncabezadoMembrete(
+                                    doctorUsuario: docUsrEfectivo,
+                                    doctorInfo: docInfoEfectivo,
+                                    logoUrl: effectiveLogo,
+                                  ),
+                                  const Divider(
+                                      thickness: 2, color: Color(0xFF0284C7)),
+                                  const SizedBox(height: 12),
 
-                                // 2. DATOS DEL PACIENTE
-                                _buildFichaPaciente(paciente),
-                                const SizedBox(height: 16),
-                                const Divider(color: Colors.black12),
-                                const SizedBox(height: 12),
+                                  // 2. DATOS DEL PACIENTE
+                                  _buildFichaPaciente(paciente),
+                                  const SizedBox(height: 16),
+                                  const Divider(color: Colors.black12),
+                                  const SizedBox(height: 12),
 
-                                // 3. CONTENIDO DEL REPORTE (Bloques o Texto Completo editable)
-                                if (usarTextoLibre)
-                                  TextField(
-                                    controller: textoLibreCtrl,
-                                    maxLines: null,
-                                    minLines: esMediaHoja ? 6 : 10,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      height: 1.5,
-                                      color: Color(0xFF0F172A),
-                                    ),
-                                    decoration: InputDecoration(
-                                      hintText:
-                                          'Escribe o ajusta el contenido completo del récipe o informe...',
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                        borderSide: BorderSide(
-                                            color: Colors.grey.shade300),
+                                  // 3. CONTENIDO DEL REPORTE (Bloques o Texto Completo editable)
+                                  if (usarTextoLibre)
+                                    TextField(
+                                      controller: textoLibreCtrl,
+                                      maxLines: null,
+                                      minLines: esMediaHoja ? 6 : 10,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        height: 1.5,
+                                        color: Color(0xFF0F172A),
                                       ),
-                                      contentPadding: const EdgeInsets.all(12),
-                                    ),
-                                  )
-                                else
-                                  contenidoCuerpo,
+                                      decoration: InputDecoration(
+                                        hintText: isEs
+                                            ? 'Escribe o ajusta el contenido completo del récipe o informe...'
+                                            : 'Write or adjust the full prescription or report content...',
+                                        hintStyle: const TextStyle(
+                                            color: Color(0xFF64748B)),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                          borderSide: BorderSide(
+                                              color: Colors.grey.shade300),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                          borderSide: BorderSide(
+                                              color: Colors.grey.shade300),
+                                        ),
+                                        contentPadding: const EdgeInsets.all(12),
+                                      ),
+                                    )
+                                  else
+                                    contenidoCuerpo,
 
-                                SizedBox(height: esMediaHoja ? 18 : 30),
-                                // 4. PIE DE PÁGINA Y FIRMA MÉDICA
-                                _buildPieDeFirma(
-                                    docUsrEfectivo, docInfoEfectivo, notasPie),
-                              ],
+                                  SizedBox(height: esMediaHoja ? 18 : 30),
+                                  // 4. PIE DE PÁGINA Y FIRMA MÉDICA
+                                  _buildPieDeFirma(
+                                      docUsrEfectivo, docInfoEfectivo, notasPie),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -441,11 +496,14 @@ class MedicalReportPrinterService {
               Expanded(
                 child: Text('Nombre: $nombre',
                     style: const TextStyle(
-                        fontSize: 12.5, fontWeight: FontWeight.bold)),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0F172A))),
               ),
               Expanded(
                 child: Text('Cédula: $cedula',
-                    style: const TextStyle(fontSize: 12)),
+                    style: const TextStyle(
+                        fontSize: 12, color: Color(0xFF334155))),
               ),
             ],
           ),
@@ -454,11 +512,13 @@ class MedicalReportPrinterService {
             children: [
               Expanded(
                 child: Text('Edad: $edadStr',
-                    style: const TextStyle(fontSize: 12)),
+                    style: const TextStyle(
+                        fontSize: 12, color: Color(0xFF334155))),
               ),
               Expanded(
                 child: Text('Teléfono: $telefono',
-                    style: const TextStyle(fontSize: 12)),
+                    style: const TextStyle(
+                        fontSize: 12, color: Color(0xFF334155))),
               ),
             ],
           ),
@@ -499,6 +559,7 @@ class MedicalReportPrinterService {
                 style: GoogleFonts.mooli(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
+                  color: const Color(0xFF0F172A),
                 ),
               ),
               if (colegiatura.isNotEmpty)

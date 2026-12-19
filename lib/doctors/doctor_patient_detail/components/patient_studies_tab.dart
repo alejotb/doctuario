@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/i18n_service.dart';
 import '../../../services/medical_exam_service.dart';
 import '../../../services/medical_report_printer_service.dart';
 
@@ -72,7 +73,7 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
           const SizedBox(height: 4),
           Row(
             children: [
-              Text('Tipo: ${ex.tipoExamen ?? "General"}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              Text('Tipo: ${ex.tipoExamen ?? "General"}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
               const SizedBox(width: 12),
               Text('Especialidad: ${ex.especialidad ?? "General"}', style: const TextStyle(fontSize: 12, color: Color(0xFF0284C7))),
             ],
@@ -110,6 +111,8 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final agrupadosPorTipo =
         MedicalExamService.agruparPorTipoEstudio(widget.examenes);
     final todosLosTipos = ['Todos', ...agrupadosPorTipo.keys];
@@ -127,8 +130,10 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
         onPressed: widget.onSubirEstudio,
         backgroundColor: const Color(0xFF0284C7),
         icon: const Icon(Icons.upload_file, color: Colors.white),
-        label: const Text('Subir Estudio',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        label: Text(
+          isEs ? 'Subir Estudio' : 'Upload Study',
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
       ),
       body: Column(
         children: [
@@ -136,7 +141,7 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
             Container(
               height: 48,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              color: FlutterFlowTheme.of(context).primaryBackground,
+              color: theme.primaryBackground,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: todosLosTipos.length,
@@ -147,8 +152,9 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
                   final count = tipo == 'Todos'
                       ? widget.examenes.length
                       : (agrupadosPorTipo[tipo]?.length ?? 0);
+                  final labelTipo = tipo == 'Todos' ? (isEs ? 'Todos' : 'All') : tipo;
                   return ChoiceChip(
-                    label: Text('$tipo ($count)',
+                    label: Text('$labelTipo ($count)',
                         style: const TextStyle(fontSize: 11.5)),
                     selected: isSelected,
                     onSelected: (val) {
@@ -156,7 +162,7 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
                     },
                     selectedColor: const Color(0xFF0284C7),
                     labelStyle: TextStyle(
-                      color: isSelected ? Colors.white : Colors.black87,
+                      color: isSelected ? Colors.white : theme.primaryText,
                       fontWeight:
                           isSelected ? FontWeight.bold : FontWeight.normal,
                     ),
@@ -166,11 +172,11 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
             ),
           Expanded(
             child: widget.examenes.isEmpty
-                ? _buildEmptyState()
+                ? _buildEmptyState(theme, isEs)
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(14, 10, 14, 80),
                     children: agrupadosFiltrados.entries.map((entry) {
-                      return _buildTipoSection(entry.key, entry.value);
+                      return _buildTipoSection(theme, isEs, entry.key, entry.value);
                     }).toList(),
                   ),
           ),
@@ -179,22 +185,27 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(FlutterFlowTheme theme, bool isEs) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.biotech_outlined, size: 52, color: Colors.grey.shade400),
+            Icon(Icons.biotech_outlined, size: 52, color: theme.secondaryText.withValues(alpha: 0.6)),
             const SizedBox(height: 10),
-            Text('No hay estudios médicos registrados para este paciente.',
-                style: GoogleFonts.mooli(fontSize: 14, color: Colors.grey.shade600), textAlign: TextAlign.center),
+            Text(
+              isEs
+                  ? 'No hay estudios médicos registrados para este paciente.'
+                  : 'No medical studies registered for this patient.',
+              style: GoogleFonts.mooli(fontSize: 14, color: theme.secondaryText),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 12),
             ElevatedButton.icon(
               onPressed: widget.onSubirEstudio,
               icon: const Icon(Icons.upload_file),
-              label: const Text('Subir Primer Estudio'),
+              label: Text(isEs ? 'Subir Primer Estudio' : 'Upload First Study'),
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7), foregroundColor: Colors.white),
             ),
           ],
@@ -203,7 +214,7 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
     );
   }
 
-  Widget _buildTipoSection(String tipo, List<ExamenesMedicosRow> lista) {
+  Widget _buildTipoSection(FlutterFlowTheme theme, bool isEs, String tipo, List<ExamenesMedicosRow> lista) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -214,7 +225,7 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                  color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(Icons.folder_shared_rounded, size: 18, color: Color(0xFF0284C7)),
@@ -222,27 +233,27 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
               const SizedBox(width: 8),
               Text(
                 tipo.toUpperCase(),
-                style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 0.5, color: const Color(0xFF0F172A)),
+                style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 0.5, color: theme.primaryText),
               ),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(12)),
-                child: Text('${lista.length}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black87)),
+                decoration: BoxDecoration(color: theme.surfaceTint, borderRadius: BorderRadius.circular(12), border: Border.all(color: theme.borderColor)),
+                child: Text('${lista.length}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.primaryText)),
               ),
             ],
           ),
         ),
-        ...lista.map((ex) => _buildEstudioCard(ex)),
+        ...lista.map((ex) => _buildEstudioCard(theme, isEs, ex)),
         const SizedBox(height: 12),
       ],
     );
   }
 
-  Widget _buildEstudioCard(ExamenesMedicosRow ex) {
+  Widget _buildEstudioCard(FlutterFlowTheme theme, bool isEs, ExamenesMedicosRow ex) {
     final fechaStr = ex.fechaEstudio != null
         ? DateFormat('dd/MM/yyyy').format(ex.fechaEstudio!)
-        : 'Sin fecha';
+        : (isEs ? 'Sin fecha' : 'No date');
     final doctorSubio = widget.doctoresMap[ex.idDoctor];
     final tieneHallazgos =
         ex.hallazgos != null && ex.hallazgos!.trim().isNotEmpty;
@@ -250,14 +261,15 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
     final esPorRevisar = (ex.estado ?? 'por_revisar') == 'por_revisar';
 
     return Card(
-      elevation: 1,
+      color: theme.cardSurface,
+      elevation: theme.isDark ? 0 : 1,
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
           color: esPorRevisar
               ? const Color(0xFFF59E0B)
-              : FlutterFlowTheme.of(context).alternate,
+              : theme.borderColor,
           width: esPorRevisar ? 1.5 : 1.0,
         ),
       ),
@@ -273,9 +285,8 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: esPorRevisar
-                        ? const Color(0xFFFEF3C7)
-                        : const Color(0xFFE0F2FE),
+                    color: (esPorRevisar ? const Color(0xFFD97706) : const Color(0xFF0284C7))
+                        .withValues(alpha: theme.isDark ? 0.22 : 0.14),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
@@ -295,32 +306,29 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
                         children: [
                           Expanded(
                             child: Text(
-                              ex.titulo ?? 'Estudio Clínico',
+                              ex.titulo ?? (isEs ? 'Estudio Clínico' : 'Clinical Study'),
                               style: GoogleFonts.mooli(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: FlutterFlowTheme.of(context).primaryText,
+                                color: theme.primaryText,
                               ),
                             ),
                           ),
-                          _buildStatusBadge(esPorRevisar),
+                          _buildStatusBadge(theme, isEs, esPorRevisar),
                         ],
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Fecha: $fechaStr • Tipo: ${ex.tipoExamen ?? "General"}',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: FlutterFlowTheme.of(context).secondaryText,
-                        ),
+                        '${isEs ? "Fecha" : "Date"}: $fechaStr • ${isEs ? "Tipo" : "Type"}: ${ex.tipoExamen ?? "General"}',
+                        style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
                       ),
                       if (doctorSubio != null)
                         Text(
-                          'Médico: Dr(a). ${doctorSubio.nombre}',
+                          '${isEs ? "Médico" : "Doctor"}: Dr(a). ${doctorSubio.nombre}',
                           style: TextStyle(
                             fontSize: 11,
                             fontStyle: FontStyle.italic,
-                            color: Colors.grey.shade600,
+                            color: theme.secondaryText,
                           ),
                         ),
                     ],
@@ -330,12 +338,12 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
                   icon: const Icon(Icons.print_outlined,
                       size: 20, color: Color(0xFF0284C7)),
                   onPressed: () => _imprimirEstudio(context, ex),
-                  tooltip: 'Imprimir informe',
+                  tooltip: isEs ? 'Imprimir informe' : 'Print report',
                 ),
               ],
             ),
             const Divider(height: 14),
-            _buildHallazgosContainer(ex, tieneHallazgos),
+            _buildHallazgosContainer(theme, isEs, ex, tieneHallazgos),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -343,10 +351,10 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
                 if (ex.archivoUrl != null && ex.archivoUrl!.isNotEmpty)
                   TextButton.icon(
                     onPressed: () => widget.onVerArchivo(
-                        ex.archivoUrl!, ex.titulo ?? 'Estudio'),
+                        ex.archivoUrl!, ex.titulo ?? (isEs ? 'Estudio' : 'Study')),
                     icon: const Icon(Icons.visibility_outlined, size: 16),
-                    label: const Text('Ver Archivo',
-                        style: TextStyle(fontSize: 11.5)),
+                    label: Text(isEs ? 'Ver Archivo' : 'View File',
+                        style: const TextStyle(fontSize: 11.5)),
                     style: TextButton.styleFrom(
                       foregroundColor: const Color(0xFF0284C7),
                       visualDensity: VisualDensity.compact,
@@ -374,9 +382,10 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
                           borderRadius: BorderRadius.circular(6)),
                     ),
                     icon: const Icon(Icons.done_all_rounded, size: 16),
-                    label: const Text('Marcar Revisado',
-                        style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.bold)),
+                    label: Text(
+                      isEs ? 'Marcar Revisado' : 'Mark Reviewed',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
                   ),
               ],
             ),
@@ -386,16 +395,14 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
     );
   }
 
-  Widget _buildStatusBadge(bool esPorRevisar) {
+  Widget _buildStatusBadge(FlutterFlowTheme theme, bool isEs, bool esPorRevisar) {
+    final accent = esPorRevisar ? const Color(0xFFD97706) : const Color(0xFF10B981);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: esPorRevisar ? const Color(0xFFFEF3C7) : const Color(0xFFD1FAE5),
+        color: accent.withValues(alpha: theme.isDark ? 0.22 : 0.14),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color:
-              esPorRevisar ? const Color(0xFFF59E0B) : const Color(0xFF10B981),
-        ),
+        border: Border.all(color: accent.withValues(alpha: 0.6)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -405,19 +412,17 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
                 ? Icons.pending_actions_rounded
                 : Icons.check_circle_rounded,
             size: 13,
-            color: esPorRevisar
-                ? const Color(0xFFB45309)
-                : const Color(0xFF047857),
+            color: accent,
           ),
           const SizedBox(width: 4),
           Text(
-            esPorRevisar ? 'POR REVISAR' : 'REVISADO',
+            esPorRevisar
+                ? (isEs ? 'POR REVISAR' : 'PENDING')
+                : (isEs ? 'REVISADO' : 'REVIEWED'),
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w900,
-              color: esPorRevisar
-                  ? const Color(0xFFB45309)
-                  : const Color(0xFF047857),
+              color: accent,
             ),
           ),
         ],
@@ -426,19 +431,23 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
   }
 
   Widget _buildHallazgosContainer(
-      ExamenesMedicosRow ex, bool tieneHallazgos) {
+    FlutterFlowTheme theme,
+    bool isEs,
+    ExamenesMedicosRow ex,
+    bool tieneHallazgos,
+  ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
         color: tieneHallazgos
-            ? const Color(0xFFF8FAFC)
-            : const Color(0xFFFEF3C7).withValues(alpha: 0.6),
+            ? theme.surfaceTint
+            : const Color(0xFFF59E0B).withValues(alpha: theme.isDark ? 0.14 : 0.12),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: tieneHallazgos
-              ? const Color(0xFFE2E8F0)
-              : const Color(0xFFFDE68A),
+              ? theme.borderColor
+              : const Color(0xFFF59E0B).withValues(alpha: 0.45),
         ),
       ),
       child: Column(
@@ -448,24 +457,24 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'HALLAZGOS DEL ESTUDIO:',
+                isEs ? 'HALLAZGOS DEL ESTUDIO:' : 'STUDY FINDINGS:',
                 style: GoogleFonts.mooli(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                   color: tieneHallazgos
-                      ? const Color(0xFF475569)
-                      : const Color(0xFFB45309),
+                      ? theme.secondaryText
+                      : const Color(0xFFD97706),
                 ),
               ),
               InkWell(
                 onTap: () => widget.onEditarHallazgo(ex),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.edit, size: 13, color: Color(0xFF0284C7)),
-                    SizedBox(width: 3),
+                    const Icon(Icons.edit, size: 13, color: Color(0xFF0284C7)),
+                    const SizedBox(width: 3),
                     Text(
-                      'Editar Hallazgos',
-                      style: TextStyle(
+                      isEs ? 'Editar Hallazgos' : 'Edit Findings',
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF0284C7),
@@ -480,10 +489,14 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
           Text(
             tieneHallazgos
                 ? (ex.hallazgos ?? ex.notas!)
-                : 'Pendiente por registrar hallazgos clínicos.',
+                : (isEs
+                    ? 'Pendiente por registrar hallazgos clínicos.'
+                    : 'Clinical findings pending.'),
             style: TextStyle(
               fontSize: 12,
-              color: tieneHallazgos ? Colors.black87 : Colors.brown,
+              color: tieneHallazgos
+                  ? theme.primaryText
+                  : (theme.isDark ? const Color(0xFFFCD34D) : Colors.brown),
               fontStyle:
                   tieneHallazgos ? FontStyle.normal : FontStyle.italic,
             ),

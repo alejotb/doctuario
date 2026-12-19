@@ -5,11 +5,11 @@ import '/flutter_flow/flutter_flow_theme.dart';
 import '/services/gemini_ai_service.dart';
 import '/services/i18n_service.dart';
 
-/// Diálogo de configuración de Google Gemini 3.8 Flash para doctores.
+/// Diálogo de configuración de Google Gemini para doctores.
 ///
 /// Permite al especialista:
 /// 1. Ingresar o actualizar su clave personal (BYOK) de Google AI Studio.
-/// 2. Validar en vivo la conexión con el modelo oficial `gemini-3.8-flash`.
+/// 2. Validar en vivo la conexión con el modelo dinámico de Google Gemini.
 /// 3. Leer la guía completa paso a paso con enlace directo compatible con móviles.
 /// 4. Habilitar funciones inteligentes con privacidad médica total.
 class DoctorGeminiConfigDialog extends StatefulWidget {
@@ -80,10 +80,11 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
       context: context,
       builder: (ctx) {
         final theme = FlutterFlowTheme.of(ctx);
-        final isEs = I18nService.instance.isSpanish;
+        final isEs = ctx.isEs;
+        final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18.0)),
-          backgroundColor: theme.secondaryBackground,
+          backgroundColor: theme.cardSurface,
           titlePadding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
           contentPadding: const EdgeInsets.fromLTRB(22, 14, 22, 14),
           actionsPadding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
@@ -91,16 +92,16 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
             children: [
               Container(
                 padding: const EdgeInsets.all(8.0),
-                decoration: BoxDecoration(color: const Color(0xFF0284C7).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10.0)),
-                child: const Icon(Icons.vpn_key_rounded, color: Color(0xFF0284C7), size: 22.0),
+                decoration: BoxDecoration(color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.20 : 0.12), borderRadius: BorderRadius.circular(10.0)),
+                child: Icon(Icons.vpn_key_rounded, color: accentBlue, size: 22.0),
               ),
               const SizedBox(width: 10.0),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(isEs ? 'Guía: Cómo Obtener tu Clave' : 'Guide: How to Get Your Key', style: theme.titleMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold))),
-                    Text('Google AI Studio (Cloud) • 100% Gratis', style: GoogleFonts.mooli(fontSize: 12.0, color: const Color(0xFF0284C7), fontWeight: FontWeight.w600)),
+                    Text(isEs ? 'Guía: Cómo Obtener tu Clave' : 'Guide: How to Get Your Key', style: theme.titleMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), color: theme.primaryText)),
+                    Text(isEs ? 'Google AI Studio (Cloud) • 100% Gratis' : 'Google AI Studio (Cloud) • 100% Free', style: GoogleFonts.mooli(fontSize: 12.0, color: accentBlue, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -114,7 +115,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isEs ? 'Sigue estos 3 pasos sencillos para activar tu asistente médico inteligente:' : 'Follow these 3 easy steps:',
+                    isEs ? 'Sigue estos 3 pasos sencillos para activar tu asistente médico inteligente:' : 'Follow these 3 easy steps to activate your AI medical assistant:',
                     style: GoogleFonts.mooli(fontSize: 13.0, color: theme.secondaryText),
                   ),
                   const SizedBox(height: 14.0),
@@ -133,16 +134,16 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0284C7).withValues(alpha: 0.1),
+                            color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.18 : 0.1),
                             borderRadius: BorderRadius.circular(8.0),
-                            border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.3)),
+                            border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.35)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.open_in_new_rounded, size: 14.0, color: Color(0xFF0284C7)),
+                              Icon(Icons.open_in_new_rounded, size: 14.0, color: accentBlue),
                               const SizedBox(width: 6.0),
-                              Text('aistudio.google.com/app/apikey', style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.bold, color: const Color(0xFF0284C7), decoration: TextDecoration.underline)),
+                              Text('aistudio.google.com/app/apikey', style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.bold, color: accentBlue, decoration: TextDecoration.underline)),
                             ],
                           ),
                         ),
@@ -153,33 +154,33 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                   _buildGuiaPaso(
                     numero: '2',
                     titulo: isEs ? 'Presiona "Create API key"' : 'Click "Create API key"',
-                    detalle: isEs ? 'Toca el botón azul en la pantalla de Google para generar tu clave en un clic.' : 'Click the blue button.',
+                    detalle: isEs ? 'Toca el botón azul en la pantalla de Google para generar tu clave en un clic.' : 'Click the blue button on Google\'s screen to generate your key.',
                     theme: theme,
                   ),
                   const SizedBox(height: 10.0),
                   _buildGuiaPaso(
                     numero: '3',
                     titulo: isEs ? 'Copia y pega tu clave en Doctuario' : 'Copy and paste into Doctuario',
-                    detalle: isEs ? 'Copia el código (empieza por AIzaSy...) y pégalo en el campo de texto.' : 'Copy code and paste it here.',
+                    detalle: isEs ? 'Copia el código (empieza por AIzaSy...) y pégalo en el campo de texto.' : 'Copy the key (starts with AIzaSy...) and paste it into the field.',
                     theme: theme,
                   ),
                   const SizedBox(height: 14.0),
                   Container(
                     padding: const EdgeInsets.all(10.0),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.1),
+                      color: const Color(0xFF10B981).withValues(alpha: theme.isDark ? 0.18 : 0.1),
                       borderRadius: BorderRadius.circular(10.0),
-                      border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+                      border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.35)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF10B981), size: 18.0),
+                        Icon(Icons.check_circle_outline_rounded, color: theme.isDark ? const Color(0xFF34D399) : const Color(0xFF10B981), size: 18.0),
                         const SizedBox(width: 8.0),
                         Expanded(
                           child: Text(
                             isEs
                                 ? 'Es 100% gratis con 1.500 consultas médicas diarias. No requiere tarjeta ni suscripción.'
-                                : '100% free with 1,500 daily requests. No credit card required.',
+                                : '100% free with up to 1,500 daily requests. No credit card required.',
                             style: GoogleFonts.mooli(fontSize: 11.5, color: theme.primaryText),
                           ),
                         ),
@@ -245,10 +246,11 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
   }
 
   Future<void> _probarConexion() async {
+    final isEs = I18nService.instance.isSpanish;
     final key = _keyController.text.trim();
     if (key.isEmpty) {
       setState(() {
-        _testResult = 'Por favor, ingresa una clave de API antes de probar.';
+        _testResult = isEs ? 'Por favor, ingresa una clave de API antes de probar.' : 'Please enter an API key before testing.';
         _isSuccess = false;
       });
       return;
@@ -310,12 +312,14 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
-    final isEs = I18nService.instance.isSpanish;
+    final isEs = context.isEs;
     final hasExistingKey = GeminiAiService.instance.hasKey;
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final accentIndigo = theme.isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5);
 
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.0)),
-      backgroundColor: theme.secondaryBackground,
+      backgroundColor: theme.cardSurface,
       titlePadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
       contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
       actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
@@ -331,10 +335,10 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(isEs ? 'Inteligencia Artificial Médica' : 'Medical Artificial Intelligence', style: theme.titleMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold))),
+                Text(isEs ? 'Inteligencia Artificial Médica' : 'Medical Artificial Intelligence', style: theme.titleMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), color: theme.primaryText)),
                 Text(
                   GeminiAiService.instance.activeModelDisplay,
-                  style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.w600, color: const Color(0xFF06B6D4)),
+                  style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.w600, color: theme.isDark ? const Color(0xFF22D3EE) : const Color(0xFF0891B2)),
                 ),
               ],
             ),
@@ -358,13 +362,13 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
               Container(
                 padding: const EdgeInsets.all(12.0),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0284C7).withValues(alpha: 0.08),
+                  color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.16 : 0.08),
                   borderRadius: BorderRadius.circular(12.0),
-                  border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.3)),
+                  border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.35)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline_rounded, color: Color(0xFF0284C7), size: 20.0),
+                    Icon(Icons.info_outline_rounded, color: accentBlue, size: 20.0),
                     const SizedBox(width: 10.0),
                     Expanded(
                       child: Text(
@@ -400,18 +404,18 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                 controller: _keyController,
                 focusNode: _keyFocusNode,
                 obscureText: _obscureText,
-                style: GoogleFonts.mooli(fontSize: 13.0),
+                style: GoogleFonts.mooli(fontSize: 13.0, color: theme.primaryText),
                 decoration: InputDecoration(
                   hintText: 'AIzaSy...',
-                  hintStyle: GoogleFonts.mooli(color: Colors.grey.shade400),
+                  hintStyle: GoogleFonts.mooli(color: theme.secondaryText),
                   filled: true,
-                  fillColor: theme.primaryBackground,
+                  fillColor: theme.surfaceTint,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0), borderSide: BorderSide(color: theme.alternate)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0), borderSide: BorderSide(color: theme.alternate)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0), borderSide: const BorderSide(color: Color(0xFF4F46E5), width: 1.5)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0), borderSide: BorderSide(color: theme.borderColor)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0), borderSide: BorderSide(color: theme.borderColor)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0), borderSide: BorderSide(color: accentIndigo, width: 1.5)),
                   suffixIcon: IconButton(
-                    icon: Icon(_obscureText ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 20.0),
+                    icon: Icon(_obscureText ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 20.0, color: theme.secondaryText),
                     onPressed: () => setState(() => _obscureText = !_obscureText),
                   ),
                 ),
@@ -426,8 +430,8 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                         : const Icon(Icons.bolt_rounded, size: 16.0),
                     label: Text(isEs ? 'Probar Conexión' : 'Test Connection', style: GoogleFonts.mooli(fontSize: 12.5)),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF4F46E5),
-                      side: const BorderSide(color: Color(0xFF4F46E5)),
+                      foregroundColor: accentIndigo,
+                      side: BorderSide(color: accentIndigo),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.0)),
                     ),
                   ),
@@ -446,20 +450,31 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                 Container(
                   padding: const EdgeInsets.all(10.0),
                   decoration: BoxDecoration(
-                    color: (_isSuccess == true ? Colors.green : Colors.red).withValues(alpha: 0.1),
+                    color: (_isSuccess == true ? Colors.green : Colors.red).withValues(alpha: theme.isDark ? 0.18 : 0.1),
                     borderRadius: BorderRadius.circular(8.0),
-                    border: Border.all(color: (_isSuccess == true ? Colors.green : Colors.red).withValues(alpha: 0.4)),
+                    border: Border.all(color: (_isSuccess == true ? Colors.green : Colors.red).withValues(alpha: 0.45)),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         _isSuccess == true ? Icons.check_circle_rounded : Icons.error_outline_rounded,
-                        color: _isSuccess == true ? Colors.green : Colors.red,
+                        color: _isSuccess == true
+                            ? (theme.isDark ? const Color(0xFF4ADE80) : Colors.green)
+                            : (theme.isDark ? const Color(0xFFFCA5A5) : Colors.red),
                         size: 18.0,
                       ),
                       const SizedBox(width: 8.0),
                       Expanded(
-                        child: Text(_testResult!, style: GoogleFonts.mooli(fontSize: 12.0, color: _isSuccess == true ? Colors.green : Colors.red, fontWeight: FontWeight.w500)),
+                        child: Text(
+                          _testResult!,
+                          style: GoogleFonts.mooli(
+                            fontSize: 12.0,
+                            color: _isSuccess == true
+                                ? (theme.isDark ? const Color(0xFF4ADE80) : Colors.green)
+                                : (theme.isDark ? const Color(0xFFFCA5A5) : Colors.red),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -472,7 +487,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(isEs ? 'Cerrar' : 'Close', style: GoogleFonts.mooli(color: Colors.grey.shade600)),
+          child: Text(isEs ? 'Cerrar' : 'Close', style: GoogleFonts.mooli(color: theme.secondaryText)),
         ),
         ElevatedButton(
           onPressed: _isSaving ? null : _guardarClave,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/i18n_service.dart';
 
 /// Sección para seleccionar la Sede de atención y la Fecha/Hora de la cita
 /// con soporte para detección inteligente de la sede según los días y horario del doctor.
@@ -39,6 +41,14 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final locale = context.dateLocale;
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final suggestedBlue = theme.isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
+    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E);
+    final tealFg = theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -47,11 +57,11 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                '2. Sede de Atención:',
+                isEs ? '2. Sede de Atención:' : '2. Clinic Location:',
                 style: GoogleFonts.mooli(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
-                  color: const Color(0xFF0F172A),
+                  color: theme.primaryText,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -60,25 +70,25 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: const Color(0xFF2563EB).withValues(alpha: theme.isDark ? 0.20 : 0.10),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                  border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.45)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.auto_awesome_rounded,
                       size: 12,
-                      color: Color(0xFF1D4ED8),
+                      color: suggestedBlue,
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'Sugerida',
+                      isEs ? 'Sugerida' : 'Suggested',
                       style: GoogleFonts.mooli(
                         fontSize: 10.5,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF1D4ED8),
+                        color: suggestedBlue,
                       ),
                     ),
                   ],
@@ -93,27 +103,29 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
           DropdownButtonFormField<String>(
             key: ValueKey(idSedeSeleccionada),
             isExpanded: true,
+            dropdownColor: theme.cardSurface,
+            style: TextStyle(fontSize: 12.5, color: theme.primaryText),
             initialValue: sedes.any((s) => s.id == idSedeSeleccionada)
                 ? idSedeSeleccionada
                 : (sedes.isNotEmpty ? sedes.first.id : null),
-            decoration: const InputDecoration(
-              labelText: 'Consultorio / Sede Médica',
+            decoration: InputDecoration(
+              labelText: isEs ? 'Consultorio / Sede Médica' : 'Office / Medical Clinic',
               isDense: true,
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
               prefixIcon: Icon(
                 Icons.location_on_rounded,
                 size: 18,
-                color: Color(0xFF0284C7),
+                color: accentBlue,
               ),
             ),
             selectedItemBuilder: (context) {
               return sedes.map((s) {
                 final ciudad = (s.ciudad?.isNotEmpty == true) ? ' (${s.ciudad})' : '';
                 return Text(
-                  '${s.nombreSede ?? "Consultorio"}$ciudad',
+                  '${s.nombreSede ?? (isEs ? "Consultorio" : "Clinic")}$ciudad',
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
-                  style: const TextStyle(fontSize: 12.5),
+                  style: TextStyle(fontSize: 12.5, color: theme.primaryText),
                 );
               }).toList();
             },
@@ -125,10 +137,10 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
               return DropdownMenuItem(
                 value: s.id,
                 child: Text(
-                  '${s.nombreSede ?? "Consultorio"}$ciudad$dias',
+                  '${s.nombreSede ?? (isEs ? "Consultorio" : "Clinic")}$ciudad$dias',
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
-                  style: const TextStyle(fontSize: 12),
+                  style: TextStyle(fontSize: 12, color: theme.primaryText),
                 ),
               );
             }).toList(),
@@ -138,10 +150,12 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4, left: 4),
               child: Text(
-                'Detectada automáticamente según tu horario de los ${DateFormat("EEEE", "es").format(fechaCita)}.',
-                style: const TextStyle(
+                isEs
+                    ? 'Detectada automáticamente según tu horario de los ${DateFormat("EEEE", locale).format(fechaCita)}.'
+                    : 'Auto-detected based on your ${DateFormat("EEEE", locale).format(fechaCita)} schedule.',
+                style: TextStyle(
                   fontSize: 11,
-                  color: Color(0xFF2563EB),
+                  color: suggestedBlue,
                   fontStyle: FontStyle.italic,
                 ),
               ),
@@ -150,28 +164,30 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF3C7),
+              color: const Color(0xFFD97706).withValues(alpha: theme.isDark ? 0.16 : 0.12),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFFDE68A)),
+              border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.45)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(
                       Icons.warning_amber_rounded,
-                      color: Color(0xFFD97706),
+                      color: amberFg,
                       size: 20,
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'No tienes sedes vinculadas para este horario.',
+                        isEs
+                            ? 'No tienes sedes vinculadas para este horario.'
+                            : 'No clinics linked for this schedule.',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF92400E),
+                          color: amberFg,
                         ),
                       ),
                     ),
@@ -184,17 +200,17 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
                       Expanded(
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF0284C7),
-                            side: const BorderSide(color: Color(0xFF0284C7)),
+                            foregroundColor: accentBlue,
+                            side: BorderSide(color: accentBlue),
                             visualDensity: VisualDensity.compact,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
                           ),
                           icon: const Icon(Icons.settings_suggest_rounded, size: 14),
-                          label: const Text(
-                            'Configurar Sedes',
-                            style: TextStyle(fontSize: 11),
+                          label: Text(
+                            isEs ? 'Configurar Sedes' : 'Configure Clinics',
+                            style: const TextStyle(fontSize: 11),
                           ),
                           onPressed: onIrAConfigurarSedes,
                         ),
@@ -211,9 +227,9 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.add_location_alt_rounded, size: 14),
-                        label: const Text(
-                          'Crear Principal',
-                          style: TextStyle(fontSize: 11),
+                        label: Text(
+                          isEs ? 'Crear Principal' : 'Create Main',
+                          style: const TextStyle(fontSize: 11),
                         ),
                         onPressed: onCrearSedeRapida,
                       ),
@@ -229,11 +245,11 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
         // 2. Selector de Fecha y Hora (si no es urgencia inmediata)
         if (!esEmergencia) ...[
           Text(
-            '3. Fecha y Hora de la Cita:',
+            isEs ? '3. Fecha y Hora de la Cita:' : '3. Appointment Date & Time:',
             style: GoogleFonts.mooli(
               fontWeight: FontWeight.bold,
               fontSize: 13,
-              color: const Color(0xFF0F172A),
+              color: theme.primaryText,
             ),
           ),
           const SizedBox(height: 6),
@@ -263,25 +279,26 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: theme.borderColor),
                       borderRadius: BorderRadius.circular(8),
-                      color: Colors.white,
+                      color: theme.surfaceTint,
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.calendar_today_rounded,
                           size: 16,
-                          color: Color(0xFF0284C7),
+                          color: accentBlue,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            DateFormat("EEE, d 'de' MMM", 'es')
+                            DateFormat(isEs ? "EEE, d 'de' MMM" : "EEE, MMM d", locale)
                                 .format(fechaCita),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
+                              color: theme.primaryText,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -298,21 +315,21 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDF4),
+                      color: const Color(0xFF10B981).withValues(alpha: theme.isDark ? 0.18 : 0.10),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFF86EFAC)),
+                      border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.45)),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.groups_rounded, size: 16, color: Color(0xFF0F766E)),
-                        SizedBox(width: 6),
+                        Icon(Icons.groups_rounded, size: 16, color: tealFg),
+                        const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Por orden de llegada',
+                            isEs ? 'Por orden de llegada' : 'Walk-in order',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F766E),
+                              color: tealFg,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -327,15 +344,17 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
                   child: DropdownButtonFormField<String>(
                     key: ValueKey(horaSeleccionadaStr),
                     isExpanded: true,
+                    dropdownColor: theme.cardSurface,
+                    style: TextStyle(fontSize: 11.5, color: theme.primaryText),
                     initialValue: horaSeleccionadaStr,
-                    decoration: const InputDecoration(
-                      labelText: 'Hora',
+                    decoration: InputDecoration(
+                      labelText: isEs ? 'Hora' : 'Time',
                       isDense: true,
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
                       prefixIcon: Icon(
                         Icons.access_time_rounded,
                         size: 16,
-                        color: Color(0xFF0284C7),
+                        color: accentBlue,
                       ),
                     ),
                     items: horasDisponibles
@@ -343,7 +362,7 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
                               value: h,
                               child: Text(
                                 h,
-                                style: const TextStyle(fontSize: 11.5),
+                                style: TextStyle(fontSize: 11.5, color: theme.primaryText),
                               ),
                             ))
                         .toList(),

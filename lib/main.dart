@@ -87,7 +87,34 @@ class MyAppState extends State<MyApp> {
       locale: I18nService.instance.currentLocale,
       localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
       supportedLocales: const [Locale('es', ''), Locale('en', '')],
-      theme: ThemeData(brightness: Brightness.light, useMaterial3: false), darkTheme: ThemeData(brightness: Brightness.dark, useMaterial3: false),
+      theme: ThemeData(
+        brightness: Brightness.light,
+        useMaterial3: false,
+        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+        cardColor: Colors.white,
+        dialogTheme: const DialogThemeData(backgroundColor: Colors.white),
+        canvasColor: Colors.white,
+        dividerColor: const Color(0xFFE2E8F0),
+        colorScheme: const ColorScheme.light(
+          primary: Color(0xFF0284C7),
+          secondary: Color(0xFF25A7A7),
+          surface: Colors.white,
+        ),
+      ),
+      darkTheme: ThemeData(
+        brightness: Brightness.dark,
+        useMaterial3: false,
+        scaffoldBackgroundColor: const Color(0xFF1D2428),
+        cardColor: const Color(0xFF14181B),
+        dialogTheme: const DialogThemeData(backgroundColor: Color(0xFF14181B)),
+        canvasColor: const Color(0xFF14181B),
+        dividerColor: const Color(0xFF262D34),
+        colorScheme: const ColorScheme.dark(
+          primary: Color(0xFF38BDF8),
+          secondary: Color(0xFF39D2C0),
+          surface: Color(0xFF14181B),
+        ),
+      ),
       themeMode: _themeMode, routerConfig: _router,
     );
   }

@@ -459,9 +459,27 @@ class _UserProfileModalState extends State<UserProfileModal> {
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10.0),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
                           leading: const Icon(Icons.auto_awesome_rounded, color: Color(0xFF6366F1), size: 20.0),
-                          title: Text(isSpanish ? 'Asistente IA (Gemini 3.8)' : 'AI Assistant (Gemini 3.8)', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w500), fontSize: 13.0)),
+                          title: Text(isSpanish ? 'Asistente IA (Gemini)' : 'AI Assistant (Gemini)', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w500), fontSize: 13.0)),
                           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: GeminiAiService.instance.hasKey ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)), child: Text(GeminiAiService.instance.hasKey ? (isSpanish ? 'Activo' : 'Active') : (isSpanish ? 'Apagado' : 'Off'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: GeminiAiService.instance.hasKey ? const Color(0xFF16A34A) : const Color(0xFF64748B)))),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: GeminiAiService.instance.hasKey
+                                    ? const Color(0xFF16A34A).withValues(alpha: FlutterFlowTheme.of(context).isDark ? 0.22 : 0.14)
+                                    : FlutterFlowTheme.of(context).surfaceTint,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                GeminiAiService.instance.hasKey ? (isSpanish ? 'Activo' : 'Active') : (isSpanish ? 'Apagado' : 'Off'),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: GeminiAiService.instance.hasKey
+                                      ? (FlutterFlowTheme.of(context).isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A))
+                                      : FlutterFlowTheme.of(context).secondaryText,
+                                ),
+                              ),
+                            ),
                             const SizedBox(width: 4), const Icon(Icons.chevron_right_rounded, size: 18.0),
                           ]),
                           onTap: () {

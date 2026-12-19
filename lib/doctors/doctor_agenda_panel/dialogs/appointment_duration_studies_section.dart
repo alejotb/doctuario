@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/doctor_studies_service.dart';
+import '../../../services/i18n_service.dart';
 
 /// Sección para configurar la duración de la cita y seleccionar o añadir estudios/exámenes médicos.
 class AppointmentDurationStudiesSection extends StatefulWidget {
@@ -100,15 +102,19 @@ class _AppointmentDurationStudiesSectionState
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final purpleFg = theme.isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9);
     final estudiosRecomendados = _obtenerEstudiosRecomendados();
     final presetsDuracion = [15, 30, 45, 60, 90, 120];
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: theme.surfaceTint,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,15 +122,15 @@ class _AppointmentDurationStudiesSectionState
           // 1. Selector de Duración
           Row(
             children: [
-              const Icon(Icons.timer_outlined, size: 18, color: Color(0xFF0284C7)),
+              Icon(Icons.timer_outlined, size: 18, color: accentBlue),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Duración de la Cita:',
+                  isEs ? 'Duración de la Cita:' : 'Appointment Duration:',
                   style: GoogleFonts.mooli(
                     fontWeight: FontWeight.bold,
                     fontSize: 12.5,
-                    color: const Color(0xFF0F172A),
+                    color: theme.primaryText,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -133,24 +139,26 @@ class _AppointmentDurationStudiesSectionState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE0F2FE),
+                  color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.14),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   '${widget.duracionMinutos} min',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0284C7),
+                    color: accentBlue,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
-            'El estándar es 30 min. Para estudios o procedimientos puedes extender el tiempo:',
-            style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+          Text(
+            isEs
+                ? 'El estándar es 30 min. Para estudios o procedimientos puedes extender el tiempo:'
+                : 'Default is 30 min. For studies or procedures you can extend duration:',
+            style: TextStyle(fontSize: 11, color: theme.secondaryText),
           ),
           const SizedBox(height: 8),
 
@@ -163,7 +171,7 @@ class _AppointmentDurationStudiesSectionState
                 final esActivo = widget.duracionMinutos == mins && !_mostrarCampoPersonalizado;
                 String label;
                 if (mins == 30) {
-                  label = '30 min (Estándar)';
+                  label = isEs ? '30 min (Estándar)' : '30 min (Standard)';
                 } else if (mins == 60) {
                   label = '60 min (1 h)';
                 } else if (mins == 90) {
@@ -178,7 +186,8 @@ class _AppointmentDurationStudiesSectionState
                   label: Text(label, style: TextStyle(fontSize: 11, fontWeight: esActivo ? FontWeight.bold : FontWeight.normal)),
                   selected: esActivo,
                   selectedColor: const Color(0xFF0284C7),
-                  labelStyle: TextStyle(color: esActivo ? Colors.white : const Color(0xFF334155)),
+                  backgroundColor: theme.cardSurface,
+                  labelStyle: TextStyle(color: esActivo ? Colors.white : theme.primaryText),
                   onSelected: (_) {
                     setState(() => _mostrarCampoPersonalizado = false);
                     widget.onDuracionChanged(mins);
@@ -186,7 +195,7 @@ class _AppointmentDurationStudiesSectionState
                 );
               }),
               ChoiceChip(
-                label: const Text('⏱️ Otro', style: TextStyle(fontSize: 11)),
+                label: Text(isEs ? '⏱️ Otro' : '⏱️ Custom', style: const TextStyle(fontSize: 11)),
                 selected: _mostrarCampoPersonalizado,
                 onSelected: (val) {
                   setState(() => _mostrarCampoPersonalizado = val);
@@ -204,10 +213,10 @@ class _AppointmentDurationStudiesSectionState
                   child: TextField(
                     controller: _duracionPersonalizadaCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Minutos personalizados (ej: 40, 75)',
+                    decoration: InputDecoration(
+                      labelText: isEs ? 'Minutos personalizados (ej: 40, 75)' : 'Custom minutes (e.g. 40, 75)',
                       isDense: true,
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                 ),
@@ -223,15 +232,15 @@ class _AppointmentDurationStudiesSectionState
                       widget.onDuracionChanged(mins);
                     }
                   },
-                  child: const Text('Aplicar', style: TextStyle(fontSize: 12)),
+                  child: Text(isEs ? 'Aplicar' : 'Apply', style: const TextStyle(fontSize: 12)),
                 ),
               ],
             ),
           ],
 
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 10),
-            child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Divider(height: 1, color: theme.borderColor),
           ),
 
           // 2. Estudios y Procedimientos
@@ -241,11 +250,11 @@ class _AppointmentDurationStudiesSectionState
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Estudios o Procedimientos:',
+                  isEs ? 'Estudios o Procedimientos:' : 'Studies or Procedures:',
                   style: GoogleFonts.mooli(
                     fontWeight: FontWeight.bold,
                     fontSize: 12.5,
-                    color: const Color(0xFF0F172A),
+                    color: theme.primaryText,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -255,21 +264,23 @@ class _AppointmentDurationStudiesSectionState
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEDE9FE),
+                    color: const Color(0xFF7C3AED).withValues(alpha: theme.isDark ? 0.25 : 0.14),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
-                    '${widget.estudiosSeleccionados.length} selec.',
-                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF7C3AED)),
+                    '${widget.estudiosSeleccionados.length} ${isEs ? "selec." : "sel."}',
+                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: purpleFg),
                   ),
                 ),
               ],
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Selecciona los exámenes que se le realizarán al paciente para preparar los insumos y ajustar el tiempo:',
-            style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+          Text(
+            isEs
+                ? 'Selecciona los exámenes que se le realizarán al paciente para preparar los insumos y ajustar el tiempo:'
+                : 'Select studies to prepare supplies and adjust appointment duration:',
+            style: TextStyle(fontSize: 11, color: theme.secondaryText),
           ),
           const SizedBox(height: 8),
 
@@ -281,14 +292,15 @@ class _AppointmentDurationStudiesSectionState
               final seleccionado = widget.estudiosSeleccionados.contains(est.nombre);
               return FilterChip(
                 selected: seleccionado,
-                selectedColor: const Color(0xFFEDE9FE),
-                checkmarkColor: const Color(0xFF7C3AED),
+                selectedColor: const Color(0xFF7C3AED).withValues(alpha: theme.isDark ? 0.25 : 0.15),
+                backgroundColor: theme.cardSurface,
+                checkmarkColor: purpleFg,
                 label: Text(
                   '${est.nombre} (+${est.minutosSugeridos}m)',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: seleccionado ? FontWeight.bold : FontWeight.w500,
-                    color: seleccionado ? const Color(0xFF6D28D9) : const Color(0xFF334155),
+                    color: seleccionado ? purpleFg : theme.primaryText,
                   ),
                 ),
                 onSelected: (_) => _toggleEstudio(est),
@@ -305,8 +317,8 @@ class _AppointmentDurationStudiesSectionState
               children: widget.estudiosSeleccionados
                   .where((nombre) => !estudiosRecomendados.any((e) => e.nombre == nombre))
                   .map((custom) => Chip(
-                        label: Text(custom, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF6D28D9))),
-                        backgroundColor: const Color(0xFFF3E8FF),
+                        label: Text(custom, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: purpleFg)),
+                        backgroundColor: const Color(0xFF7C3AED).withValues(alpha: theme.isDark ? 0.22 : 0.12),
                         deleteIcon: const Icon(Icons.close, size: 14),
                         onDeleted: () {
                           final nueva = List<String>.from(widget.estudiosSeleccionados)..remove(custom);
@@ -326,7 +338,7 @@ class _AppointmentDurationStudiesSectionState
                 child: TextField(
                   controller: _nuevoEstudioCtrl,
                   decoration: InputDecoration(
-                    hintText: 'Añadir otro estudio o procedimiento...',
+                    hintText: isEs ? 'Añadir otro estudio o procedimiento...' : 'Add another study or procedure...',
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -343,7 +355,7 @@ class _AppointmentDurationStudiesSectionState
                   foregroundColor: Colors.white,
                   visualDensity: VisualDensity.compact,
                 ),
-                tooltip: 'Agregar a la lista',
+                tooltip: isEs ? 'Agregar a la lista' : 'Add to list',
                 onPressed: _agregarEstudioManual,
               ),
             ],

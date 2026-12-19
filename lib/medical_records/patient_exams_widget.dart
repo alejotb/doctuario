@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../backend/supabase/supabase.dart';
 import '../flutter_flow/flutter_flow_theme.dart';
 import '../services/doctor_subscription_service.dart';
+import '../services/i18n_service.dart';
 import '../services/medical_exam_service.dart';
 import '../services/patient_account_linking_service.dart';
 import '../services/venezuela_locations.dart';
@@ -549,6 +550,7 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final isModalOrSubpage = widget.nombrePaciente != null || Navigator.of(context).canPop();
     return Scaffold(
       backgroundColor: theme.primaryBackground,
@@ -556,8 +558,8 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
           ? AppBar(
               title: Text(
                 widget.nombrePaciente != null
-                    ? 'Exámenes de ${widget.nombrePaciente}'
-                    : 'Mis Exámenes y Estudios Médicos',
+                    ? (isEs ? 'Exámenes de ${widget.nombrePaciente}' : '${widget.nombrePaciente}\'s Exams')
+                    : (isEs ? 'Mis Exámenes y Estudios Médicos' : 'My Medical Exams & Studies'),
                 style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 17),
               ),
               backgroundColor: theme.secondaryBackground,
@@ -572,9 +574,12 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                 children: [
                   const CircularProgressIndicator(),
                   const SizedBox(height: 12),
-                  Text(_isUploading
-                      ? 'Subiendo y optimizando archivo...'
-                      : 'Cargando estudios médicos...'),
+                  Text(
+                    _isUploading
+                        ? (isEs ? 'Subiendo y optimizando archivo...' : 'Uploading and optimizing file...')
+                        : (isEs ? 'Cargando estudios médicos...' : 'Loading medical studies...'),
+                    style: TextStyle(color: theme.secondaryText),
+                  ),
                 ],
               ),
             )
@@ -584,17 +589,19 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(Icons.picture_as_pdf_outlined,
-                          size: 64, color: Colors.grey.shade400),
+                          size: 64, color: theme.secondaryText.withValues(alpha: 0.6)),
                       const SizedBox(height: 12),
-                      const Text(
-                        'No hay exámenes ni estudios médicos registrados.',
-                        style: TextStyle(color: Colors.grey),
+                      Text(
+                        isEs
+                            ? 'No hay exámenes ni estudios médicos registrados.'
+                            : 'No medical exams or studies registered yet.',
+                        style: TextStyle(color: theme.secondaryText),
                       ),
                       const SizedBox(height: 16),
                       if (widget.puedeSubir)
                         ElevatedButton.icon(
                           icon: const Icon(Icons.upload_file),
-                          label: const Text('Subir Primer Examen PDF'),
+                          label: Text(isEs ? 'Subir Primer Examen PDF' : 'Upload First Medical Exam'),
                           onPressed: _subirNuevoExamen,
                         ),
                     ],
@@ -611,7 +618,7 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                             children: [
                               ChoiceChip(
                                 avatar: const Icon(Icons.groups_rounded, size: 15),
-                                label: const Text('Todos', style: TextStyle(fontSize: 12)),
+                                label: Text(isEs ? 'Todos' : 'All', style: const TextStyle(fontSize: 12)),
                                 selected: _perfilFiltroId == 'todos',
                                 onSelected: (_) => setState(() => _perfilFiltroId = 'todos'),
                               ),
@@ -647,7 +654,9 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                               controller: _searchCtrl,
                               onChanged: (_) => setState(() {}),
                               decoration: InputDecoration(
-                                hintText: 'Buscar por nombre, tipo o especialidad...',
+                                hintText: isEs
+                                    ? 'Buscar por nombre, tipo o especialidad...'
+                                    : 'Search by name, type, or specialty...',
                                 prefixIcon: const Icon(Icons.search, size: 19),
                                 isDense: true,
                                 contentPadding: const EdgeInsets.symmetric(
@@ -661,23 +670,23 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                           DropdownButton<String>(
                             value: _orden,
                             underline: const SizedBox.shrink(),
-                            items: const [
+                            items: [
                               DropdownMenuItem(
                                   value: 'fecha_desc',
-                                  child: Text('Más recientes',
-                                      style: TextStyle(fontSize: 12))),
+                                  child: Text(isEs ? 'Más recientes' : 'Newest',
+                                      style: const TextStyle(fontSize: 12))),
                               DropdownMenuItem(
                                   value: 'fecha_asc',
-                                  child: Text('Más antiguos',
-                                      style: TextStyle(fontSize: 12))),
+                                  child: Text(isEs ? 'Más antiguos' : 'Oldest',
+                                      style: const TextStyle(fontSize: 12))),
                               DropdownMenuItem(
                                   value: 'nombre_asc',
-                                  child: Text('Nombre (A-Z)',
-                                      style: TextStyle(fontSize: 12))),
+                                  child: Text(isEs ? 'Nombre (A-Z)' : 'Name (A-Z)',
+                                      style: const TextStyle(fontSize: 12))),
                               DropdownMenuItem(
                                   value: 'tipo_asc',
-                                  child: Text('Por tipo',
-                                      style: TextStyle(fontSize: 12))),
+                                  child: Text(isEs ? 'Por tipo' : 'By type',
+                                      style: const TextStyle(fontSize: 12))),
                             ],
                             onChanged: (v) {
                               if (v != null) setState(() => _orden = v);
@@ -699,27 +708,26 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                           final esImagen = fmt == 'imagen';
 
                           IconData leadingIcon = Icons.insert_drive_file_rounded;
-                          Color leadingBg = Colors.teal.shade50;
                           Color leadingFg = Colors.teal;
                           if (esPdf) {
                             leadingIcon = Icons.picture_as_pdf_rounded;
-                            leadingBg = Colors.red.shade100;
-                            leadingFg = Colors.red;
+                            leadingFg = Colors.redAccent;
                           } else if (esImagen) {
                             leadingIcon = Icons.image_rounded;
-                            leadingBg = Colors.blue.shade100;
-                            leadingFg = Colors.blue;
+                            leadingFg = const Color(0xFF0284C7);
                           } else if (fmt == 'dicom' || fmt == 'electro_datos') {
                             leadingIcon = Icons.monitor_heart_rounded;
-                            leadingBg = Colors.purple.shade100;
-                            leadingFg = Colors.purple;
+                            leadingFg = Colors.purpleAccent;
                           }
+                          final leadingBg = leadingFg.withValues(alpha: theme.isDark ? 0.22 : 0.14);
 
                     return Card(
-                      elevation: 2,
+                      color: theme.cardSurface,
+                      elevation: theme.isDark ? 0 : 2,
                       margin: const EdgeInsets.only(bottom: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: theme.borderColor),
                       ),
                       child: ListTile(
                         leading: CircleAvatar(
@@ -730,16 +738,16 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                           ),
                         ),
                         title: Text(
-                          ex.titulo ?? 'Estudio Médico',
+                          ex.titulo ?? (isEs ? 'Estudio Médico' : 'Medical Study'),
                           style: GoogleFonts.mooli(
-                              fontWeight: FontWeight.bold, fontSize: 15),
+                              fontWeight: FontWeight.bold, fontSize: 15, color: theme.primaryText),
                         ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${ex.tipoExamen ?? "Examen"} • Fecha: ${ex.fechaEstudio?.toString().split(" ").first ?? "Reciente"}',
-                              style: const TextStyle(fontSize: 12),
+                              '${ex.tipoExamen ?? (isEs ? "Examen" : "Exam")} • ${isEs ? "Fecha" : "Date"}: ${ex.fechaEstudio?.toString().split(" ").first ?? (isEs ? "Reciente" : "Recent")}',
+                              style: TextStyle(fontSize: 12, color: theme.secondaryText),
                             ),
                             if (ex.getField<String>('correo_familiar') != null &&
                                 ex.getField<String>('correo_familiar')!.isNotEmpty)
@@ -752,10 +760,10 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                                         size: 13, color: Color(0xFF0284C7)),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Familiar: ${ex.getField<String>('correo_familiar')}',
+                                      '${isEs ? "Familiar" : "Relative"}: ${ex.getField<String>('correo_familiar')}',
                                       style: const TextStyle(
                                         fontSize: 11,
-                                        color: Color(0xFF0369A1),
+                                        color: Color(0xFF0284C7),
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -763,11 +771,11 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                                 ),
                               ),
                             if (!(ex.getField<bool>('compartir_con_paciente') ?? true))
-                              const Padding(
-                                padding: EdgeInsets.only(top: 2),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
                                 child: Text(
-                                  '🔒 No compartido con el paciente',
-                                  style: TextStyle(
+                                  isEs ? '🔒 No compartido con el paciente' : '🔒 Not shared with patient',
+                                  style: const TextStyle(
                                     fontSize: 10.5,
                                     color: Colors.redAccent,
                                     fontWeight: FontWeight.w500,
@@ -780,7 +788,7 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              tooltip: 'Ver e Imprimir en la Aplicación',
+                              tooltip: isEs ? 'Ver e Imprimir en la Aplicación' : 'View & Print in App',
                               icon: const Icon(Icons.visibility_rounded,
                                   color: Color(0xFF0284C7)),
                               onPressed: () {
@@ -799,7 +807,7 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                               },
                             ),
                             IconButton(
-                              tooltip: 'Descargar Archivo Original',
+                              tooltip: isEs ? 'Descargar Archivo Original' : 'Download Original File',
                               icon: const Icon(Icons.download_rounded,
                                   color: Colors.teal),
                               onPressed: () {
@@ -810,13 +818,13 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                             ),
                             if (widget.puedeSubir) ...[
                               IconButton(
-                                tooltip: 'Editar examen',
-                                icon: const Icon(Icons.edit_outlined,
-                                    color: Color(0xFF64748B), size: 20),
+                                tooltip: isEs ? 'Editar examen' : 'Edit exam',
+                                icon: Icon(Icons.edit_outlined,
+                                    color: theme.secondaryText, size: 20),
                                 onPressed: () => _editarExamen(ex),
                               ),
                               IconButton(
-                                tooltip: 'Eliminar examen',
+                                tooltip: isEs ? 'Eliminar examen' : 'Delete exam',
                                 icon: const Icon(Icons.delete_outline_rounded,
                                     color: Colors.redAccent, size: 20),
                                 onPressed: () => _eliminarExamen(ex),
@@ -849,9 +857,10 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
           ? FloatingActionButton.extended(
               backgroundColor: FlutterFlowTheme.of(context).primary,
               icon: const Icon(Icons.upload_file, color: Colors.white),
-              label: const Text('Subir Examen',
-                  style: TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.bold)),
+              label: Text(
+                isEs ? 'Subir Examen' : 'Upload Exam',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              ),
               onPressed: _subirNuevoExamen,
             )
           : null,

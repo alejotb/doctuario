@@ -129,7 +129,7 @@ class _CategoryListWidgetState extends State<CategoryListWidget> {
   }
 
   Widget _buildDoctorTile(BuildContext context, DoctorItem doctor) {
-    final isSpanish = I18nService.instance.isSpanish;
+    final isSpanish = context.isEs;
     final theme = FlutterFlowTheme.of(context);
     final parsed = SpecialtiesService.parseEspecialidadesCompuestas(doctor.specialty);
     final allDocSubs = <String>[];
@@ -141,14 +141,14 @@ class _CategoryListWidgetState extends State<CategoryListWidget> {
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12.0),
       decoration: BoxDecoration(
-        color: theme.secondaryBackground,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(14.0),
-        border: Border.all(color: theme.alternate, width: 1.0),
-        boxShadow: const [
+        border: Border.all(color: theme.borderColor, width: 1.0),
+        boxShadow: [
           BoxShadow(
             blurRadius: 4.0,
-            color: Color(0x10000000),
-            offset: Offset(0.0, 2.0),
+            color: Colors.black.withValues(alpha: theme.isDark ? 0.16 : 0.06),
+            offset: const Offset(0.0, 2.0),
           ),
         ],
       ),
@@ -233,7 +233,7 @@ class _CategoryListWidgetState extends State<CategoryListWidget> {
                           return Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.0),
                             decoration: BoxDecoration(
-                              color: theme.primary.withValues(alpha: 0.1),
+                              color: theme.primary.withValues(alpha: theme.isDark ? 0.20 : 0.1),
                               borderRadius: BorderRadius.circular(8.0),
                             ),
                             child: Text(
@@ -344,7 +344,7 @@ class _CategoryListWidgetState extends State<CategoryListWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final isSpanish = I18nService.instance.isSpanish;
+    final isSpanish = context.isEs;
     final theme = FlutterFlowTheme.of(context);
     final subspecialties = _extractSubspecialties();
     final titleText = (widget.specialty != null && widget.specialty!.trim().isNotEmpty)
@@ -407,6 +407,7 @@ class _CategoryListWidgetState extends State<CategoryListWidget> {
                                   style: theme.titleMedium.override(
                                     font: GoogleFonts.mooli(fontWeight: FontWeight.bold),
                                     fontSize: 18.0,
+                                    color: theme.primaryText,
                                   ),
                                 ),
                               ),
@@ -420,9 +421,9 @@ class _CategoryListWidgetState extends State<CategoryListWidget> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
-                              color: theme.secondaryBackground,
+                              color: theme.cardSurface,
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: theme.alternate),
+                              border: Border.all(color: theme.borderColor),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -457,12 +458,13 @@ class _CategoryListWidgetState extends State<CategoryListWidget> {
                         Expanded(
                           child: Container(
                             decoration: BoxDecoration(
-                              color: theme.secondaryBackground,
+                              color: theme.cardSurface,
                               borderRadius: BorderRadius.circular(12.0),
-                              border: Border.all(color: theme.alternate),
+                              border: Border.all(color: theme.borderColor),
                             ),
                             child: TextField(
                               onChanged: (val) => safeSetState(() => _searchQuery = val),
+                              style: TextStyle(color: theme.primaryText),
                               decoration: InputDecoration(
                                 isDense: true,
                                 hintText: isSpanish

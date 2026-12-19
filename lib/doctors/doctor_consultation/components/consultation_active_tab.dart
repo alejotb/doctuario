@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/clinical_history_service.dart';
 import '../../../services/doctor_consultation_draft_service.dart';
 import '../../../services/doctor_studies_service.dart';
 import '../../../services/doctor_subscription_service.dart';
+import '../../../services/i18n_service.dart';
 import '../../../services/medical_exam_service.dart';
 import '../../components/medical_exam_viewer_dialog.dart';
 import '../../doctor_agenda_panel/dialogs/medical_print_preview_dialog.dart';
@@ -765,26 +767,26 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     );
   }
 
-  Widget _buildBannerAlertasClinicas() {
+  Widget _buildBannerAlertasClinicas(FlutterFlowTheme theme, bool isEs) {
     final tieneAlergias = _alergias.trim().isNotEmpty;
     final tieneAntecedentes = _antecedentes.trim().isNotEmpty;
     final tieneSangre = _tipoSangre.trim().isNotEmpty;
 
-    final bgColor = tieneAlergias
-        ? const Color(0xFFFEF2F2)
-        : (tieneAntecedentes || tieneSangre
-            ? const Color(0xFFFFFBEB)
-            : const Color(0xFFF8FAFC));
-    final borderColor = tieneAlergias
-        ? const Color(0xFFFCA5A5)
-        : (tieneAntecedentes || tieneSangre
-            ? const Color(0xFFFDE68A)
-            : const Color(0xFFE2E8F0));
     final accentColor = tieneAlergias
-        ? const Color(0xFFDC2626)
+        ? const Color(0xFFEF4444)
         : (tieneAntecedentes || tieneSangre
-            ? const Color(0xFFB45309)
-            : const Color(0xFF475569));
+            ? const Color(0xFFD97706)
+            : theme.secondaryText);
+    final bgColor = tieneAlergias
+        ? const Color(0xFFEF4444).withValues(alpha: theme.isDark ? 0.16 : 0.08)
+        : (tieneAntecedentes || tieneSangre
+            ? const Color(0xFFF59E0B).withValues(alpha: theme.isDark ? 0.14 : 0.08)
+            : theme.surfaceTint);
+    final borderColor = tieneAlergias
+        ? const Color(0xFFEF4444).withValues(alpha: 0.5)
+        : (tieneAntecedentes || tieneSangre
+            ? const Color(0xFFF59E0B).withValues(alpha: 0.45)
+            : theme.borderColor);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -815,8 +817,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   children: [
                     Text(
                       tieneAlergias
-                          ? 'ALERTA DE ALERGIAS Y ANTECEDENTES'
-                          : 'Alertas Clínicas, Alergias y Antecedentes',
+                          ? (isEs
+                              ? 'ALERTA DE ALERGIAS Y ANTECEDENTES'
+                              : 'ALLERGIES & MEDICAL HISTORY ALERT')
+                          : (isEs
+                              ? 'Alertas Clínicas, Alergias y Antecedentes'
+                              : 'Clinical Alerts, Allergies & History'),
                       style: GoogleFonts.mooli(
                         fontSize: 13.5,
                         fontWeight: FontWeight.bold,
@@ -825,21 +831,18 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                     ),
                     if (tieneSangre)
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE11D48).withValues(alpha: 0.12),
+                          color: const Color(0xFFE11D48).withValues(alpha: theme.isDark ? 0.24 : 0.12),
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                              color: const Color(0xFFE11D48)
-                                  .withValues(alpha: 0.4)),
+                          border: Border.all(color: const Color(0xFFE11D48).withValues(alpha: 0.45)),
                         ),
                         child: Text(
-                          '🩸 Grupo: $_tipoSangre',
-                          style: const TextStyle(
+                          '🩸 ${isEs ? "Grupo" : "Blood"}: $_tipoSangre',
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFFBE123C),
+                            color: theme.isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C),
                           ),
                         ),
                       ),
@@ -849,7 +852,10 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
               TextButton.icon(
                 onPressed: _editarAlertasPaciente,
                 icon: const Icon(Icons.edit_outlined, size: 15),
-                label: const Text('Editar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                label: Text(
+                  isEs ? 'Editar' : 'Edit',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                ),
                 style: TextButton.styleFrom(
                   foregroundColor: accentColor,
                   visualDensity: VisualDensity.compact,
@@ -862,20 +868,26 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Alergias: ',
+                isEs ? 'Alergias: ' : 'Allergies: ',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: tieneAlergias ? const Color(0xFF991B1B) : const Color(0xFF475569),
+                  color: tieneAlergias
+                      ? (theme.isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B))
+                      : theme.secondaryText,
                 ),
               ),
               Expanded(
                 child: Text(
-                  tieneAlergias ? _alergias : 'Sin alergias conocidas registradas.',
+                  tieneAlergias
+                      ? _alergias
+                      : (isEs ? 'Sin alergias conocidas registradas.' : 'No known allergies recorded.'),
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: tieneAlergias ? FontWeight.w700 : FontWeight.normal,
-                    color: tieneAlergias ? const Color(0xFF991B1B) : const Color(0xFF64748B),
+                    color: tieneAlergias
+                        ? (theme.isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B))
+                        : theme.secondaryText,
                   ),
                 ),
               ),
@@ -886,18 +898,18 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Antecedentes: ',
+                Text(
+                  isEs ? 'Antecedentes: ' : 'History: ',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF334155),
+                    color: theme.secondaryText,
                   ),
                 ),
                 Expanded(
                   child: Text(
                     _antecedentes,
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF1E293B)),
+                    style: TextStyle(fontSize: 12, color: theme.primaryText),
                   ),
                 ),
               ],
@@ -910,34 +922,38 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     if (_isLoading) return const Center(child: CircularProgressIndicator());
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
         if (DoctorSubscriptionService.instance.isReadOnly) const DoctorReadOnlyBannerWidget(),
-        _buildBannerAlertasClinicas(),
-        _buildSeccionSignosVitales(),
+        _buildBannerAlertasClinicas(theme, isEs),
+        _buildSeccionSignosVitales(theme, isEs),
         const SizedBox(height: 16),
-        _buildSeccionClinica(),
+        _buildSeccionClinica(theme, isEs),
         const SizedBox(height: 16),
-        _buildSeccionDocumentos(),
+        _buildSeccionDocumentos(theme, isEs),
         const SizedBox(height: 16),
-        _buildSeccionEstudios(),
+        _buildSeccionEstudios(theme, isEs),
         const SizedBox(height: 24),
-        _buildBarraAccionesInferior(),
+        _buildBarraAccionesInferior(isEs),
       ],
     );
   }
 
-  Widget _buildSeccionSignosVitales() {
+  Widget _buildSeccionSignosVitales(FlutterFlowTheme theme, bool isEs) {
     final imc = _calcularImc();
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
+        border: Border.all(color: theme.borderColor),
+        boxShadow: theme.isDark
+            ? null
+            : [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -948,20 +964,22 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Signos Vitales y Antropometría de Esta Consulta',
-                  style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                  isEs
+                      ? 'Signos Vitales y Antropometría de Esta Consulta'
+                      : 'Vital Signs & Anthropometrics',
+                  style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: theme.primaryText),
                 ),
               ),
               if (imc != null)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: imc.color.withValues(alpha: 0.12),
+                    color: imc.color.withValues(alpha: theme.isDark ? 0.22 : 0.12),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: imc.color.withValues(alpha: 0.45)),
+                    border: Border.all(color: imc.color.withValues(alpha: 0.5)),
                   ),
                   child: Text(
-                    'IMC: ${imc.valor.toStringAsFixed(1)} • ${imc.categoria}',
+                    '${isEs ? "IMC" : "BMI"}: ${imc.valor.toStringAsFixed(1)} • ${imc.categoria}',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.bold,
@@ -981,13 +999,13 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                 spacing: 12,
                 runSpacing: 10,
                 children: [
-                  SizedBox(width: itemWidth, child: _buildInput('Presión Arterial (PA)', _paCtrl, 'Ej: 120/80 mmHg')),
-                  SizedBox(width: itemWidth, child: _buildInput('Frec. Cardíaca (FC)', _fcCtrl, 'Ej: 76 lpm')),
-                  SizedBox(width: itemWidth, child: _buildInput('Temperatura (°C)', _tempCtrl, 'Ej: 36.5 °C')),
-                  SizedBox(width: itemWidth, child: _buildInput('Saturación (SpO2)', _spo2Ctrl, 'Ej: 98 %')),
-                  SizedBox(width: itemWidth, child: _buildInput('Frec. Respiratoria (FR)', _frCtrl, 'Ej: 16 rpm')),
-                  SizedBox(width: itemWidth, child: _buildInput('Peso (kg)', _pesoCtrl, 'Ej: 70.5')),
-                  SizedBox(width: itemWidth, child: _buildInput('Talla (cm)', _tallaCtrl, 'Ej: 172')),
+                  SizedBox(width: itemWidth, child: _buildInput(theme, isEs ? 'Presión Arterial (PA)' : 'Blood Pressure (BP)', _paCtrl, 'Ej: 120/80 mmHg')),
+                  SizedBox(width: itemWidth, child: _buildInput(theme, isEs ? 'Frec. Cardíaca (FC)' : 'Heart Rate (HR)', _fcCtrl, isEs ? 'Ej: 76 lpm' : 'E.g., 76 bpm')),
+                  SizedBox(width: itemWidth, child: _buildInput(theme, isEs ? 'Temperatura (°C)' : 'Temperature (°C)', _tempCtrl, 'Ej: 36.5 °C')),
+                  SizedBox(width: itemWidth, child: _buildInput(theme, isEs ? 'Saturación (SpO2)' : 'Oxygen Sat (SpO2)', _spo2Ctrl, 'Ej: 98 %')),
+                  SizedBox(width: itemWidth, child: _buildInput(theme, isEs ? 'Frec. Respiratoria (FR)' : 'Resp. Rate (RR)', _frCtrl, 'Ej: 16 rpm')),
+                  SizedBox(width: itemWidth, child: _buildInput(theme, isEs ? 'Peso (kg)' : 'Weight (kg)', _pesoCtrl, 'Ej: 70.5')),
+                  SizedBox(width: itemWidth, child: _buildInput(theme, isEs ? 'Talla (cm)' : 'Height (cm)', _tallaCtrl, 'Ej: 172')),
                 ],
               );
             },
@@ -997,10 +1015,16 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     );
   }
 
-  Widget _buildSeccionClinica() => Container(
+  Widget _buildSeccionClinica(FlutterFlowTheme theme, bool isEs) => Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))]),
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.borderColor),
+        boxShadow: theme.isDark
+            ? null
+            : [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(
           alignment: WrapAlignment.spaceBetween,
@@ -1013,13 +1037,24 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
               children: [
                 const Icon(Icons.medical_information_rounded, color: Color(0xFF0284C7), size: 20),
                 const SizedBox(width: 8),
-                Text('Evolución y Diagnóstico de Hoy', style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B))),
+                Text(
+                  isEs ? 'Evolución y Diagnóstico de Hoy' : 'Today\'s Clinical Note & Diagnosis',
+                  style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: theme.primaryText),
+                ),
               ],
             ),
             SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment<bool>(value: false, icon: Icon(Icons.view_agenda_outlined, size: 15), label: Text('Por Bloques', style: TextStyle(fontSize: 12))),
-                ButtonSegment<bool>(value: true, icon: Icon(Icons.notes_rounded, size: 15), label: Text('Texto Completo', style: TextStyle(fontSize: 12))),
+              segments: [
+                ButtonSegment<bool>(
+                  value: false,
+                  icon: const Icon(Icons.view_agenda_outlined, size: 15),
+                  label: Text(isEs ? 'Por Bloques' : 'Structured', style: const TextStyle(fontSize: 12)),
+                ),
+                ButtonSegment<bool>(
+                  value: true,
+                  icon: const Icon(Icons.notes_rounded, size: 15),
+                  label: Text(isEs ? 'Texto Completo' : 'Free Text', style: const TextStyle(fontSize: 12)),
+                ),
               ],
               selected: {_modoTextoCompleto},
               onSelectionChanged: (sel) {
@@ -1034,40 +1069,47 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
           ],
         ),
         const SizedBox(height: 14),
-        _buildInput('Motivo de Consulta', _motivoCtrl, 'Ej: Dolor abdominal recurrente, fiebre...', maxLines: 1),
+        _buildInput(theme, isEs ? 'Motivo de Consulta' : 'Chief Complaint', _motivoCtrl, isEs ? 'Ej: Dolor abdominal recurrente, fiebre...' : 'E.g., Recurrent abdominal pain, fever...', maxLines: 1),
         const SizedBox(height: 10),
         if (_modoTextoCompleto) ...[
           _buildInput(
-            'Nota Clínica Completa (Evolución, Diagnóstico e Indicaciones)',
+            theme,
+            isEs
+                ? 'Nota Clínica Completa (Evolución, Diagnóstico e Indicaciones)'
+                : 'Complete Clinical Note (Progress, Diagnosis & Plan)',
             _textoCompletoCtrl,
-            'Redacta la evolución completa del paciente en párrafos libres...',
+            isEs
+                ? 'Redacta la evolución completa del paciente en párrafos libres...'
+                : 'Write the complete clinical note in free paragraphs...',
             maxLines: 9,
           ),
         ] else ...[
-          _buildInput('Evolución / Síntomas Actuales', _evolucionCtrl, 'Descripción del estado del paciente en la consulta de hoy...', maxLines: 3),
+          _buildInput(theme, isEs ? 'Evolución / Síntomas Actuales' : 'Clinical Progress / Current Symptoms', _evolucionCtrl, isEs ? 'Descripción del estado del paciente en la consulta de hoy...' : 'Description of the patient\'s current status...', maxLines: 3),
           const SizedBox(height: 10),
-          _buildInput('Diagnóstico', _diagnosticoCtrl, 'Ej: Gastroenteritis aguda, Hipertensión arterial...', maxLines: 2),
+          _buildInput(theme, isEs ? 'Diagnóstico' : 'Diagnosis', _diagnosticoCtrl, isEs ? 'Ej: Gastroenteritis aguda, Hipertensión arterial...' : 'E.g., Acute gastroenteritis, Hypertension...', maxLines: 2),
           const SizedBox(height: 10),
-          _buildInput('Tratamiento / Récipe Médico / Indicaciones', _tratamientoCtrl, 'Medicamentos, dosis, frecuencia y cuidados indicados...', maxLines: 4),
+          _buildInput(theme, isEs ? 'Tratamiento / Récipe Médico / Indicaciones' : 'Treatment / Prescription / Instructions', _tratamientoCtrl, isEs ? 'Medicamentos, dosis, frecuencia y cuidados indicados...' : 'Medications, dosage, frequency, and care instructions...', maxLines: 4),
         ],
       ]),
     );
 
-  Widget _buildSeccionDocumentos() {
-    const tipos = <Map<String, dynamic>>[
-      {'id': 'receta', 'label': 'Receta Médica', 'icon': Icons.medication_rounded},
-      {'id': 'orden', 'label': 'Orden de Exámenes', 'icon': Icons.assignment_rounded},
-      {'id': 'reposo', 'label': 'Reposo Médico', 'icon': Icons.hotel_rounded},
-      {'id': 'interconsulta', 'label': 'Interconsulta', 'icon': Icons.send_rounded},
+  Widget _buildSeccionDocumentos(FlutterFlowTheme theme, bool isEs) {
+    final tipos = <Map<String, dynamic>>[
+      {'id': 'receta', 'label': isEs ? 'Receta Médica' : 'Prescription', 'icon': Icons.medication_rounded},
+      {'id': 'orden', 'label': isEs ? 'Orden de Exámenes' : 'Lab / Study Order', 'icon': Icons.assignment_rounded},
+      {'id': 'reposo', 'label': isEs ? 'Reposo Médico' : 'Medical Leave', 'icon': Icons.hotel_rounded},
+      {'id': 'interconsulta', 'label': isEs ? 'Interconsulta' : 'Referral', 'icon': Icons.send_rounded},
     ];
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFDDD6FE)),
-        boxShadow: [BoxShadow(color: const Color(0xFF7C3AED).withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2))],
+        border: Border.all(color: const Color(0xFF7C3AED).withValues(alpha: theme.isDark ? 0.45 : 0.25)),
+        boxShadow: theme.isDark
+            ? null
+            : [BoxShadow(color: const Color(0xFF7C3AED).withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1081,8 +1123,8 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      'Documentos Médicos de Esta Consulta',
-                      style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                      isEs ? 'Documentos Médicos de Esta Consulta' : 'Medical Documents for This Visit',
+                      style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: theme.primaryText),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -1098,8 +1140,10 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
           if (_mostrarDocumentos) ...[
             const SizedBox(height: 6),
             Text(
-              'Prepara e imprime recetas, órdenes de estudios, reposos o interconsultas directamente desde aquí.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              isEs
+                  ? 'Prepara e imprime recetas, órdenes de estudios, reposos o interconsultas directamente desde aquí.'
+                  : 'Prepare and print prescriptions, study orders, medical leaves, or referrals directly here.',
+              style: TextStyle(fontSize: 12, color: theme.secondaryText),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -1108,19 +1152,25 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
               children: tipos.map((t) {
                 final selected = _tipoDocumento == t['id'];
                 return ChoiceChip(
-                  avatar: Icon(t['icon'] as IconData, size: 16, color: selected ? const Color(0xFF6D28D9) : const Color(0xFF64748B)),
+                  avatar: Icon(
+                    t['icon'] as IconData,
+                    size: 16,
+                    color: selected ? const Color(0xFF8B5CF6) : theme.secondaryText,
+                  ),
                   label: Text(
                     t['label'] as String,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                      color: selected ? const Color(0xFF5B21B6) : const Color(0xFF334155),
+                      color: selected
+                          ? (theme.isDark ? const Color(0xFFDDD6FE) : const Color(0xFF5B21B6))
+                          : theme.primaryText,
                     ),
                   ),
                   selected: selected,
-                  selectedColor: const Color(0xFFEDE9FE),
-                  backgroundColor: const Color(0xFFF8FAFC),
-                  side: BorderSide(color: selected ? const Color(0xFF7C3AED) : const Color(0xFFCBD5E1)),
+                  selectedColor: const Color(0xFF7C3AED).withValues(alpha: theme.isDark ? 0.3 : 0.14),
+                  backgroundColor: theme.surfaceTint,
+                  side: BorderSide(color: selected ? const Color(0xFF7C3AED) : theme.borderColor),
                   onSelected: (_) {
                     setState(() => _tipoDocumento = t['id'] as String);
                     _guardarBorradorManual(mostrarSnack: false);
@@ -1130,25 +1180,27 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
             ),
             const SizedBox(height: 12),
             if (_tipoDocumento == 'receta') ...[
-              _buildInput('Medicamentos y Dosis (para el Récipe)', _medicamentosCtrl, 'Ej: Amoxicilina 500mg cada 8h, Ibuprofeno 400mg...', maxLines: 2),
+              _buildInput(theme, isEs ? 'Medicamentos y Dosis (para el Récipe)' : 'Medications & Dosage', _medicamentosCtrl, 'Ej: Amoxicilina 500mg cada 8h, Ibuprofeno 400mg...', maxLines: 2),
               const SizedBox(height: 10),
-              _buildInput('Duración del Tratamiento', _tiempoTratamientoCtrl, 'Ej: 7 días', maxLines: 1),
+              _buildInput(theme, isEs ? 'Duración del Tratamiento' : 'Treatment Duration', _tiempoTratamientoCtrl, isEs ? 'Ej: 7 días' : 'E.g., 7 days', maxLines: 1),
             ] else if (_tipoDocumento == 'reposo') ...[
-              _buildInput('Días de Reposo Médico', _diasReposoCtrl, 'Ej: 3', maxLines: 1),
+              _buildInput(theme, isEs ? 'Días de Reposo Médico' : 'Days of Medical Leave', _diasReposoCtrl, 'Ej: 3', maxLines: 1),
             ] else if (_tipoDocumento == 'orden') ...[
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: theme.surfaceTint,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: theme.borderColor),
                 ),
                 child: Text(
                   _estudiosSeleccionados.isEmpty
-                      ? 'Tip: Selecciona los estudios abajo en "Estudios y Exámenes" para incluirlos automáticamente en la orden.'
-                      : 'Estudios incluidos en la orden: ${_estudiosSeleccionados.join(', ')}',
-                  style: TextStyle(fontSize: 12, color: _estudiosSeleccionados.isEmpty ? Colors.grey.shade600 : const Color(0xFF0F172A)),
+                      ? (isEs
+                          ? 'Tip: Selecciona los estudios abajo en "Estudios y Exámenes" para incluirlos automáticamente en la orden.'
+                          : 'Tip: Select studies below under "Studies & Exams" to automatically include them in this order.')
+                      : '${isEs ? "Estudios incluidos en la orden" : "Studies included"}: ${_estudiosSeleccionados.join(', ')}',
+                  style: TextStyle(fontSize: 12, color: _estudiosSeleccionados.isEmpty ? theme.secondaryText : theme.primaryText),
                 ),
               ),
             ],
@@ -1156,17 +1208,19 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
             // Validez / Caducidad opcional del documento (Tarea 3.5)
             Row(
               children: [
-                const Icon(Icons.event_available_outlined, size: 16, color: Color(0xFF92400E)),
+                const Icon(Icons.event_available_outlined, size: 16, color: Color(0xFFD97706)),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     _fechaValidez != null
-                        ? 'Válido hasta: ${DateFormat('dd/MM/yyyy').format(_fechaValidez!)}'
-                        : 'Vigencia / Válido hasta (Opcional): Sin vencimiento',
-                    style: const TextStyle(
+                        ? '${isEs ? "Válido hasta" : "Valid until"}: ${DateFormat('dd/MM/yyyy').format(_fechaValidez!)}'
+                        : (isEs
+                            ? 'Vigencia / Válido hasta (Opcional): Sin vencimiento'
+                            : 'Validity / Valid until (Optional): No expiration'),
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF334155),
+                      color: theme.primaryText,
                     ),
                   ),
                 ),
@@ -1178,7 +1232,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
               runSpacing: 6,
               children: [
                 ChoiceChip(
-                  label: const Text('Sin vencimiento', style: TextStyle(fontSize: 11)),
+                  label: Text(isEs ? 'Sin vencimiento' : 'No expiration', style: const TextStyle(fontSize: 11)),
                   selected: _fechaValidez == null,
                   onSelected: (_) {
                     setState(() => _fechaValidez = null);
@@ -1186,7 +1240,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   },
                 ),
                 ChoiceChip(
-                  label: const Text('7 días', style: TextStyle(fontSize: 11)),
+                  label: Text(isEs ? '7 días' : '7 days', style: const TextStyle(fontSize: 11)),
                   selected: _fechaValidez != null &&
                       _fechaValidez!.difference(DateTime.now()).inDays >= 5 &&
                       _fechaValidez!.difference(DateTime.now()).inDays <= 7,
@@ -1196,7 +1250,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   },
                 ),
                 ChoiceChip(
-                  label: const Text('15 días', style: TextStyle(fontSize: 11)),
+                  label: Text(isEs ? '15 días' : '15 days', style: const TextStyle(fontSize: 11)),
                   selected: _fechaValidez != null &&
                       _fechaValidez!.difference(DateTime.now()).inDays >= 13 &&
                       _fechaValidez!.difference(DateTime.now()).inDays <= 16,
@@ -1206,7 +1260,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   },
                 ),
                 ChoiceChip(
-                  label: const Text('30 días', style: TextStyle(fontSize: 11)),
+                  label: Text(isEs ? '30 días' : '30 days', style: const TextStyle(fontSize: 11)),
                   selected: _fechaValidez != null &&
                       _fechaValidez!.difference(DateTime.now()).inDays >= 28 &&
                       _fechaValidez!.difference(DateTime.now()).inDays <= 31,
@@ -1217,7 +1271,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.calendar_today_rounded, size: 13),
-                  label: const Text('Elegir fecha', style: TextStyle(fontSize: 11)),
+                  label: Text(isEs ? 'Elegir fecha' : 'Pick date', style: const TextStyle(fontSize: 11)),
                   onPressed: () async {
                     final now = DateTime.now();
                     final picked = await showDatePicker(
@@ -1245,7 +1299,11 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 icon: const Icon(Icons.print_rounded, size: 17),
-                label: Text('Previsualizar / Imprimir ${_tituloDocumentoActual.split(' ').first}'),
+                label: Text(
+                  isEs
+                      ? 'Previsualizar / Imprimir ${_tituloDocumentoActual.split(' ').first}'
+                      : 'Preview / Print Document',
+                ),
                 onPressed: _abrirVistaPreviaDocumento,
               ),
             ),
@@ -1255,13 +1313,16 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     );
   }
 
-  Widget _buildSeccionEstudios() {
+  Widget _buildSeccionEstudios(FlutterFlowTheme theme, bool isEs) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white, borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFBAE6FD)),
-        boxShadow: [BoxShadow(color: const Color(0xFF0284C7).withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2))],
+        color: theme.cardSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.45 : 0.25)),
+        boxShadow: theme.isDark
+            ? null
+            : [BoxShadow(color: const Color(0xFF0284C7).withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1275,8 +1336,8 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      'Estudios y Exámenes de ESTA Consulta',
-                      style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                      isEs ? 'Estudios y Exámenes de ESTA Consulta' : 'Studies & Exams for This Visit',
+                      style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: theme.primaryText),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -1296,7 +1357,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
           ),
           if (_mostrarEstudios) ...[
           const SizedBox(height: 6),
-          Text('Selecciona los estudios de esta cita y sube los resultados directamente para vincularlos.', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+          Text(
+            isEs
+                ? 'Selecciona los estudios de esta cita y sube los resultados directamente para vincularlos.'
+                : 'Select studies for this visit and upload results directly to link them.',
+            style: TextStyle(fontSize: 12, color: theme.secondaryText),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8, runSpacing: 8,
@@ -1309,23 +1375,26 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
               );
               return FilterChip(
                 label: Text(
-                  yaSubido ? '$est (Ya agregado)' : est,
+                  yaSubido ? '$est (${isEs ? "Ya agregado" : "Added"})' : est,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: (sel || yaSubido) ? FontWeight.bold : FontWeight.normal,
                     color: yaSubido
-                        ? const Color(0xFF15803D)
-                        : (sel ? const Color(0xFF0369A1) : const Color(0xFF334155)),
+                        ? (theme.isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D))
+                        : (sel
+                            ? (theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1))
+                            : theme.primaryText),
                   ),
                 ),
                 selected: sel || yaSubido,
-                selectedColor: yaSubido ? const Color(0xFFDCFCE7) : const Color(0xFFE0F2FE),
-                backgroundColor: const Color(0xFFF8FAFC),
-                checkmarkColor: yaSubido ? const Color(0xFF15803D) : const Color(0xFF0284C7),
+                selectedColor: (yaSubido ? const Color(0xFF16A34A) : const Color(0xFF0284C7))
+                    .withValues(alpha: theme.isDark ? 0.25 : 0.14),
+                backgroundColor: theme.surfaceTint,
+                checkmarkColor: yaSubido ? const Color(0xFF16A34A) : const Color(0xFF0284C7),
                 side: BorderSide(
                   color: yaSubido
-                      ? const Color(0xFF86EFAC)
-                      : (sel ? const Color(0xFF0284C7) : const Color(0xFFCBD5E1)),
+                      ? const Color(0xFF16A34A).withValues(alpha: 0.5)
+                      : (sel ? const Color(0xFF0284C7) : theme.borderColor),
                 ),
                 onSelected: yaSubido
                     ? null
@@ -1348,7 +1417,10 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
             const SizedBox(height: 14),
             const Divider(),
             const SizedBox(height: 6),
-            Text('Estudios elegidos para esta cita:', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155))),
+            Text(
+              isEs ? 'Estudios elegidos para esta cita:' : 'Selected studies for this visit:',
+              style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText),
+            ),
             const SizedBox(height: 8),
             Column(
               children: _estudiosSeleccionados.map((est) {
@@ -1358,9 +1430,15 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: tieneArchivo ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
+                    color: tieneArchivo
+                        ? const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.16 : 0.08)
+                        : theme.surfaceTint,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: tieneArchivo ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0)),
+                    border: Border.all(
+                      color: tieneArchivo
+                          ? const Color(0xFF16A34A).withValues(alpha: 0.45)
+                          : theme.borderColor,
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -1370,14 +1448,24 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(est, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                            Text(tieneArchivo ? 'Archivo adjunto vinculado a esta cita' : 'Pendiente por subir resultado', style: TextStyle(fontSize: 11, color: tieneArchivo ? const Color(0xFF15803D) : Colors.grey.shade600)),
+                            Text(est, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText)),
+                            Text(
+                              tieneArchivo
+                                  ? (isEs ? 'Archivo adjunto vinculado a esta cita' : 'Attached file linked to this visit')
+                                  : (isEs ? 'Pendiente por subir resultado' : 'Pending result upload'),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: tieneArchivo
+                                    ? (theme.isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D))
+                                    : theme.secondaryText,
+                              ),
+                            ),
                           ],
                         ),
                       ),
                       if (tieneArchivo) ...[
                         IconButton(
-                          tooltip: 'Previsualizar examen',
+                          tooltip: isEs ? 'Previsualizar examen' : 'Preview exam',
                           icon: const Icon(Icons.visibility_rounded, size: 18, color: Color(0xFF0284C7)),
                           onPressed: () => MedicalExamViewerDialog.show(
                             context,
@@ -1393,12 +1481,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Cambiar archivo',
-                          icon: const Icon(Icons.upload_file_rounded, size: 18, color: Color(0xFF64748B)),
+                          tooltip: isEs ? 'Cambiar archivo' : 'Replace file',
+                          icon: Icon(Icons.upload_file_rounded, size: 18, color: theme.secondaryText),
                           onPressed: () => _subirArchivoParaEstudio(est),
                         ),
                         IconButton(
-                          tooltip: 'Eliminar estudio',
+                          tooltip: isEs ? 'Eliminar estudio' : 'Delete study',
                           icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
                           onPressed: () => _eliminarEstudio(est, subido.first),
                         ),
@@ -1410,12 +1498,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                             textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                           icon: const Icon(Icons.attach_file_rounded, size: 14),
-                          label: const Text('Subir Resultado'),
+                          label: Text(isEs ? 'Subir Resultado' : 'Upload Result'),
                           onPressed: () => _subirArchivoParaEstudio(est),
                         ),
                         IconButton(
-                          tooltip: 'Quitar de esta consulta',
-                          icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
+                          tooltip: isEs ? 'Quitar de esta consulta' : 'Remove from visit',
+                          icon: Icon(Icons.close_rounded, size: 18, color: theme.secondaryText),
                           onPressed: () {
                             setState(() {
                               _estudiosSeleccionados.removeWhere((e) => e.toLowerCase() == est.toLowerCase());
@@ -1436,7 +1524,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     );
   }
 
-  Widget _buildBarraAccionesInferior() {
+  Widget _buildBarraAccionesInferior(bool isEs) {
     return Row(
       children: [
         Expanded(
@@ -1449,7 +1537,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
             icon: _isSavingDraft
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.save_outlined, size: 18),
-            label: Text(_isSavingDraft ? 'Guardando...' : 'Guardar Borrador', style: const TextStyle(fontWeight: FontWeight.bold)),
+            label: Text(
+              _isSavingDraft
+                  ? (isEs ? 'Guardando...' : 'Saving...')
+                  : (isEs ? 'Guardar Borrador' : 'Save Draft'),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             onPressed: () => _guardarBorradorManual(mostrarSnack: true),
           ),
         ),
@@ -1464,7 +1557,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
             icon: _isFinalizing
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                 : const Icon(Icons.done_all_rounded, size: 20),
-            label: Text(_isFinalizing ? 'Finalizando...' : 'Guardar y Finalizar Consulta', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+            label: Text(
+              _isFinalizing
+                  ? (isEs ? 'Finalizando...' : 'Finalizing...')
+                  : (isEs ? 'Guardar y Finalizar Consulta' : 'Save & Finish Consultation'),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            ),
             onPressed: _finalizarConsulta,
           ),
         ),
@@ -1472,19 +1570,24 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     );
   }
 
-  Widget _buildInput(String label, TextEditingController controller, String hint, {int maxLines = 1}) {
+  Widget _buildInput(FlutterFlowTheme theme, String label, TextEditingController controller, String hint, {int maxLines = 1}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF475569))),
+        Text(label, style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold, color: theme.secondaryText)),
         const SizedBox(height: 4),
         TextField(
-          controller: controller, maxLines: maxLines, style: const TextStyle(fontSize: 13),
+          controller: controller,
+          maxLines: maxLines,
+          style: TextStyle(fontSize: 13, color: theme.primaryText),
           decoration: InputDecoration(
-            hintText: hint, hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+            hintText: hint,
+            hintStyle: TextStyle(fontSize: 12, color: theme.secondaryText.withValues(alpha: 0.65)),
+            filled: true,
+            fillColor: theme.surfaceTint,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade300)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade300)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: theme.borderColor)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: theme.borderColor)),
           ),
           onChanged: (_) => _guardarBorradorManual(mostrarSnack: false),
         ),

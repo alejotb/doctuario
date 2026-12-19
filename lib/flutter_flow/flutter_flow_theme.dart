@@ -56,6 +56,11 @@ abstract class FlutterFlowTheme {
   late Color error;
   late Color info;
 
+  bool get isDark => this is DarkModeTheme;
+  Color get cardSurface => isDark ? const Color(0xFF14181B) : Colors.white;
+  Color get surfaceTint => isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
+  Color get borderColor => isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+
   FFDesignTokens get designToken => FFDesignTokens(this);
 
   @Deprecated('Use displaySmallFamily instead')

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '/flutter_flow/flutter_flow_theme.dart';
+import '/services/i18n_service.dart';
 
 class DoctorSetupCardWrapper extends StatelessWidget {
   const DoctorSetupCardWrapper({
@@ -19,15 +21,16 @@ class DoctorSetupCardWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.borderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withValues(alpha: theme.isDark ? 0.16 : 0.02),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -41,7 +44,7 @@ class DoctorSetupCardWrapper extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.12),
+                  color: iconColor.withValues(alpha: theme.isDark ? 0.22 : 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(icon, color: iconColor, size: 20),
@@ -56,14 +59,14 @@ class DoctorSetupCardWrapper extends StatelessWidget {
                       style: GoogleFonts.mooli(
                         fontSize: 15.5,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF0F172A),
+                        color: theme.primaryText,
                       ),
                     ),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
-                        color: Color(0xFF64748B),
+                        color: theme.secondaryText,
                       ),
                     ),
                   ],
@@ -97,16 +100,21 @@ class DoctorSetupChoiceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final selectedFg = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1);
+    final selectedSub = theme.isDark ? const Color(0xFF7DD3FC) : const Color(0xFF0284C7);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFF0F9FF) : const Color(0xFFF8FAFC),
+          color: selected
+              ? const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.20 : 0.10)
+              : theme.surfaceTint,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? const Color(0xFF0284C7) : const Color(0xFFE2E8F0),
+            color: selected ? const Color(0xFF0284C7) : theme.borderColor,
             width: selected ? 1.8 : 1.0,
           ),
         ),
@@ -114,9 +122,7 @@ class DoctorSetupChoiceChip extends StatelessWidget {
           children: [
             Icon(
               icon,
-              color: selected
-                  ? const Color(0xFF0284C7)
-                  : const Color(0xFF64748B),
+              color: selected ? selectedFg : theme.secondaryText,
               size: 20,
             ),
             const SizedBox(width: 8),
@@ -129,18 +135,14 @@ class DoctorSetupChoiceChip extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: selected ? FontWeight.bold : FontWeight.w600,
-                      color: selected
-                          ? const Color(0xFF0369A1)
-                          : const Color(0xFF1E293B),
+                      color: selected ? selectedFg : theme.primaryText,
                     ),
                   ),
                   Text(
                     subtitle,
                     style: TextStyle(
                       fontSize: 10,
-                      color: selected
-                          ? const Color(0xFF0284C7)
-                          : const Color(0xFF94A3B8),
+                      color: selected ? selectedSub : theme.secondaryText,
                     ),
                   ),
                 ],
@@ -169,28 +171,29 @@ class DoctorSetupTimePickerBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: theme.surfaceTint,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: theme.borderColor),
         ),
         child: Row(
           children: [
-            Icon(icon, color: const Color(0xFF0284C7), size: 20),
+            Icon(icon, color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 20),
             const SizedBox(width: 10),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10.5,
-                    color: Color(0xFF64748B),
+                    color: theme.secondaryText,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -199,7 +202,7 @@ class DoctorSetupTimePickerBox extends StatelessWidget {
                   style: GoogleFonts.mooli(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF0F172A),
+                    color: theme.primaryText,
                   ),
                 ),
               ],
@@ -216,6 +219,7 @@ class DoctorSetupWelcomeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEs = context.isEs;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -255,14 +259,16 @@ class DoctorSetupWelcomeBanner extends StatelessWidget {
                     color: Colors.white.withValues(alpha: 0.25),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Text(
-                    'Paso Final • Configuración Médica',
-                    style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                  child: Text(
+                    isEs ? 'Paso Final • Configuración Médica' : 'Final Step • Medical Setup',
+                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '¡Ahora terminemos de configurar tu página de doctor!',
+                  isEs
+                      ? '¡Ahora terminemos de configurar tu página de doctor!'
+                      : 'Let\'s finish setting up your doctor page!',
                   style: GoogleFonts.mooli(
                     color: Colors.white,
                     fontSize: 18,
@@ -271,7 +277,9 @@ class DoctorSetupWelcomeBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Selecciona dónde atiendes tus consultas, tus días y horas de atención y el límite de pacientes diarios para dejar tu agenda lista.',
+                  isEs
+                      ? 'Selecciona dónde atiendes tus consultas, tus días y horas de atención y el límite de pacientes diarios para dejar tu agenda lista.'
+                      : 'Select where you see patients, your consultation days/hours, and daily patient limit to get your schedule ready.',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 12.5,
@@ -299,6 +307,7 @@ class DoctorSetupSubmitButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEs = context.isEs;
     return SizedBox(
       width: double.infinity,
       height: 52,
@@ -311,16 +320,19 @@ class DoctorSetupSubmitButton extends StatelessWidget {
         ),
         onPressed: isSaving ? null : onPressed,
         child: isSaving
-            ? const Row(
+            ? Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SizedBox(
+                  const SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
                   ),
-                  SizedBox(width: 12),
-                  Text('Guardando tu consultorio...', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  const SizedBox(width: 12),
+                  Text(
+                    isEs ? 'Guardando tu consultorio...' : 'Saving your clinic...',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
                 ],
               )
             : Row(
@@ -328,9 +340,12 @@ class DoctorSetupSubmitButton extends StatelessWidget {
                 children: [
                   const Icon(Icons.check_circle_outline_rounded, size: 22),
                   const SizedBox(width: 8),
-                  Text(
-                    'Guardar y Entrar a mi Panel Médico',
-                    style: GoogleFonts.mooli(fontSize: 15.5, fontWeight: FontWeight.bold),
+                  Flexible(
+                    child: Text(
+                      isEs ? 'Guardar y Entrar a mi Panel Médico' : 'Save & Open My Doctor Panel',
+                      style: GoogleFonts.mooli(fontSize: 15.5, fontWeight: FontWeight.bold),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),

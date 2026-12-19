@@ -6,6 +6,7 @@ import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../flutter_flow/flutter_flow_util.dart';
 import '../../services/clinical_history_service.dart';
 import '../../services/ai_clinical_summary_service.dart';
+import '../../services/i18n_service.dart';
 import '../../services/medical_exam_service.dart';
 
 // Componentes modulares
@@ -292,6 +293,7 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
   }
 
   void _abrirModalEditarHallazgo(ExamenesMedicosRow ex) {
+    final isEs = context.isEs;
     final hallazgoCtrl = TextEditingController(text: ex.hallazgos ?? ex.notas ?? '');
     DateTime? fechaEntrega = ex.fechaEntrega;
 
@@ -300,16 +302,18 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text('Editar Hallazgos del Estudio', style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold)),
+          title: Text(isEs ? 'Editar Hallazgos del Estudio' : 'Edit Study Findings', style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: hallazgoCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Hallazgos Clínicos', border: OutlineInputBorder())),
+              TextField(controller: hallazgoCtrl, maxLines: 3, decoration: InputDecoration(labelText: isEs ? 'Hallazgos Clínicos' : 'Clinical Findings', border: const OutlineInputBorder())),
               const SizedBox(height: 12),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.event),
-                title: Text(fechaEntrega != null ? 'Fecha Entrega: ${DateFormat('dd/MM/yyyy').format(fechaEntrega!)}' : 'Definir Fecha de Entrega'),
+                title: Text(fechaEntrega != null
+                    ? '${isEs ? "Fecha Entrega" : "Delivery Date"}: ${DateFormat('dd/MM/yyyy').format(fechaEntrega!)}'
+                    : (isEs ? 'Definir Fecha de Entrega' : 'Set Delivery Date')),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                 onTap: () async {
                   final picked = await showDatePicker(context: ctx, initialDate: fechaEntrega ?? DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2030));
@@ -319,7 +323,7 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isEs ? 'Cancelar' : 'Cancel')),
             ElevatedButton(
               onPressed: () async {
                 await MedicalExamService().guardarHallazgosYRevisar(
@@ -330,7 +334,7 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
                 if (ctx.mounted) Navigator.pop(ctx);
                 _cargarDetalles();
               },
-              child: const Text('Guardar'),
+              child: Text(isEs ? 'Guardar' : 'Save'),
             ),
           ],
         ),
@@ -339,9 +343,13 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
   }
 
   Future<void> _marcarEstudioRevisado(ExamenesMedicosRow ex) async {
+    final isEs = context.isEs;
     await MedicalExamService().marcarComoRevisado(idExamen: ex.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✅ Estudio marcado como revisado.'), backgroundColor: Color(0xFF10B981)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(isEs ? '✅ Estudio marcado como revisado.' : '✅ Study marked as reviewed.'),
+      backgroundColor: const Color(0xFF10B981),
+    ));
     _cargarDetalles();
   }
 
@@ -364,6 +372,7 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
 
   @override
   Widget build(BuildContext context) {
+    final isEs = context.isEs;
     final esPrimeraConsulta = _citas.length <= 1;
     final ahora = DateTime.now();
     CitasRow? ultConsulta;
@@ -391,7 +400,7 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
       backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
       appBar: AppBar(
         title: Text(
-          'Expediente del Paciente',
+          isEs ? 'Expediente del Paciente' : 'Patient Chart',
           style: GoogleFonts.mooli(
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -451,10 +460,10 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
                           isScrollable: true,
                           labelStyle: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 12.5),
                           tabs: [
-                            Tab(icon: const Icon(Icons.history_edu, size: 18), text: 'Historia (${_historiasClinicas.length})'),
-                            Tab(icon: const Icon(Icons.biotech_outlined, size: 18), text: 'Estudios (${_examenesMedicos.length})'),
-                            Tab(icon: const Icon(Icons.calendar_month, size: 18), text: 'Consultas (${_citas.length})'),
-                            const Tab(icon: Icon(Icons.monitor_heart_outlined, size: 18), text: 'Signos & Antecedentes'),
+                            Tab(icon: const Icon(Icons.history_edu, size: 18), text: '${isEs ? "Historia" : "History"} (${_historiasClinicas.length})'),
+                            Tab(icon: const Icon(Icons.biotech_outlined, size: 18), text: '${isEs ? "Estudios" : "Studies"} (${_examenesMedicos.length})'),
+                            Tab(icon: const Icon(Icons.calendar_month, size: 18), text: '${isEs ? "Consultas" : "Visits"} (${_citas.length})'),
+                            Tab(icon: const Icon(Icons.monitor_heart_outlined, size: 18), text: isEs ? 'Signos & Antecedentes' : 'Vitals & History'),
                           ],
                         ),
                         const Divider(height: 1),
@@ -501,8 +510,10 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
                     onActualizarSignos: () {
                       if (_citas.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Agenda o abre una consulta para registrar signos vitales.'),
+                          SnackBar(
+                            content: Text(isEs
+                                ? 'Agenda o abre una consulta para registrar signos vitales.'
+                                : 'Schedule or open a visit to record vital signs.'),
                           ),
                         );
                         return;

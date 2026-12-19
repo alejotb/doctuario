@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/i18n_service.dart';
 
 /// Franja horizontal de métricas rápidas (KPIs) del día para el médico,
@@ -28,7 +29,8 @@ class AgendaMetricsStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final localeStr = isEs ? 'es' : 'en';
     final totalCitas = citasDelDia.length;
     final enEspera = citasDelDia
@@ -42,22 +44,23 @@ class AgendaMetricsStrip extends StatelessWidget {
 
     final items = [
       _buildMetricCard(
+        theme: theme,
         title: isEs ? 'Citas Hoy' : 'Appointments Today',
         value: '$totalCitas',
         subtitle: DateFormat('EEEE, d MMM', localeStr).format(fechaSeleccionada),
         icon: Icons.calendar_today_rounded,
         iconColor: const Color(0xFF0284C7),
-        bgColor: const Color(0xFFF0F9FF),
       ),
       _buildMetricCard(
+        theme: theme,
         title: isEs ? 'En Sala de Espera' : 'In Waiting Room',
         value: '$enEspera',
         subtitle: isEs ? 'Pacientes pendientes' : 'Pending patients',
         icon: Icons.access_time_filled_rounded,
         iconColor: const Color(0xFFD97706),
-        bgColor: const Color(0xFFFFFBEB),
       ),
       _buildMetricCard(
+        theme: theme,
         title: isEs ? 'Pacientes Atendidos' : 'Patients Seen',
         value: '$atendidos',
         subtitle: totalCitas > 0
@@ -65,15 +68,14 @@ class AgendaMetricsStrip extends StatelessWidget {
             : '0%',
         icon: Icons.check_circle_rounded,
         iconColor: const Color(0xFF059669),
-        bgColor: const Color(0xFFECFDF5),
       ),
       _buildMetricCard(
+        theme: theme,
         title: isEs ? 'Estudios Pendientes' : 'Pending Lab Studies',
         value: '$pendientesExamenes',
         subtitle: isEs ? 'Por revisar y firmar' : 'To review & sign',
         icon: Icons.science_rounded,
         iconColor: const Color(0xFFE11D48),
-        bgColor: const Color(0xFFFFF1F2),
       ),
     ];
 
@@ -112,19 +114,19 @@ class AgendaMetricsStrip extends StatelessWidget {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _buildStatusPill(hasCitaEnConsulta, isEs),
+              _buildStatusPill(theme, hasCitaEnConsulta, isEs),
               ChoiceChip(
                 label: Text(
                   isEs ? '🌐 Todas las Sedes' : '🌐 All Clinics',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: sedeSeleccionadaId == null ? FontWeight.bold : FontWeight.w500,
-                    color: sedeSeleccionadaId == null ? Colors.white : const Color(0xFF334155),
+                    color: sedeSeleccionadaId == null ? Colors.white : theme.primaryText,
                   ),
                 ),
                 selected: sedeSeleccionadaId == null,
                 selectedColor: const Color(0xFF0284C7),
-                backgroundColor: Colors.white,
+                backgroundColor: theme.cardSurface,
                 onSelected: (_) => onSedeChanged?.call(null),
               ),
               ...sedes.map((s) {
@@ -135,12 +137,12 @@ class AgendaMetricsStrip extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                      color: selected ? Colors.white : const Color(0xFF334155),
+                      color: selected ? Colors.white : theme.primaryText,
                     ),
                   ),
                   selected: selected,
                   selectedColor: const Color(0xFF0284C7),
-                  backgroundColor: Colors.white,
+                  backgroundColor: theme.cardSurface,
                   onSelected: (_) => onSedeChanged?.call(s.id),
                 );
               }),
@@ -152,14 +154,18 @@ class AgendaMetricsStrip extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusPill(bool hasCitaEnConsulta, bool isEs) {
+  Widget _buildStatusPill(FlutterFlowTheme theme, bool hasCitaEnConsulta, bool isEs) {
+    final accent = hasCitaEnConsulta ? const Color(0xFFEF4444) : const Color(0xFF10B981);
+    final fg = hasCitaEnConsulta
+        ? (theme.isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B))
+        : (theme.isDark ? const Color(0xFF34D399) : const Color(0xFF065F46));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: hasCitaEnConsulta ? const Color(0xFFFEF2F2) : const Color(0xFFECFDF5),
+        color: accent.withValues(alpha: theme.isDark ? 0.18 : 0.1),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: hasCitaEnConsulta ? const Color(0xFFFECACA) : const Color(0xFFA7F3D0),
+          color: accent.withValues(alpha: 0.45),
         ),
       ),
       child: Row(
@@ -169,7 +175,7 @@ class AgendaMetricsStrip extends StatelessWidget {
             width: 7,
             height: 7,
             decoration: BoxDecoration(
-              color: hasCitaEnConsulta ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+              color: accent,
               shape: BoxShape.circle,
             ),
           ),
@@ -181,7 +187,7 @@ class AgendaMetricsStrip extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,
-              color: hasCitaEnConsulta ? const Color(0xFF991B1B) : const Color(0xFF065F46),
+              color: fg,
             ),
           ),
         ],
@@ -190,22 +196,22 @@ class AgendaMetricsStrip extends StatelessWidget {
   }
 
   Widget _buildMetricCard({
+    required FlutterFlowTheme theme,
     required String title,
     required String value,
     required String subtitle,
     required IconData icon,
     required Color iconColor,
-    required Color bgColor,
   }) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.borderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withValues(alpha: theme.isDark ? 0.16 : 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -225,7 +231,7 @@ class AgendaMetricsStrip extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.5,
-                    color: Colors.grey.shade600,
+                    color: theme.secondaryText,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -235,14 +241,14 @@ class AgendaMetricsStrip extends StatelessWidget {
                   style: GoogleFonts.mooli(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF0F172A),
+                    color: theme.primaryText,
                   ),
                 ),
                 Text(
                   subtitle,
                   style: TextStyle(
                     fontSize: 10.5,
-                    color: Colors.grey.shade500,
+                    color: theme.secondaryText,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -252,7 +258,7 @@ class AgendaMetricsStrip extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: bgColor,
+              color: iconColor.withValues(alpha: theme.isDark ? 0.2 : 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: iconColor, size: 22),

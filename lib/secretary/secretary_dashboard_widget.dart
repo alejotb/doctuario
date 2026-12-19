@@ -290,14 +290,33 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
     final emailCtrl = TextEditingController();
     final formKey = GlobalKey<FormState>();
     bool saving = false;
+    final isEs = context.isEs;
     await showDialog(
       context: context,
       builder: (dlgCtx) => StatefulBuilder(builder: (context, setDlgState) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(children: [const Icon(Icons.medical_services_outlined, color: Color(0xFF0284C7)), const SizedBox(width: 8), Text('Vincular Médico', style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 17))]),
-        content: Form(key: formKey, child: TextFormField(controller: emailCtrl, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: 'Correo del Médico', prefixIcon: const Icon(Icons.email_outlined, size: 20), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))), validator: (v) => (v == null || !v.contains('@')) ? 'Ingresa un correo válido' : null)),
+        title: Row(children: [
+          const Icon(Icons.medical_services_outlined, color: Color(0xFF0284C7)),
+          const SizedBox(width: 8),
+          Text(isEs ? 'Vincular Médico' : 'Link Doctor', style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 17)),
+        ]),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: emailCtrl,
+            keyboardType: TextInputType.emailAddress,
+            decoration: InputDecoration(
+              labelText: isEs ? 'Correo del Médico' : 'Doctor Email',
+              prefixIcon: const Icon(Icons.email_outlined, size: 20),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            validator: (v) => (v == null || !v.contains('@'))
+                ? (isEs ? 'Ingresa un correo válido' : 'Enter a valid email')
+                : null,
+          ),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dlgCtx), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(dlgCtx), child: Text(isEs ? 'Cancelar' : 'Cancel')),
           ElevatedButton(
             onPressed: saving ? null : () async {
               if (!formKey.currentState!.validate()) return;
@@ -306,43 +325,85 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
                 await SecretaryManagementService().vincularSecretariaConDoctorPorEmail(idSecretaria: widget.idSecretaria, emailDoctor: emailCtrl.text.trim());
                 if (dlgCtx.mounted) Navigator.pop(dlgCtx);
                 await _cargarDoctores();
-                if (mounted) ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(content: Text('¡Solicitud enviada al médico!'), backgroundColor: Color(0xFF0284C7)));
+                if (mounted) {
+                  ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(
+                    content: Text(isEs ? '¡Solicitud enviada al médico!' : 'Request sent to the doctor!'),
+                    backgroundColor: const Color(0xFF0284C7),
+                  ));
+                }
               } catch (e) {
                 setDlgState(() => saving = false);
                 if (dlgCtx.mounted) ScaffoldMessenger.of(dlgCtx).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '')), backgroundColor: Colors.red));
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7)),
-            child: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Text('Enviar Solicitud'),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7), foregroundColor: Colors.white),
+            child: saving
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                : Text(isEs ? 'Enviar Solicitud' : 'Send Request'),
           ),
         ],
       )),
     );
   }
 
-  Widget _buildNoDoctoresView(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(28.0),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Container(padding: const EdgeInsets.all(18), decoration: const BoxDecoration(color: Color(0xFFE0F2FE), shape: BoxShape.circle), child: const Icon(Icons.support_agent_rounded, size: 50, color: Color(0xFF0284C7))),
-        const SizedBox(height: 14),
-        Text('¡Bienvenida a Recepción Doctuario!', style: GoogleFonts.mooli(fontSize: 19, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 6),
-        Text('Aún no estás vinculada a ningún consultorio. Puedes solicitar vincularte aquí:', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Colors.grey.shade600)),
-        const SizedBox(height: 16),
-        ElevatedButton.icon(onPressed: _mostrarDialogoVincularDoctor, icon: const Icon(Icons.person_add_alt_1_rounded, size: 17), label: const Text('Vincularme con un Doctor'), style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)))),
-      ]),
-    ),
-  );
+  Widget _buildNoDoctoresView(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28.0),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.support_agent_rounded, size: 50, color: Color(0xFF0284C7)),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            isEs ? '¡Bienvenida a Recepción Doctuario!' : 'Welcome to Doctuario Reception!',
+            style: GoogleFonts.mooli(fontSize: 19, fontWeight: FontWeight.bold, color: theme.primaryText),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isEs
+                ? 'Aún no estás vinculada a ningún consultorio. Puedes solicitar vincularte aquí:'
+                : 'You are not linked to any clinic yet. You can request access here:',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: theme.secondaryText),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _mostrarDialogoVincularDoctor,
+            icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
+            label: Text(isEs ? 'Vincularme con un Doctor' : 'Link with a Doctor'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF0284C7),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
 
   /// Contenedor único combinado: cabecera de navegación semanal + tira de 7 días + rejilla cuadriculada de citas.
   Widget _buildUnifiedScheduleGrid(BuildContext context, bool isEs, UsuariosRow doctorActual, String tituloMes, String rangoSemanaStr) {
+    final theme = FlutterFlowTheme.of(context);
     const diasEs = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
     const diasEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final amberText = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
 
     Widget buildGridTable() => Column(children: [
       Container(
-        decoration: const BoxDecoration(color: Color(0xFFF8FAFC), border: Border(bottom: BorderSide(color: Color(0xFFCBD5E1), width: 1.2))),
+        decoration: BoxDecoration(
+          color: theme.surfaceTint,
+          border: Border(bottom: BorderSide(color: theme.borderColor, width: 1.2)),
+        ),
         child: Row(children: List.generate(7, (i) {
           final dia = _inicioSemana.add(Duration(days: i));
           final esHoy = DateUtils.isSameDay(dia, DateTime.now()), esSel = DateUtils.isSameDay(dia, _fecha);
@@ -354,14 +415,16 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
                 decoration: BoxDecoration(
-                  color: esSel ? const Color(0xFF0284C7) : (esHoy ? const Color(0xFFE0F2FE) : Colors.transparent),
-                  border: Border(right: i < 6 ? const BorderSide(color: Color(0xFFCBD5E1), width: 1) : BorderSide.none),
+                  color: esSel
+                      ? const Color(0xFF0284C7)
+                      : (esHoy ? const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.14) : Colors.transparent),
+                  border: Border(right: i < 6 ? BorderSide(color: theme.borderColor, width: 1) : BorderSide.none),
                 ),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(nomDia.toUpperCase(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: esSel ? Colors.white.withValues(alpha: 0.9) : (esHoy ? const Color(0xFF0284C7) : const Color(0xFF64748B)))),
+                  Text(nomDia.toUpperCase(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: esSel ? Colors.white.withValues(alpha: 0.9) : (esHoy ? accentBlue : theme.secondaryText))),
                   const SizedBox(height: 2),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text('${dia.day}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: esSel ? Colors.white : (esHoy ? const Color(0xFF0284C7) : const Color(0xFF0F172A)))),
+                    Text('${dia.day}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: esSel ? Colors.white : (esHoy ? accentBlue : theme.primaryText))),
                     if (count > 0) ...[
                       const SizedBox(width: 4),
                       Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1), decoration: BoxDecoration(color: esSel ? Colors.white.withValues(alpha: 0.25) : const Color(0xFF0284C7), borderRadius: BorderRadius.circular(8)), child: Text('$count', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white))),
@@ -375,7 +438,7 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
       ),
       Expanded(
         child: CustomPaint(
-          painter: _ScheduleGridBackgroundPainter(),
+          painter: _ScheduleGridBackgroundPainter(lineColor: theme.borderColor.withValues(alpha: theme.isDark ? 0.45 : 0.65)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: List.generate(7, (i) {
             final dia = _inicioSemana.add(Duration(days: i));
             final esSel = DateUtils.isSameDay(dia, _fecha);
@@ -385,8 +448,8 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
             return Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: esSel ? const Color(0xFFF0F9FF).withValues(alpha: 0.35) : Colors.transparent,
-                  border: Border(right: i < 6 ? const BorderSide(color: Color(0xFFCBD5E1), width: 1) : BorderSide.none),
+                  color: esSel ? const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.12 : 0.06) : Colors.transparent,
+                  border: Border(right: i < 6 ? BorderSide(color: theme.borderColor, width: 1) : BorderSide.none),
                 ),
                 child: citasDia.isEmpty
                     ? Padding(
@@ -397,7 +460,13 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
                             width: double.infinity,
                             child: OutlinedButton.icon(
                               onPressed: () => _abrirAgendarCita(dia),
-                              style: OutlinedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF0284C7), side: const BorderSide(color: Color(0xFFBAE6FD)), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: theme.cardSurface,
+                                foregroundColor: accentBlue,
+                                side: BorderSide(color: accentBlue.withValues(alpha: 0.45)),
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
                               icon: const Icon(Icons.add_circle_outline_rounded, size: 15),
                               label: Text(isEs ? 'Agendar Cita para este Día' : 'Book Appointment for this Day', textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
                             ),
@@ -417,34 +486,43 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
                             child: Container(
                               margin: const EdgeInsets.only(bottom: 6), padding: const EdgeInsets.all(7),
                               decoration: BoxDecoration(
-                                color: esSobrecita ? const Color(0xFFFFFBEB) : Colors.white, borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: esSobrecita ? const Color(0xFFF59E0B) : (estado == 'en_espera' ? const Color(0xFF0D9488) : (estado == 'en_consulta' ? const Color(0xFF0284C7) : const Color(0xFFCBD5E1)))),
-                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 2, offset: const Offset(0, 1))],
+                                color: esSobrecita
+                                    ? (theme.isDark ? const Color(0xFFF59E0B).withValues(alpha: 0.16) : const Color(0xFFFFFBEB))
+                                    : theme.cardSurface,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: esSobrecita
+                                      ? const Color(0xFFF59E0B)
+                                      : (estado == 'en_espera'
+                                          ? const Color(0xFF0D9488)
+                                          : (estado == 'en_consulta' ? const Color(0xFF0284C7) : theme.borderColor)),
+                                ),
+                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: theme.isDark ? 0.18 : 0.03), blurRadius: 2, offset: const Offset(0, 1))],
                               ),
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                                  Text(horaStr, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0284C7))),
+                                  Text(horaStr, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: accentBlue)),
                                   Row(mainAxisSize: MainAxisSize.min, children: [
                                     if (c.estadoPagoCita == 'por_verificar')
-                                      const Tooltip(
-                                        message: 'Comprobante de pago por verificar',
-                                        child: Padding(
+                                      Tooltip(
+                                        message: isEs ? 'Comprobante de pago por verificar' : 'Payment proof pending review',
+                                        child: const Padding(
                                           padding: EdgeInsets.only(right: 4),
                                           child: Icon(Icons.receipt_long_rounded, size: 12, color: Color(0xFFD97706)),
                                         ),
                                       )
                                     else if (c.estadoPagoCita == 'verificado')
-                                      const Tooltip(
-                                        message: 'Pago verificado',
-                                        child: Padding(
+                                      Tooltip(
+                                        message: isEs ? 'Pago verificado' : 'Payment verified',
+                                        child: const Padding(
                                           padding: EdgeInsets.only(right: 4),
                                           child: Icon(Icons.verified_rounded, size: 12, color: Color(0xFF059669)),
                                         ),
                                       )
                                     else if (c.estadoPagoCita == 'rechazado')
-                                      const Tooltip(
-                                        message: 'Comprobante rechazado',
-                                        child: Padding(
+                                      Tooltip(
+                                        message: isEs ? 'Comprobante rechazado' : 'Receipt rejected',
+                                        child: const Padding(
                                           padding: EdgeInsets.only(right: 4),
                                           child: Icon(Icons.report_problem_rounded, size: 12, color: Color(0xFFE11D48)),
                                         ),
@@ -454,9 +532,9 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
                                   ]),
                                 ]),
                                 const SizedBox(height: 2),
-                                Text(pac?.nombre ?? 'Paciente', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-                                if (esSobrecita) Text(isEs ? 'Por confirmar Dr.' : 'Pending Dr. confirm', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
-                                if (c.motivo != null && c.motivo!.isNotEmpty) Text(c.motivo!.replaceFirst('[SOBRECITA] ', ''), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, color: Colors.grey.shade600)),
+                                Text(pac?.nombre ?? (isEs ? 'Paciente' : 'Patient'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.primaryText)),
+                                if (esSobrecita) Text(isEs ? 'Por confirmar Dr.' : 'Pending Dr. confirm', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: amberText)),
+                                if (c.motivo != null && c.motivo!.isNotEmpty) Text(c.motivo!.replaceFirst('[SOBRECITA] ', ''), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, color: theme.secondaryText)),
                               ]),
                             ),
                           );
@@ -466,7 +544,13 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
                           width: double.infinity,
                           child: ElevatedButton.icon(
                             onPressed: () => _abrirAgendarCita(dia, false),
-                            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE2E8F0), foregroundColor: const Color(0xFF334155), elevation: 0, padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7), side: const BorderSide(color: Color(0xFFCBD5E1)))),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: theme.surfaceTint,
+                              foregroundColor: theme.primaryText,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7), side: BorderSide(color: theme.borderColor)),
+                            ),
                             icon: const Icon(Icons.add_rounded, size: 14),
                             label: Text(isEs ? 'Agregar nueva cita' : 'Add new appointment', textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
                           ),
@@ -476,7 +560,13 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
                           width: double.infinity,
                           child: OutlinedButton.icon(
                             onPressed: () => _abrirAgendarCita(dia, true),
-                            style: OutlinedButton.styleFrom(backgroundColor: const Color(0xFFFFFBEB), foregroundColor: const Color(0xFFB45309), side: const BorderSide(color: Color(0xFFFDE68A)), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7))),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: theme.isDark ? const Color(0xFFF59E0B).withValues(alpha: 0.14) : const Color(0xFFFFFBEB),
+                              foregroundColor: amberText,
+                              side: BorderSide(color: const Color(0xFFF59E0B).withValues(alpha: 0.45)),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+                            ),
                             icon: const Icon(Icons.person_add_alt_1_rounded, size: 13),
                             label: Text(isEs ? 'Sobrecitar (Confirma Dr.)' : 'Overbook (Dr. Confirms)', textAlign: TextAlign.center, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold)),
                           ),
@@ -491,26 +581,43 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
 
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 6, 14, 14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2)),
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.borderColor, width: 1.2),
+      ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(15),
         child: Column(children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: Color(0xFFCBD5E1), width: 1))),
+            decoration: BoxDecoration(
+              color: theme.cardSurface,
+              border: Border(bottom: BorderSide(color: theme.borderColor, width: 1)),
+            ),
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(isEs ? 'Agenda Médica' : 'Medical Schedule', style: GoogleFonts.mooli(fontSize: 15.5, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A))),
-                Text('$rangoSemanaStr • ${isEs ? "Turno Activo" : "Active Shift"}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                Text(isEs ? 'Agenda Médica' : 'Medical Schedule', style: GoogleFonts.mooli(fontSize: 15.5, fontWeight: FontWeight.bold, color: theme.primaryText)),
+                Text('$rangoSemanaStr • ${isEs ? "Turno Activo" : "Active Shift"}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: theme.secondaryText)),
               ])),
               Row(mainAxisSize: MainAxisSize.min, children: [
-                OutlinedButton(style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10), minimumSize: const Size(44, 28), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)), side: const BorderSide(color: Color(0xFFCBD5E1))), onPressed: _irAHoy, child: Text(isEs ? 'Hoy' : 'Today', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.primaryText,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size(44, 28),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    side: BorderSide(color: theme.borderColor),
+                  ),
+                  onPressed: _irAHoy,
+                  child: Text(isEs ? 'Hoy' : 'Today', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                ),
                 const SizedBox(width: 4),
-                IconButton(icon: const Icon(Icons.chevron_left_rounded, size: 20), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: () => _cambiarSemana(-1)),
+                IconButton(icon: Icon(Icons.chevron_left_rounded, size: 20, color: theme.primaryText), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: () => _cambiarSemana(-1)),
                 const SizedBox(width: 2),
-                IconButton(icon: const Icon(Icons.chevron_right_rounded, size: 20), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: () => _cambiarSemana(1)),
+                IconButton(icon: Icon(Icons.chevron_right_rounded, size: 20, color: theme.primaryText), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: () => _cambiarSemana(1)),
                 const SizedBox(width: 6),
-                Text(tituloMes, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                Text(tituloMes, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.primaryText)),
               ]),
             ]),
           ),
@@ -538,7 +645,7 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final isEs = context.isEs;
     final doctorActual = _doctoresAsignados.firstWhere((d) => d.id == _doctorSeleccionadoId, orElse: () => UsuariosRow({'nombre': 'Doctor'}));
     final enEsperaCount = _citas.where((c) => (c.estado == 'en_espera' || (c.llegadaConfirmada ?? false)) && c.estado != 'completada' && c.estado != 'en_consulta').length;
     final enConsultaCount = _citas.where((c) => c.estado == 'en_consulta').length;
@@ -618,14 +725,18 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
 }
 
 class _ScheduleGridBackgroundPainter extends CustomPainter {
+  final Color lineColor;
+  const _ScheduleGridBackgroundPainter({required this.lineColor});
+
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0xFFE2E8F0)..strokeWidth = 1.0;
+    final paint = Paint()..color = lineColor..strokeWidth = 1.0;
     for (double y = 48.0; y < size.height; y += 48.0) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ScheduleGridBackgroundPainter oldDelegate) =>
+      oldDelegate.lineColor != lineColor;
 }

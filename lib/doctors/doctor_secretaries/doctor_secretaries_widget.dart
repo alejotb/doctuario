@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../backend/supabase/supabase.dart';
+import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../services/i18n_service.dart';
 import '../../services/secretary_management_service.dart';
 
@@ -155,7 +156,7 @@ class _DoctorSecretariesWidgetState extends State<DoctorSecretariesWidget> {
     final isEs = I18nService.instance.isSpanish;
     final conf = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: Text(isEs ? 'Desvincular Secretaria' : 'Unlink Secretary'),
-      content: Text(isEs ? '¿Desea desvincular a ${sec.nombre} (${sec.email})?' : 'Unlink ${sec.nombre}?'),
+      content: Text(isEs ? '¿Desea desvincular a ${sec.nombre} (${sec.email})?' : 'Unlink ${sec.nombre} (${sec.email})?'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(isEs ? 'Cancelar' : 'Cancel')),
         ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE11D48)), onPressed: () => Navigator.pop(ctx, true), child: Text(isEs ? 'Desvincular' : 'Unlink', style: const TextStyle(color: Colors.white))),
@@ -167,60 +168,81 @@ class _DoctorSecretariesWidgetState extends State<DoctorSecretariesWidget> {
     }
   }
 
-  String _nombreDeSede(DoctorSedesRow s) {
+  String _nombreDeSede(DoctorSedesRow s, bool isEs) {
     if (s.nombreSede != null && s.nombreSede!.trim().isNotEmpty) return s.nombreSede!.trim();
     if (s.numeroConsultorio != null && s.numeroConsultorio!.trim().isNotEmpty) return s.numeroConsultorio!.trim();
-    if (s.ciudad != null && s.ciudad!.trim().isNotEmpty) return 'Consultorio en ${s.ciudad}';
-    return 'Consultorio Principal';
+    if (s.ciudad != null && s.ciudad!.trim().isNotEmpty) return isEs ? 'Consultorio en ${s.ciudad}' : 'Clinic in ${s.ciudad}';
+    return isEs ? 'Consultorio Principal' : 'Main Clinic';
   }
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: theme.primaryBackground,
       body: _isLoading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
         onRefresh: _cargarDatos,
         child: ListView(padding: const EdgeInsets.all(20), children: [
-          if (_pendientes.isNotEmpty) ...[_buildPendingSection(isEs), const SizedBox(height: 20)],
-          _buildSearchAndAssignCard(isEs),
+          if (_pendientes.isNotEmpty) ...[_buildPendingSection(theme, isEs), const SizedBox(height: 20)],
+          _buildSearchAndAssignCard(theme, isEs),
           const SizedBox(height: 22),
-          _buildSecretariesListSection(isEs),
+          _buildSecretariesListSection(theme, isEs),
         ]),
       ),
     );
   }
 
-  Widget _buildPendingSection(bool isEs) => Container(
+  Widget _buildPendingSection(FlutterFlowTheme theme, bool isEs) => Container(
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFFDE68A))),
+    decoration: BoxDecoration(
+      color: const Color(0xFFD97706).withValues(alpha: theme.isDark ? 0.16 : 0.10),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.45)),
+    ),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        const Icon(Icons.pending_actions_rounded, color: Color(0xFFD97706), size: 20),
+        Icon(Icons.pending_actions_rounded, color: theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706), size: 20),
         const SizedBox(width: 8),
-        Text(isEs ? 'Solicitudes Pendientes de Aprobación' : 'Pending Approval Requests', style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF92400E))),
-        const Spacer(),
+        Expanded(
+          child: Text(
+            isEs ? 'Solicitudes Pendientes de Aprobación' : 'Pending Approval Requests',
+            style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E)),
+          ),
+        ),
         Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFD97706), borderRadius: BorderRadius.circular(10)), child: Text('${_pendientes.length}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white))),
       ]),
       const SizedBox(height: 5),
-      Text(isEs ? 'Secretarias que solicitaron vincularse contigo. Selecciona la sede y acéptalas:' : 'Secretaries requesting to link with you. Select clinic and approve:', style: const TextStyle(fontSize: 12, color: Color(0xFFB45309))),
+      Text(
+        isEs ? 'Secretarias que solicitaron vincularse contigo. Selecciona la sede y acéptalas:' : 'Secretaries requesting to link with you. Select clinic and approve:',
+        style: TextStyle(fontSize: 12, color: theme.isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309)),
+      ),
       const SizedBox(height: 10),
-      ..._pendientes.map((sec) => _buildPendingCard(sec, isEs)),
+      ..._pendientes.map((sec) => _buildPendingCard(sec, theme, isEs)),
     ]),
   );
 
-  Widget _buildPendingCard(SecretaryAssignment sec, bool isEs) {
+  Widget _buildPendingCard(SecretaryAssignment sec, FlutterFlowTheme theme, bool isEs) {
     final curSede = _pendingSedeSelection[sec.linkId] ?? _selectedSedeId;
     return Container(
       margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFFDE68A))),
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.4)),
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          CircleAvatar(radius: 18, backgroundColor: const Color(0xFFFEF3C7), backgroundImage: (sec.fotoUrl != null && sec.fotoUrl!.isNotEmpty) ? NetworkImage(sec.fotoUrl!) : null, child: (sec.fotoUrl == null || sec.fotoUrl!.isEmpty) ? const Icon(Icons.person, color: Color(0xFFD97706), size: 20) : null),
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: const Color(0xFFD97706).withValues(alpha: theme.isDark ? 0.22 : 0.14),
+            backgroundImage: (sec.fotoUrl != null && sec.fotoUrl!.isNotEmpty) ? NetworkImage(sec.fotoUrl!) : null,
+            child: (sec.fotoUrl == null || sec.fotoUrl!.isEmpty) ? Icon(Icons.person, color: theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706), size: 20) : null,
+          ),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(sec.nombre, style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold)),
-            Text(sec.email, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+            Text(sec.nombre, style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText)),
+            Text(sec.email, style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
           ])),
         ]),
         const SizedBox(height: 8),
@@ -228,13 +250,15 @@ class _DoctorSecretariesWidgetState extends State<DoctorSecretariesWidget> {
           DropdownButtonFormField<String>(
             key: ValueKey('pend_sede_${sec.linkId}_$curSede'),
             initialValue: curSede,
+            dropdownColor: theme.cardSurface,
+            style: TextStyle(fontSize: 12, color: theme.primaryText),
             decoration: InputDecoration(labelText: isEs ? 'Asignar a Sede' : 'Assign to Clinic', isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8))),
-            items: _sedes.map((s) => DropdownMenuItem(value: s.id, child: Text(_nombreDeSede(s), style: const TextStyle(fontSize: 12)))).toList(),
+            items: _sedes.map((s) => DropdownMenuItem(value: s.id, child: Text(_nombreDeSede(s, isEs), style: TextStyle(fontSize: 12, color: theme.primaryText)))).toList(),
             onChanged: (val) { if (val != null) setState(() => _pendingSedeSelection[sec.linkId] = val); },
           ),
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          OutlinedButton.icon(onPressed: _isSaving ? null : () => _rechazarSolicitud(sec), style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFE11D48), side: const BorderSide(color: Color(0xFFFECDD3))), icon: const Icon(Icons.close_rounded, size: 14), label: Text(isEs ? 'Rechazar' : 'Reject')),
+          OutlinedButton.icon(onPressed: _isSaving ? null : () => _rechazarSolicitud(sec), style: OutlinedButton.styleFrom(foregroundColor: theme.isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48), side: BorderSide(color: const Color(0xFFE11D48).withValues(alpha: 0.45))), icon: const Icon(Icons.close_rounded, size: 14), label: Text(isEs ? 'Rechazar' : 'Reject')),
           const SizedBox(width: 8),
           ElevatedButton.icon(onPressed: _isSaving ? null : () => _aprobarSolicitud(sec), style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white), icon: const Icon(Icons.check_rounded, size: 14), label: Text(isEs ? 'Aceptar' : 'Accept')),
         ]),
@@ -242,20 +266,23 @@ class _DoctorSecretariesWidgetState extends State<DoctorSecretariesWidget> {
     );
   }
 
-  Widget _buildSearchAndAssignCard(bool isEs) => Container(
+  Widget _buildSearchAndAssignCard(FlutterFlowTheme theme, bool isEs) => Container(
     padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2E8F0))),
+    decoration: BoxDecoration(color: theme.cardSurface, borderRadius: BorderRadius.circular(16), border: Border.all(color: theme.borderColor)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         const Icon(Icons.person_search_rounded, color: Color(0xFF0284C7), size: 20),
         const SizedBox(width: 8),
-        Text(isEs ? 'Buscar y Asignar Secretaria' : 'Search and Assign Secretary', style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold)),
+        Expanded(
+          child: Text(isEs ? 'Buscar y Asignar Secretaria' : 'Search and Assign Secretary', style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText)),
+        ),
       ]),
       const SizedBox(height: 8),
-      Text(isEs ? 'Busca a tu secretaria por nombre o correo para seleccionarla:' : 'Search secretary by name or email to select her:', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+      Text(isEs ? 'Busca a tu secretaria por nombre o correo para seleccionarla:' : 'Search secretary by name or email to select her:', style: TextStyle(fontSize: 12, color: theme.secondaryText)),
       const SizedBox(height: 10),
       TextFormField(
         controller: _searchController, onChanged: _ejecutarBusqueda,
+        style: TextStyle(color: theme.primaryText),
         decoration: InputDecoration(
           labelText: isEs ? 'Buscar por nombre o correo' : 'Search by name or email',
           hintText: isEs ? 'Ej: María o secretaria@ejemplo.com' : 'E.g: Mary or sec@example.com',
@@ -271,54 +298,71 @@ class _DoctorSecretariesWidgetState extends State<DoctorSecretariesWidget> {
         const SizedBox(height: 8),
         Container(
           constraints: const BoxConstraints(maxHeight: 180),
-          decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE2E8F0))),
+          decoration: BoxDecoration(color: theme.surfaceTint, borderRadius: BorderRadius.circular(10), border: Border.all(color: theme.borderColor)),
           child: ListView.separated(
             shrinkWrap: true, itemCount: _candidatos.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
+            separatorBuilder: (_, __) => Divider(height: 1, color: theme.borderColor),
             itemBuilder: (_, i) {
               final c = _candidatos[i];
               return ListTile(
                 dense: true,
-                leading: CircleAvatar(radius: 15, backgroundColor: const Color(0xFFE0F2FE), backgroundImage: (c.fotoUrl != null && c.fotoUrl!.isNotEmpty) ? NetworkImage(c.fotoUrl!) : null, child: (c.fotoUrl == null || c.fotoUrl!.isEmpty) ? const Icon(Icons.person, color: Color(0xFF0284C7), size: 17) : null),
-                title: Text(c.nombre, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
-                subtitle: Text(c.email, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                trailing: const Icon(Icons.touch_app_rounded, color: Color(0xFF0284C7), size: 17),
+                leading: CircleAvatar(
+                  radius: 15,
+                  backgroundColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
+                  backgroundImage: (c.fotoUrl != null && c.fotoUrl!.isNotEmpty) ? NetworkImage(c.fotoUrl!) : null,
+                  child: (c.fotoUrl == null || c.fotoUrl!.isEmpty) ? Icon(Icons.person, color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 17) : null,
+                ),
+                title: Text(c.nombre, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText)),
+                subtitle: Text(c.email, style: TextStyle(fontSize: 11, color: theme.secondaryText)),
+                trailing: Icon(Icons.touch_app_rounded, color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 17),
                 onTap: () => setState(() { _selectedCandidate = c; _candidatos = []; }),
               );
             },
           ),
         ),
       ],
-      if (_selectedCandidate != null) ...[const SizedBox(height: 12), _buildSelectedCandidateCard(isEs)],
+      if (_selectedCandidate != null) ...[const SizedBox(height: 12), _buildSelectedCandidateCard(theme, isEs)],
     ]),
   );
 
-  Widget _buildSelectedCandidateCard(bool isEs) {
+  Widget _buildSelectedCandidateCard(FlutterFlowTheme theme, bool isEs) {
     final c = _selectedCandidate!;
+    final accent = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFFF0F9FF), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFBAE6FD))),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.16 : 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.45)),
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          CircleAvatar(radius: 18, backgroundColor: const Color(0xFFBAE6FD), backgroundImage: (c.fotoUrl != null && c.fotoUrl!.isNotEmpty) ? NetworkImage(c.fotoUrl!) : null, child: (c.fotoUrl == null || c.fotoUrl!.isEmpty) ? const Icon(Icons.person, color: Color(0xFF0284C7), size: 20) : null),
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.28 : 0.18),
+            backgroundImage: (c.fotoUrl != null && c.fotoUrl!.isNotEmpty) ? NetworkImage(c.fotoUrl!) : null,
+            child: (c.fotoUrl == null || c.fotoUrl!.isEmpty) ? Icon(Icons.person, color: accent, size: 20) : null,
+          ),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(c.nombre, style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold)),
-            Text(c.email, style: const TextStyle(fontSize: 11.5, color: Color(0xFF0284C7))),
+            Text(c.nombre, style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.primaryText)),
+            Text(c.email, style: TextStyle(fontSize: 11.5, color: accent)),
           ])),
-          IconButton(icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)), tooltip: isEs ? 'Cambiar' : 'Change', onPressed: () => setState(() => _selectedCandidate = null)),
+          IconButton(icon: Icon(Icons.close_rounded, size: 18, color: theme.secondaryText), tooltip: isEs ? 'Cambiar' : 'Change', onPressed: () => setState(() => _selectedCandidate = null)),
         ]),
         const SizedBox(height: 10),
         if (_sedes.isNotEmpty)
           DropdownButtonFormField<String>(
             key: ValueKey('sel_cand_sede_$_selectedSedeId'),
             initialValue: _selectedSedeId,
+            dropdownColor: theme.cardSurface,
+            style: TextStyle(fontSize: 12, color: theme.primaryText),
             decoration: InputDecoration(labelText: isEs ? 'Asignar a Sede' : 'Assign to Clinic', prefixIcon: const Icon(Icons.location_city_rounded, size: 18), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)), contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8)),
-            items: _sedes.map((s) => DropdownMenuItem(value: s.id, child: Text(_nombreDeSede(s), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)))).toList(),
+            items: _sedes.map((s) => DropdownMenuItem(value: s.id, child: Text(_nombreDeSede(s, isEs), overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: theme.primaryText)))).toList(),
             onChanged: (val) => setState(() => _selectedSedeId = val),
           )
         else
-          Text(isEs ? 'Debes registrar al menos una sede.' : 'Register a clinic first.', style: const TextStyle(fontSize: 12, color: Colors.orange)),
+          Text(isEs ? 'Debes registrar al menos una sede.' : 'Register a clinic first.', style: TextStyle(fontSize: 12, color: theme.isDark ? const Color(0xFFFBBF24) : Colors.orange)),
         const SizedBox(height: 10),
         SizedBox(
           width: double.infinity, height: 38,
@@ -333,51 +377,59 @@ class _DoctorSecretariesWidgetState extends State<DoctorSecretariesWidget> {
     );
   }
 
-  Widget _buildSecretariesListSection(bool isEs) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _buildSecretariesListSection(FlutterFlowTheme theme, bool isEs) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      Text(isEs ? 'Secretarias Vinculadas' : 'Assigned Secretaries', style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold)),
-      Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(10)), child: Text('${_secretarias.length}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569)))),
+      Text(isEs ? 'Secretarias Vinculadas' : 'Assigned Secretaries', style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText)),
+      Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: theme.surfaceTint, borderRadius: BorderRadius.circular(10), border: Border.all(color: theme.borderColor)), child: Text('${_secretarias.length}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: theme.secondaryText))),
     ]),
     const SizedBox(height: 10),
     if (_secretarias.isEmpty)
       Container(
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
+        decoration: BoxDecoration(color: theme.cardSurface, borderRadius: BorderRadius.circular(14), border: Border.all(color: theme.borderColor)),
         child: Center(child: Column(children: [
-          Icon(Icons.people_outline_rounded, size: 42, color: Colors.grey.shade400),
+          Icon(Icons.people_outline_rounded, size: 42, color: theme.secondaryText.withValues(alpha: 0.6)),
           const SizedBox(height: 10),
-          Text(isEs ? 'No tienes secretarias vinculadas' : 'No secretaries assigned yet', style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF64748B))),
+          Text(isEs ? 'No tienes secretarias vinculadas' : 'No secretaries assigned yet', style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: theme.secondaryText)),
           const SizedBox(height: 3),
-          Text(isEs ? 'Busca arriba a tu secretaria o revisa solicitudes pendientes.' : 'Search above or review pending requests.', style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8))),
+          Text(isEs ? 'Busca arriba a tu secretaria o revisa solicitudes pendientes.' : 'Search above or review pending requests.', style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
         ])),
       )
     else
-      ..._secretarias.map((sec) => _buildSecretaryCard(sec, isEs)),
+      ..._secretarias.map((sec) => _buildSecretaryCard(sec, theme, isEs)),
   ]);
 
-  Widget _buildSecretaryCard(SecretaryAssignment sec, bool isEs) => Container(
-    margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE2E8F0))),
-    child: Row(children: [
-      CircleAvatar(radius: 20, backgroundColor: const Color(0xFFE0F2FE), backgroundImage: (sec.fotoUrl != null && sec.fotoUrl!.isNotEmpty) ? NetworkImage(sec.fotoUrl!) : null, child: (sec.fotoUrl == null || sec.fotoUrl!.isEmpty) ? const Icon(Icons.person_rounded, color: Color(0xFF0284C7), size: 22) : null),
-      const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(sec.nombre, style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A))),
-        Text(sec.email, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-        if (sec.nombreSede != null) ...[
-          const SizedBox(height: 3),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-            decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.location_city_rounded, size: 12, color: Color(0xFF0284C7)),
-              const SizedBox(width: 4),
-              Text(sec.nombreSede!, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
-            ]),
-          ),
-        ],
-      ])),
-      IconButton(icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFE11D48), size: 20), tooltip: isEs ? 'Desvincular' : 'Unlink', onPressed: () => _desvincular(sec)),
-    ]),
-  );
+  Widget _buildSecretaryCard(SecretaryAssignment sec, FlutterFlowTheme theme, bool isEs) {
+    final accent = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: theme.cardSurface, borderRadius: BorderRadius.circular(12), border: Border.all(color: theme.borderColor)),
+      child: Row(children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
+          backgroundImage: (sec.fotoUrl != null && sec.fotoUrl!.isNotEmpty) ? NetworkImage(sec.fotoUrl!) : null,
+          child: (sec.fotoUrl == null || sec.fotoUrl!.isEmpty) ? Icon(Icons.person_rounded, color: accent, size: 22) : null,
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(sec.nombre, style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText)),
+          Text(sec.email, style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
+          if (sec.nombreSede != null) ...[
+            const SizedBox(height: 3),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(color: theme.surfaceTint, borderRadius: BorderRadius.circular(6), border: Border.all(color: theme.borderColor)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.location_city_rounded, size: 12, color: accent),
+                const SizedBox(width: 4),
+                Text(sec.nombreSede!, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: theme.primaryText)),
+              ]),
+            ),
+          ],
+        ])),
+        IconButton(icon: Icon(Icons.delete_outline_rounded, color: theme.isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48), size: 20), tooltip: isEs ? 'Desvincular' : 'Unlink', onPressed: () => _desvincular(sec)),
+      ]),
+    );
+  }
 }

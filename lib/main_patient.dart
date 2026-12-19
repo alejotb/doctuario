@@ -58,6 +58,8 @@ class _PatientNavBarState extends State<PatientNavBar> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final currentUserId = SupaFlow.client.auth.currentUser?.id ?? '';
 
     final tabs = {
@@ -72,6 +74,7 @@ class _PatientNavBarState extends State<PatientNavBar> {
     final indexValido = currentIndex >= 0 ? currentIndex : 0;
 
     return Scaffold(
+      backgroundColor: theme.primaryBackground,
       body: _currentPage ?? tabs.values.toList()[indexValido],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: indexValido,
@@ -79,37 +82,38 @@ class _PatientNavBarState extends State<PatientNavBar> {
           _currentPage = null;
           _currentPageName = tabs.keys.toList()[i];
         }),
-        backgroundColor: Colors.white,
-        selectedItemColor: const Color(0xFF00796B),
-        unselectedItemColor: Colors.grey.shade600,
+        backgroundColor: theme.secondaryBackground,
+        selectedItemColor:
+            theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF00796B),
+        unselectedItemColor: theme.secondaryText,
         showSelectedLabels: true,
         showUnselectedLabels: true,
         type: BottomNavigationBarType.fixed,
-        items: const [
+        items: [
           BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: 'Inicio',
+            icon: const Icon(Icons.home_outlined),
+            activeIcon: const Icon(Icons.home),
+            label: isEs ? 'Inicio' : 'Home',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.search),
-            activeIcon: Icon(Icons.person_search),
-            label: 'Doctores',
+            icon: const Icon(Icons.search),
+            activeIcon: const Icon(Icons.person_search),
+            label: isEs ? 'Doctores' : 'Doctors',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_month_outlined),
-            activeIcon: Icon(Icons.calendar_month),
-            label: 'Mis Citas',
+            icon: const Icon(Icons.calendar_month_outlined),
+            activeIcon: const Icon(Icons.calendar_month),
+            label: isEs ? 'Mis Citas' : 'Appointments',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.picture_as_pdf_outlined),
-            activeIcon: Icon(Icons.picture_as_pdf),
-            label: 'Exámenes',
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            activeIcon: const Icon(Icons.picture_as_pdf),
+            label: isEs ? 'Exámenes' : 'Exams',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
-            label: 'Mi Cuenta',
+            icon: const Icon(Icons.person_outline),
+            activeIcon: const Icon(Icons.person),
+            label: isEs ? 'Mi Cuenta' : 'Account',
           ),
         ],
       ),

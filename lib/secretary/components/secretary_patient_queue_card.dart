@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '/backend/supabase/supabase.dart';
+import '/flutter_flow/flutter_flow_theme.dart';
 import '/services/emergency_appointment_service.dart';
+import '/services/i18n_service.dart';
 import '/medical_records/patient_exams_widget.dart';
 
 /// Tarjeta de gestión de paciente en la cola de la sala de espera para secretarias.
@@ -26,6 +28,8 @@ class SecretaryPatientQueueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final hora = cita.fechaHoraEstimadaActual ?? cita.fechaHora;
     final durMin = cita.duracionMinutos ?? 30;
     final horaFin = hora?.add(Duration(minutes: durMin));
@@ -54,8 +58,11 @@ class SecretaryPatientQueueCard extends StatelessWidget {
         (cita.llegadaConfirmada ?? false) || estadoValido == 'en_espera';
     final horaLlegada = cita.horaLlegada;
     final esPorConfirmar = estadoValido == 'por_confirmar';
+    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+    final tealFg = theme.isDark ? const Color(0xFF2DD4BF) : Colors.teal.shade800;
 
     return Card(
+      color: theme.cardSurface,
       elevation: 2,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
@@ -66,7 +73,7 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                 ? const BorderSide(color: Color(0xFFF59E0B), width: 1.5)
                 : llegadaConfirmada && estadoValido != 'completada'
                     ? const BorderSide(color: Colors.teal, width: 1.5)
-                    : BorderSide.none,
+                    : BorderSide(color: theme.borderColor),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12.0),
@@ -80,15 +87,15 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     cita.turnoNumero != null
-                        ? 'Turno #${cita.turnoNumero} • $horaStr'
+                        ? '${isEs ? "Turno" : "Turn"} #${cita.turnoNumero} • $horaStr'
                         : '⏰ $horaStr',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       color: esEmergencia
                           ? Colors.red
                           : esPorConfirmar
-                              ? const Color(0xFFB45309)
-                              : Colors.teal.shade800,
+                              ? amberFg
+                              : tealFg,
                       fontSize: 13.5,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -96,35 +103,36 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                 ),
                 DropdownButton<String>(
                   value: estadoValido,
+                  dropdownColor: theme.cardSurface,
                   underline: const SizedBox(),
-                  items: const [
+                  items: [
                     DropdownMenuItem(
                       value: 'por_confirmar',
-                      child: Text('⏳ Por Confirmar', style: TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.bold)),
+                      child: Text(isEs ? '⏳ Por Confirmar' : '⏳ Pending', style: TextStyle(color: amberFg, fontWeight: FontWeight.bold)),
                     ),
                     DropdownMenuItem(
                       value: 'confirmada',
-                      child: Text('✅ Confirmada', style: TextStyle(color: Color(0xFF059669), fontWeight: FontWeight.bold)),
+                      child: Text(isEs ? '✅ Confirmada' : '✅ Confirmed', style: const TextStyle(color: Color(0xFF059669), fontWeight: FontWeight.bold)),
                     ),
                     DropdownMenuItem(
                       value: 'solicitada',
-                      child: Text('Solicitada'),
+                      child: Text(isEs ? 'Solicitada' : 'Requested'),
                     ),
                     DropdownMenuItem(
                       value: 'en_espera',
-                      child: Text('En Sala de Espera'),
+                      child: Text(isEs ? 'En Sala de Espera' : 'Waiting Room'),
                     ),
                     DropdownMenuItem(
                       value: 'en_consulta',
-                      child: Text('En Consultorio'),
+                      child: Text(isEs ? 'En Consultorio' : 'In Consultation'),
                     ),
                     DropdownMenuItem(
                       value: 'completada',
-                      child: Text('Atendido'),
+                      child: Text(isEs ? 'Atendido' : 'Completed'),
                     ),
                     DropdownMenuItem(
                       value: 'cancelada',
-                      child: Text('Cancelada'),
+                      child: Text(isEs ? 'Cancelada' : 'Cancelled'),
                     ),
                   ],
                   onChanged: (val) {
@@ -142,18 +150,20 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(vertical: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
+                  color: const Color(0xFFF59E0B).withValues(alpha: theme.isDark ? 0.16 : 0.12),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
+                  border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.45)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline, size: 18, color: Color(0xFFB45309)),
+                    Icon(Icons.info_outline, size: 18, color: amberFg),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Cita pedida por paciente online. ¿Confirmar lugar en agenda?',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF92400E)),
+                        isEs
+                            ? 'Cita pedida por paciente online. ¿Confirmar lugar en agenda?'
+                            : 'Appointment requested online. Confirm spot in schedule?',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: amberFg),
                       ),
                     ),
                     ElevatedButton(
@@ -165,19 +175,19 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                       ),
                       onPressed: () => onCambiarEstado(cita, 'confirmada'),
-                      child: const Text('Aprobar', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      child: Text(isEs ? 'Aprobar' : 'Approve', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     ),
                     const SizedBox(width: 6),
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFFDC2626),
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
+                        side: BorderSide(color: const Color(0xFFDC2626).withValues(alpha: 0.45)),
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         minimumSize: const Size(0, 30),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                       ),
                       onPressed: () => onCambiarEstado(cita, 'cancelada'),
-                      child: const Text('Rechazar', style: TextStyle(fontSize: 11)),
+                      child: Text(isEs ? 'Rechazar' : 'Reject', style: const TextStyle(fontSize: 11)),
                     ),
                   ],
                 ),
@@ -186,10 +196,11 @@ class SecretaryPatientQueueCard extends StatelessWidget {
 
             // Nombre del Paciente
             Text(
-              paciente?.nombre ?? 'Paciente',
+              paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
               style: GoogleFonts.mooli(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
+                color: theme.primaryText,
               ),
             ),
             const SizedBox(height: 6),
@@ -199,20 +210,23 @@ class SecretaryPatientQueueCard extends StatelessWidget {
               spacing: 6,
               runSpacing: 4,
               children: [
-                if (esPorConfirmar) _badge('⏳ POR CONFIRMAR', const Color(0xFFB45309)),
-                if (estadoValido == 'confirmada') _badge('✅ CONFIRMADA', const Color(0xFF059669)),
+                if (esPorConfirmar) _badge(isEs ? '⏳ POR CONFIRMAR' : '⏳ PENDING', amberFg, theme.isDark),
+                if (estadoValido == 'confirmada') _badge(isEs ? '✅ CONFIRMADA' : '✅ CONFIRMED', const Color(0xFF059669), theme.isDark),
                 if (llegadaConfirmada && estadoValido != 'completada')
                   _badge(
                     horaLlegada != null
-                        ? '🟢 EN SALA (${horaLlegada.hour.toString().padLeft(2, '0')}:${horaLlegada.minute.toString().padLeft(2, '0')})'
-                        : '🟢 EN SALA DE ESPERA',
+                        ? (isEs
+                            ? '🟢 EN SALA (${horaLlegada.hour.toString().padLeft(2, '0')}:${horaLlegada.minute.toString().padLeft(2, '0')})'
+                            : '🟢 WAITING (${horaLlegada.hour.toString().padLeft(2, '0')}:${horaLlegada.minute.toString().padLeft(2, '0')})')
+                        : (isEs ? '🟢 EN SALA DE ESPERA' : '🟢 IN WAITING ROOM'),
                     Colors.teal,
+                    theme.isDark,
                   ),
-                if (esEmergencia) _badge('🚨 EMERGENCIA', Colors.red),
-                if (esEspecial) _badge('⭐ ESPECIAL', Colors.amber),
-                if (esForaneo) _badge('🚗 FORÁNEO', Colors.blue),
+                if (esEmergencia) _badge(isEs ? '🚨 EMERGENCIA' : '🚨 EMERGENCY', Colors.red, theme.isDark),
+                if (esEspecial) _badge(isEs ? '⭐ ESPECIAL' : '⭐ PRIORITY', Colors.amber, theme.isDark),
+                if (esForaneo) _badge(isEs ? '🚗 FORÁNEO' : '🚗 OUT-OF-TOWN', Colors.blue, theme.isDark),
                 if (cita.modalidadAtencion == 'orden_llegada')
-                  _badge('📋 ORDEN LLEGADA', Colors.purple),
+                  _badge(isEs ? '📋 ORDEN LLEGADA' : '📋 WALK-IN', Colors.purple, theme.isDark),
               ],
             ),
             if ((cita.tipoExoneracion != null && cita.tipoExoneracion != 'ninguno') ||
@@ -228,35 +242,44 @@ class SecretaryPatientQueueCard extends StatelessWidget {
 
                 String textoExo;
                 if (tipo == 'exonerado' || (tipo == 'porcentaje' && (monto ?? 0) >= 100)) {
-                  textoExo = '💚 PACIENTE EXONERADO POR EL MÉDICO (Sin cobro de consulta)';
+                  textoExo = isEs
+                      ? '💚 PACIENTE EXONERADO POR EL MÉDICO (Sin cobro de consulta)'
+                      : '💚 FEE WAIVED BY DOCTOR (No consultation charge)';
                 } else if (tipo == 'porcentaje' && monto != null) {
-                  textoExo = '💲 DESCUENTO AUTORIZADO: ${monto.toStringAsFixed(0)}% sobre tarifa';
+                  textoExo = isEs
+                      ? '💲 DESCUENTO AUTORIZADO: ${monto.toStringAsFixed(0)}% sobre tarifa'
+                      : '💲 AUTHORIZED DISCOUNT: ${monto.toStringAsFixed(0)}% off fee';
                 } else if (tipo == 'monto_fijo' && monto != null) {
-                  textoExo = '💲 MONTO ESPECIAL AUTORIZADO: \$${monto.toStringAsFixed(2)}';
+                  textoExo = isEs
+                      ? '💲 MONTO ESPECIAL AUTORIZADO: \$${monto.toStringAsFixed(2)}'
+                      : '💲 SPECIAL FEE AUTHORIZED: \$${monto.toStringAsFixed(2)}';
                 } else {
-                  textoExo = '💚 BENEFICIO / EXONERACIÓN AUTORIZADA POR EL MÉDICO';
+                  textoExo = isEs
+                      ? '💚 BENEFICIO / EXONERACIÓN AUTORIZADA POR EL MÉDICO'
+                      : '💚 BENEFIT / FEE WAIVER AUTHORIZED BY DOCTOR';
                 }
 
+                final greenFg = theme.isDark ? const Color(0xFF34D399) : const Color(0xFF047857);
                 return Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: const Color(0xFF10B981).withValues(alpha: theme.isDark ? 0.18 : 0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF6EE7B7)),
+                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.45)),
                   ),
                   child: Text(
                     textoExo,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF047857),
+                      color: greenFg,
                     ),
                   ),
                 );
               }),
             ],
-            const Divider(height: 16),
+            Divider(height: 16, color: theme.borderColor),
 
             // Botón de acción rápida: Marcar Llegada / Pasar a consultorio
             Row(
@@ -279,9 +302,9 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                         size: 16,
                         color: Colors.white,
                       ),
-                      label: const Text(
-                        '📍 Marcar Llegada a Sala',
-                        style: TextStyle(
+                      label: Text(
+                        isEs ? '📍 Marcar Llegada a Sala' : '📍 Mark Arrival',
+                        style: const TextStyle(
                           fontSize: 12,
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -305,9 +328,9 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                         size: 16,
                         color: Colors.white,
                       ),
-                      label: const Text(
-                        '👨‍⚕️ Pasar a Consultorio',
-                        style: TextStyle(
+                      label: Text(
+                        isEs ? '👨‍⚕️ Pasar a Consultorio' : '👨‍⚕️ Pass to Consultation',
+                        style: const TextStyle(
                           fontSize: 12,
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -325,10 +348,10 @@ class SecretaryPatientQueueCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 TextButton.icon(
-                  icon: const Icon(Icons.upload_file, size: 18, color: Colors.teal),
-                  label: const Text(
-                    'Subir Examen PDF',
-                    style: TextStyle(color: Colors.teal),
+                  icon: Icon(Icons.upload_file, size: 18, color: tealFg),
+                  label: Text(
+                    isEs ? 'Subir Examen PDF' : 'Upload PDF Study',
+                    style: TextStyle(color: tealFg),
                   ),
                   onPressed: () {
                     if (cita.idPaciente != null) {
@@ -348,7 +371,7 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                 if (paciente?.telefono != null &&
                     paciente!.telefono!.isNotEmpty)
                   IconButton(
-                    tooltip: 'Avisar WhatsApp',
+                    tooltip: isEs ? 'Avisar WhatsApp' : 'Notify via WhatsApp',
                     icon: const Icon(Icons.chat, color: Colors.green),
                     onPressed: () {
                       final sedeNombre = sedesDoctor.isNotEmpty
@@ -358,12 +381,12 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                                     orElse: () => sedesDoctor.first,
                                   )
                                   .nombreSede ??
-                              'Consultorio')
-                          : 'Consultorio';
+                              (isEs ? 'Consultorio' : 'Clinic'))
+                          : (isEs ? 'Consultorio' : 'Clinic');
 
                       EmergencyAppointmentService().abrirWhatsAppAviso(
                         telefonoPaciente: paciente!.telefono!,
-                        nombrePaciente: paciente?.nombre ?? 'Paciente',
+                        nombrePaciente: paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
                         nombreDoctor: doctorActual.nombre ?? 'Doctor',
                         nombreSede: sedeNombre,
                         nuevaHoraEstimada: hora ?? DateTime.now(),
@@ -379,11 +402,11 @@ class SecretaryPatientQueueCard extends StatelessWidget {
     );
   }
 
-  Widget _badge(String text, Color color) {
+  Widget _badge(String text, Color color, bool isDark) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withValues(alpha: isDark ? 0.22 : 0.12),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(

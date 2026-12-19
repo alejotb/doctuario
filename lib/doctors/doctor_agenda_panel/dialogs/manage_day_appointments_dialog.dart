@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/appointment_cancellation_service.dart';
 import '../../../services/i18n_service.dart';
 
@@ -81,11 +82,14 @@ class _ManageDayAppointmentsDialogState
       .toList();
 
   Future<void> _ejecutarAccion() async {
+    final isEs = context.isEs;
     final motivo = _motivoCtrl.text.trim();
     if (motivo.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Por favor especifica el motivo que recibirán los pacientes.'),
+        SnackBar(
+          content: Text(isEs
+              ? 'Por favor especifica el motivo que recibirán los pacientes.'
+              : 'Please specify the reason patients will receive.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -94,8 +98,10 @@ class _ManageDayAppointmentsDialogState
 
     if (_modo == 1 && _fechaDestino == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Selecciona la fecha de destino para mover las citas.'),
+        SnackBar(
+          content: Text(isEs
+              ? 'Selecciona la fecha de destino para mover las citas.'
+              : 'Select the destination date to move appointments.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -117,7 +123,9 @@ class _ManageDayAppointmentsDialogState
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('✅ Se cancelaron $total citas y se notificó a los pacientes.'),
+              content: Text(isEs
+                  ? '✅ Se cancelaron $total citas y se notificó a los pacientes.'
+                  : '✅ Cancelled $total appointment(s) and notified patients.'),
               backgroundColor: Colors.orange.shade800,
             ),
           );
@@ -135,7 +143,9 @@ class _ManageDayAppointmentsDialogState
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('✅ Se movieron $total citas a la nueva fecha y se notificó a los pacientes.'),
+              content: Text(isEs
+                  ? '✅ Se movieron $total citas a la nueva fecha y se notificó a los pacientes.'
+                  : '✅ Moved $total appointment(s) to the new date and notified patients.'),
               backgroundColor: Colors.teal,
             ),
           );
@@ -148,7 +158,7 @@ class _ManageDayAppointmentsDialogState
         setState(() => _procesando = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al procesar: $e'),
+            content: Text('${isEs ? "Error al procesar" : "Error processing"}: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -158,11 +168,17 @@ class _ManageDayAppointmentsDialogState
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
-    final fechaStr = DateFormat('EEEE d \'de\' MMMM', 'es').format(widget.fecha);
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final localeStr = context.dateLocale;
+    final fechaStr = isEs
+        ? DateFormat('EEEE d \'de\' MMMM', 'es').format(widget.fecha)
+        : DateFormat('EEEE, MMMM d', 'en').format(widget.fecha);
     final totalActivas = _citasActivas.length;
+    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E);
 
     return AlertDialog(
+      backgroundColor: theme.cardSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
@@ -172,12 +188,13 @@ class _ManageDayAppointmentsDialogState
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: _modo == 0 ? Colors.red.shade50 : Colors.blue.shade50,
+              color: (_modo == 0 ? const Color(0xFFEF4444) : const Color(0xFF0284C7))
+                  .withValues(alpha: theme.isDark ? 0.22 : 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
               _modo == 0 ? Icons.event_busy_rounded : Icons.next_plan_rounded,
-              color: _modo == 0 ? Colors.red.shade700 : const Color(0xFF0284C7),
+              color: _modo == 0 ? const Color(0xFFEF4444) : const Color(0xFF0284C7),
               size: 24,
             ),
           ),
@@ -188,11 +205,11 @@ class _ManageDayAppointmentsDialogState
               children: [
                 Text(
                   isEs ? 'Ajustar Citas del Día' : 'Manage Day Appointments',
-                  style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
                 ),
                 Text(
                   fechaStr,
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  style: TextStyle(fontSize: 12, color: theme.secondaryText),
                 ),
               ],
             ),
@@ -211,10 +228,14 @@ class _ManageDayAppointmentsDialogState
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: totalActivas > 0 ? const Color(0xFFFEF3C7) : const Color(0xFFF1F5F9),
+                  color: totalActivas > 0
+                      ? const Color(0xFFF59E0B).withValues(alpha: theme.isDark ? 0.18 : 0.12)
+                      : theme.surfaceTint,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: totalActivas > 0 ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0),
+                    color: totalActivas > 0
+                        ? const Color(0xFFF59E0B).withValues(alpha: 0.45)
+                        : theme.borderColor,
                   ),
                 ),
                 child: Row(
@@ -222,18 +243,22 @@ class _ManageDayAppointmentsDialogState
                     Icon(
                       totalActivas > 0 ? Icons.info_outline : Icons.check_circle_outline,
                       size: 20,
-                      color: totalActivas > 0 ? const Color(0xFFB45309) : Colors.grey.shade600,
+                      color: totalActivas > 0 ? amberFg : theme.secondaryText,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         totalActivas > 0
-                            ? 'Hay $totalActivas cita(s) activa(s) programada(s) para este día.'
-                            : 'No hay citas activas pendientes para este día.',
+                            ? (isEs
+                                ? 'Hay $totalActivas cita(s) activa(s) programada(s) para este día.'
+                                : 'There are $totalActivas active appointment(s) scheduled for this day.')
+                            : (isEs
+                                ? 'No hay citas activas pendientes para este día.'
+                                : 'No pending active appointments for this day.'),
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: totalActivas > 0 ? const Color(0xFF92400E) : Colors.grey.shade700,
+                          color: totalActivas > 0 ? amberFg : theme.secondaryText,
                         ),
                       ),
                     ),
@@ -244,24 +269,26 @@ class _ManageDayAppointmentsDialogState
 
               // Selector de tipo de acción
               Text(
-                'Selecciona la acción para todas las citas:',
-                style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold),
+                isEs ? 'Selecciona la acción para todas las citas:' : 'Select action for all appointments:',
+                style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
                     child: _buildBotonModo(
-                      titulo: 'Cancelar Todas',
+                      theme: theme,
+                      titulo: isEs ? 'Cancelar Todas' : 'Cancel All',
                       icono: Icons.cancel_outlined,
                       index: 0,
-                      colorActivo: Colors.red.shade700,
+                      colorActivo: const Color(0xFFDC2626),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _buildBotonModo(
-                      titulo: 'Mover de Fecha',
+                      theme: theme,
+                      titulo: isEs ? 'Mover de Fecha' : 'Reschedule All',
                       icono: Icons.sync_rounded,
                       index: 1,
                       colorActivo: const Color(0xFF0284C7),
@@ -274,8 +301,8 @@ class _ManageDayAppointmentsDialogState
               // Si es Mover de fecha, selector de fecha destino
               if (_modo == 1) ...[
                 Text(
-                  'Nueva fecha para reprogramar:',
-                  style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold),
+                  isEs ? 'Nueva fecha para reprogramar:' : 'New date to reschedule:',
+                  style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                 ),
                 const SizedBox(height: 6),
                 InkWell(
@@ -293,18 +320,18 @@ class _ManageDayAppointmentsDialogState
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey.shade300),
+                      border: Border.all(color: theme.borderColor),
                       borderRadius: BorderRadius.circular(10),
-                      color: Colors.white,
+                      color: theme.surfaceTint,
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
                           _fechaDestino != null
-                              ? DateFormat('EEEE d \'de\' MMMM, yyyy', 'es').format(_fechaDestino!)
-                              : 'Toca para seleccionar fecha',
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                              ? DateFormat(isEs ? 'EEEE d \'de\' MMMM, yyyy' : 'EEEE, MMMM d, yyyy', localeStr).format(_fechaDestino!)
+                              : (isEs ? 'Toca para seleccionar fecha' : 'Tap to select date'),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: theme.primaryText),
                         ),
                         const Icon(Icons.calendar_today, size: 16, color: Color(0xFF0284C7)),
                       ],
@@ -316,8 +343,8 @@ class _ManageDayAppointmentsDialogState
 
               // Razón / Motivo para el paciente
               Text(
-                'Motivo que se enviará a los pacientes:',
-                style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold),
+                isEs ? 'Motivo que se enviará a los pacientes:' : 'Reason to send to patients:',
+                style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
               ),
               const SizedBox(height: 6),
               Wrap(
@@ -326,8 +353,9 @@ class _ManageDayAppointmentsDialogState
                 children: _motivosPredefinidos.map((m) {
                   final isSel = _motivoCtrl.text == m;
                   return ChoiceChip(
-                    label: Text(m, style: TextStyle(fontSize: 10.5, color: isSel ? Colors.white : Colors.black87)),
+                    label: Text(m, style: TextStyle(fontSize: 10.5, color: isSel ? Colors.white : theme.primaryText)),
                     selected: isSel,
+                    backgroundColor: theme.surfaceTint,
                     selectedColor: _modo == 0 ? Colors.red.shade700 : const Color(0xFF0284C7),
                     onSelected: (val) {
                       if (val) setState(() => _motivoCtrl.text = m);
@@ -339,10 +367,10 @@ class _ManageDayAppointmentsDialogState
               TextField(
                 controller: _motivoCtrl,
                 maxLines: 2,
-                style: const TextStyle(fontSize: 12.5),
+                style: TextStyle(fontSize: 12.5, color: theme.primaryText),
                 decoration: InputDecoration(
-                  hintText: 'Detalla el motivo para los pacientes...',
-                  hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+                  hintText: isEs ? 'Detalla el motivo para los pacientes...' : 'Explain the reason for patients...',
+                  hintStyle: TextStyle(fontSize: 12, color: theme.secondaryText),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   contentPadding: const EdgeInsets.all(12),
                 ),
@@ -368,7 +396,9 @@ class _ManageDayAppointmentsDialogState
               ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
               : Icon(_modo == 0 ? Icons.delete_sweep_rounded : Icons.check_circle_rounded, size: 18),
           label: Text(
-            _modo == 0 ? 'Confirmar Cancelación Masiva' : 'Mover Citas a Nueva Fecha',
+            _modo == 0
+                ? (isEs ? 'Confirmar Cancelación Masiva' : 'Confirm Bulk Cancellation')
+                : (isEs ? 'Mover Citas a Nueva Fecha' : 'Move Appointments to Date'),
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
           ),
         ),
@@ -377,6 +407,7 @@ class _ManageDayAppointmentsDialogState
   }
 
   Widget _buildBotonModo({
+    required FlutterFlowTheme theme,
     required String titulo,
     required IconData icono,
     required int index,
@@ -389,24 +420,24 @@ class _ManageDayAppointmentsDialogState
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: activo ? colorActivo.withValues(alpha: 0.1) : Colors.white,
+          color: activo ? colorActivo.withValues(alpha: theme.isDark ? 0.2 : 0.1) : theme.surfaceTint,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: activo ? colorActivo : Colors.grey.shade300,
+            color: activo ? colorActivo : theme.borderColor,
             width: activo ? 1.8 : 1,
           ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icono, size: 16, color: activo ? colorActivo : Colors.grey.shade600),
+            Icon(icono, size: 16, color: activo ? colorActivo : theme.secondaryText),
             const SizedBox(width: 6),
             Text(
               titulo,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: activo ? FontWeight.bold : FontWeight.normal,
-                color: activo ? colorActivo : Colors.grey.shade700,
+                color: activo ? colorActivo : theme.primaryText,
               ),
             ),
           ],

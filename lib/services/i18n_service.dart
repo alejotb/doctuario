@@ -273,6 +273,12 @@ class I18nService extends ChangeNotifier {
     return defaultText ?? key;
   }
 
+  /// Selecciona directamente texto en español o inglés según el idioma activo.
+  String pick(String es, String en) => isSpanish ? es : en;
+
+  /// Código de idioma para `DateFormat(..., dateLocale)`.
+  String get dateLocale => isSpanish ? 'es' : 'en';
+
   /// Muestra un modal/diálogo rápido para cambiar el idioma
   static void showLanguageDialog(BuildContext context) {
     showDialog(
@@ -333,8 +339,19 @@ class I18nService extends ChangeNotifier {
   }
 }
 
-/// Extensión de conveniencia en BuildContext
+/// Extensión de conveniencia en BuildContext (suscrita a cambios de Locale).
 extension I18nContextExtension on BuildContext {
-  String tr(String key, {String? defaultText}) =>
-      I18nService.instance.tr(key, defaultText: defaultText);
+  bool get isEs {
+    Localizations.maybeLocaleOf(this);
+    return I18nService.instance.isSpanish;
+  }
+
+  String get dateLocale => isEs ? 'es' : 'en';
+
+  String l(String es, String en) => isEs ? es : en;
+
+  String tr(String key, {String? defaultText}) {
+    Localizations.maybeLocaleOf(this);
+    return I18nService.instance.tr(key, defaultText: defaultText);
+  }
 }

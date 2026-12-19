@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../services/doctor_studies_service.dart';
+import '../../services/i18n_service.dart';
 
 /// Diálogo interactivo para que los doctores configuren qué estudios o procedimientos
 /// realizan en su consultorio y asignen el tiempo adicional que cada uno suma a la consulta.
@@ -59,6 +60,7 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
   }
 
   Future<void> _guardarCambios() async {
+    final isEs = I18nService.instance.isSpanish;
     setState(() => _isSaving = true);
     final ok = await DoctorStudiesService.instance.guardarEstudiosDoctor(
       idDoctor: widget.idDoctor,
@@ -70,16 +72,16 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
       if (ok) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('✅ Estudios y tiempos guardados con éxito.'),
-            backgroundColor: Color(0xFF059669),
+          SnackBar(
+            content: Text(isEs ? '✅ Estudios y tiempos guardados con éxito.' : '✅ Studies and durations saved.'),
+            backgroundColor: const Color(0xFF059669),
           ),
         );
         widget.onActualizado?.call();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Error al guardar configuración.'),
+          SnackBar(
+            content: Text(isEs ? 'Error al guardar configuración.' : 'Error saving settings.'),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -88,96 +90,104 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
   }
 
   void _abrirDialogoNuevoEstudio() {
+    final isEs = I18nService.instance.isSpanish;
     final tituloCtrl = TextEditingController();
-    final categoriaCtrl = TextEditingController(text: 'Procedimientos en Consulta');
+    final categoriaCtrl = TextEditingController(text: isEs ? 'Procedimientos en Consulta' : 'In-Office Procedures');
     int minutos = 15;
 
     showDialog(
       context: context,
       builder: (dlgCtx) => StatefulBuilder(
-        builder: (ctx, setDlgState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text(
-            'Agregar Nuevo Estudio / Procedimiento',
-            style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: tituloCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Nombre del Estudio o Procedimiento',
-                  hintText: 'Ej: Fondo de Ojo, Biopsia Punch',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: categoriaCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Categoría o Área',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Tiempo que suma:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.remove_circle_outline, color: Color(0xFF0284C7)),
-                        onPressed: () {
-                          if (minutos > 5) setDlgState(() => minutos -= 5);
-                        },
-                      ),
-                      Text('$minutos min', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
-                      IconButton(
-                        icon: const Icon(Icons.add_circle_outline, color: Color(0xFF0284C7)),
-                        onPressed: () {
-                          if (minutos < 180) setDlgState(() => minutos += 5);
-                        },
-                      ),
-                    ],
+        builder: (ctx, setDlgState) {
+          final theme = FlutterFlowTheme.of(ctx);
+          final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+          return AlertDialog(
+            backgroundColor: theme.cardSurface,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: Text(
+              isEs ? 'Agregar Nuevo Estudio / Procedimiento' : 'Add New Study / Procedure',
+              style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: tituloCtrl,
+                  style: TextStyle(color: theme.primaryText),
+                  decoration: InputDecoration(
+                    labelText: isEs ? 'Nombre del Estudio o Procedimiento' : 'Study or Procedure Name',
+                    hintText: isEs ? 'Ej: Fondo de Ojo, Biopsia Punch' : 'E.g.: Fundus Exam, Punch Biopsy',
+                    border: const OutlineInputBorder(),
                   ),
-                ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: categoriaCtrl,
+                  style: TextStyle(color: theme.primaryText),
+                  decoration: InputDecoration(
+                    labelText: isEs ? 'Categoría o Área' : 'Category or Area',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(isEs ? 'Tiempo que suma:' : 'Additional time:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText)),
+                    Row(
+                      children: [
+                        IconButton(
+                          icon: Icon(Icons.remove_circle_outline, color: accentBlue),
+                          onPressed: () {
+                            if (minutos > 5) setDlgState(() => minutos -= 5);
+                          },
+                        ),
+                        Text('$minutos min', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: theme.primaryText)),
+                        IconButton(
+                          icon: Icon(Icons.add_circle_outline, color: accentBlue),
+                          onPressed: () {
+                            if (minutos < 180) setDlgState(() => minutos += 5);
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dlgCtx),
+                child: Text(isEs ? 'Cancelar' : 'Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0284C7),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () {
+                  final nombre = tituloCtrl.text.trim();
+                  if (nombre.isNotEmpty) {
+                    setState(() {
+                      _estudios.add(
+                        DoctorEstudioConfig(
+                          id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
+                          titulo: nombre,
+                          categoria: categoriaCtrl.text.trim(),
+                          duracionMinutos: minutos,
+                          activo: true,
+                          icono: Icons.star_rounded,
+                        ),
+                      );
+                    });
+                    Navigator.pop(dlgCtx);
+                  }
+                },
+                child: Text(isEs ? 'Agregar' : 'Add'),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dlgCtx),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                final nombre = tituloCtrl.text.trim();
-                if (nombre.isNotEmpty) {
-                  setState(() {
-                    _estudios.add(
-                      DoctorEstudioConfig(
-                        id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
-                        titulo: nombre,
-                        categoria: categoriaCtrl.text.trim(),
-                        duracionMinutos: minutos,
-                        activo: true,
-                        icono: Icons.star_rounded,
-                      ),
-                    );
-                  });
-                  Navigator.pop(dlgCtx);
-                }
-              },
-              child: const Text('Agregar'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -185,10 +195,12 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: Colors.white,
+      backgroundColor: theme.cardSurface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Container(
         constraints: const BoxConstraints(maxWidth: 580, maxHeight: 680),
@@ -200,34 +212,38 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(10),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.20 : 0.10),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(Icons.biotech_rounded, color: accentBlue, size: 24),
                       ),
-                      child: const Icon(Icons.biotech_rounded, color: Color(0xFF0284C7), size: 24),
-                    ),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Estudios y Procedimientos',
-                          style: GoogleFonts.mooli(fontSize: 16.5, fontWeight: FontWeight.bold),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isEs ? 'Estudios y Procedimientos' : 'Studies & Procedures',
+                              style: GoogleFonts.mooli(fontSize: 16.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                            ),
+                            Text(
+                              isEs ? 'Personaliza qué estudios realizas y sus tiempos' : 'Customize the studies you perform and their durations',
+                              style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
+                            ),
+                          ],
                         ),
-                        const Text(
-                          'Personaliza qué estudios realizas y sus tiempos',
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded),
+                  icon: Icon(Icons.close_rounded, color: theme.secondaryText),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -239,17 +255,19 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${_estudios.where((e) => e.activo).length} de ${_estudios.length} activos',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF0369A1)),
+                  isEs
+                      ? '${_estudios.where((e) => e.activo).length} de ${_estudios.length} activos'
+                      : '${_estudios.where((e) => e.activo).length} of ${_estudios.length} active',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: accentBlue),
                 ),
                 TextButton.icon(
                   onPressed: _abrirDialogoNuevoEstudio,
-                  icon: const Icon(Icons.add_rounded, size: 16, color: Color(0xFF0284C7)),
-                  label: const Text('Crear Estudio', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0284C7))),
+                  icon: Icon(Icons.add_rounded, size: 16, color: accentBlue),
+                  label: Text(isEs ? 'Crear Estudio' : 'Create Study', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accentBlue)),
                 ),
               ],
             ),
-            const Divider(height: 16),
+            Divider(height: 16, color: theme.borderColor),
 
             // Lista con selector de switch y tiempo
             Expanded(
@@ -263,10 +281,10 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
-                            color: e.activo ? const Color(0xFFF8FAFC) : Colors.white,
+                            color: e.activo ? theme.surfaceTint : theme.cardSurface,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: e.activo ? const Color(0xFFBAE6FD) : Colors.grey.shade200,
+                              color: e.activo ? const Color(0xFF0284C7).withValues(alpha: 0.45) : theme.borderColor,
                             ),
                           ),
                           child: Row(
@@ -288,12 +306,12 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.bold,
-                                        color: e.activo ? const Color(0xFF0F172A) : Colors.grey.shade500,
+                                        color: e.activo ? theme.primaryText : theme.secondaryText,
                                       ),
                                     ),
                                     Text(
                                       e.categoria,
-                                      style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                                      style: TextStyle(fontSize: 11, color: theme.secondaryText),
                                     ),
                                   ],
                                 ),
@@ -310,23 +328,23 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
                                           setState(() => e.duracionMinutos -= 5);
                                         }
                                       },
-                                      child: const Padding(
-                                        padding: EdgeInsets.all(4),
-                                        child: Icon(Icons.remove_circle_outline, size: 18, color: Color(0xFF0284C7)),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(4),
+                                        child: Icon(Icons.remove_circle_outline, size: 18, color: accentBlue),
                                       ),
                                     ),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFEFF6FF),
+                                        color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.20 : 0.12),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         '+${e.duracionMinutos}m',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 11.5,
-                                          color: Color(0xFF0284C7),
+                                          color: accentBlue,
                                         ),
                                       ),
                                     ),
@@ -337,9 +355,9 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
                                           setState(() => e.duracionMinutos += 5);
                                         }
                                       },
-                                      child: const Padding(
-                                        padding: EdgeInsets.all(4),
-                                        child: Icon(Icons.add_circle_outline, size: 18, color: Color(0xFF0284C7)),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(4),
+                                        child: Icon(Icons.add_circle_outline, size: 18, color: accentBlue),
                                       ),
                                     ),
                                   ],
@@ -360,12 +378,12 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
                         .restablecerPredeterminados(widget.idDoctor);
                     setState(() => _estudios = res);
                   },
-                  child: const Text('Restablecer', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  child: Text(isEs ? 'Restablecer' : 'Reset', style: TextStyle(color: theme.secondaryText, fontSize: 12)),
                 ),
                 const Spacer(),
                 OutlinedButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancelar'),
+                  child: Text(isEs ? 'Cancelar' : 'Cancel'),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
@@ -378,7 +396,7 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
                   icon: _isSaving
                       ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                       : const Icon(Icons.save_rounded, size: 16),
-                  label: const Text('Guardar Estudios', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: Text(isEs ? 'Guardar Estudios' : 'Save Studies', style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ],
             ),

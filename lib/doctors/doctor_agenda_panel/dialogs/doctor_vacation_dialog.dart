@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/doctor_vacation_service.dart';
+import '../../../services/i18n_service.dart';
 
 /// Modal interactivo para configurar vacaciones y días no disponibles en la agenda del doctor.
 /// Permite bloquear una fecha seleccionada o un rango de fechas, visualizar los días actualmente
@@ -38,7 +40,9 @@ class DoctorVacationDialog extends StatefulWidget {
 class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
   DateTime _fechaSeleccionada = DateTime.now();
   final TextEditingController _motivoController = TextEditingController(
-    text: 'El doctor no estará disponible',
+    text: I18nService.instance.isSpanish
+        ? 'El doctor no estará disponible'
+        : 'Doctor unavailable',
   );
   Set<String> _diasBloqueados = {};
   Map<String, String> _motivosBloqueo = {};
@@ -73,6 +77,7 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
   }
 
   Future<void> _bloquearFecha() async {
+    final isEs = context.isEs;
     setState(() => _guardando = true);
     final exito = await DoctorVacationService.instance.bloquearDia(
       idDoctor: widget.idDoctor,
@@ -87,7 +92,9 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
           SnackBar(
             backgroundColor: const Color(0xFF0F766E),
             content: Text(
-              'Día ${DateFormat('dd/MM/yyyy').format(_fechaSeleccionada)} marcado como no disponible.',
+              isEs
+                  ? 'Día ${DateFormat('dd/MM/yyyy').format(_fechaSeleccionada)} marcado como no disponible.'
+                  : 'Day ${DateFormat('dd/MM/yyyy').format(_fechaSeleccionada)} marked as unavailable.',
             ),
           ),
         );
@@ -98,6 +105,7 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
   }
 
   Future<void> _desbloquearFecha(String fechaIso) async {
+    final isEs = context.isEs;
     final parsed = DoctorVacationService.parsearFecha(fechaIso);
     if (parsed == null) return;
 
@@ -113,7 +121,9 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
           SnackBar(
             backgroundColor: const Color(0xFF0284C7),
             content: Text(
-              'Día ${DateFormat('dd/MM/yyyy').format(parsed)} habilitado nuevamente.',
+              isEs
+                  ? 'Día ${DateFormat('dd/MM/yyyy').format(parsed)} habilitado nuevamente.'
+                  : 'Day ${DateFormat('dd/MM/yyyy').format(parsed)} re-enabled.',
             ),
           ),
         );
@@ -127,6 +137,9 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final localeStr = context.dateLocale;
     final isBloqueadoActual = DoctorVacationService.estaBloqueado(
       _fechaSeleccionada,
       _diasBloqueados,
@@ -135,6 +148,7 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
     final listaOrdenada = _diasBloqueados.toList()..sort();
 
     return Dialog(
+      backgroundColor: theme.cardSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
         width: 480,
@@ -148,7 +162,7 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
+                    color: const Color(0xFFF59E0B).withValues(alpha: theme.isDark ? 0.22 : 0.14),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
@@ -163,25 +177,27 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Días no disponibles',
+                        isEs ? 'Días no disponibles' : 'Unavailable Days',
                         style: GoogleFonts.mooli(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF0F172A),
+                          color: theme.primaryText,
                         ),
                       ),
                       Text(
-                        'Los días bloqueados aparecerán en gris y no recibirán citas.',
+                        isEs
+                            ? 'Los días bloqueados aparecerán en gris y no recibirán citas.'
+                            : 'Blocked days appear greyed out and accept no bookings.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey.shade600,
+                          color: theme.secondaryText,
                         ),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20),
+                  icon: Icon(Icons.close, size: 20, color: theme.secondaryText),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -190,19 +206,19 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: theme.surfaceTint,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: theme.borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Seleccionar Fecha a Bloquear',
+                    isEs ? 'Seleccionar Fecha a Bloquear' : 'Select Date to Block',
                     style: GoogleFonts.mooli(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF1E293B),
+                      color: theme.primaryText,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -218,7 +234,7 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            side: BorderSide(color: theme.borderColor),
                           ),
                           icon: const Icon(
                             Icons.calendar_month_rounded,
@@ -226,12 +242,12 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                             color: Color(0xFF0284C7),
                           ),
                           label: Text(
-                            DateFormat('EEEE d MMMM yyyy', 'es')
+                            DateFormat('EEEE d MMMM yyyy', localeStr)
                                 .format(_fechaSeleccionada),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF0F172A),
+                              color: theme.primaryText,
                             ),
                           ),
                           onPressed: () async {
@@ -257,8 +273,8 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                   TextField(
                     controller: _motivoController,
                     decoration: InputDecoration(
-                      labelText: 'Motivo (opcional)',
-                      hintText: 'Ej. Vacaciones anuales, Congreso, Libre',
+                      labelText: isEs ? 'Motivo (opcional)' : 'Reason (optional)',
+                      hintText: isEs ? 'Ej. Vacaciones anuales, Congreso, Libre' : 'E.g. Annual vacation, Conference, Day off',
                       isDense: true,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -272,7 +288,7 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isBloqueadoActual
-                            ? Colors.grey.shade400
+                            ? Colors.grey.shade500
                             : const Color(0xFFD97706),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
@@ -287,8 +303,8 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                       ),
                       label: Text(
                         isBloqueadoActual
-                            ? 'Este día ya está deshabilitado'
-                            : 'Deshabilitar este día en Agenda',
+                            ? (isEs ? 'Este día ya está deshabilitado' : 'This day is already blocked')
+                            : (isEs ? 'Deshabilitar este día en Agenda' : 'Block this day on Schedule'),
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -304,11 +320,11 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Días actualmente deshabilitados (${listaOrdenada.length})',
+              '${isEs ? "Días actualmente deshabilitados" : "Currently blocked days"} (${listaOrdenada.length})',
               style: GoogleFonts.mooli(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: const Color(0xFF334155),
+                color: theme.primaryText,
               ),
             ),
             const SizedBox(height: 8),
@@ -318,11 +334,13 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                   : listaOrdenada.isEmpty
                       ? Center(
                           child: Text(
-                            'No hay días bloqueados actualmente.\nEl doctor está disponible todos los días activos.',
+                            isEs
+                                ? 'No hay días bloqueados actualmente.\nEl doctor está disponible todos los días activos.'
+                                : 'No days currently blocked.\nThe doctor is available on all active days.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey.shade500,
+                              color: theme.secondaryText,
                             ),
                           ),
                         )
@@ -336,7 +354,7 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                                 DoctorVacationService.parsearFecha(fechaStr) ??
                                     DateTime.now();
                             final motivo = _motivosBloqueo[fechaStr] ??
-                                'El doctor no estará disponible';
+                                (isEs ? 'El doctor no estará disponible' : 'Doctor unavailable');
 
                             return Container(
                               padding: const EdgeInsets.symmetric(
@@ -344,17 +362,17 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                                 vertical: 10,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.grey.shade100,
+                                color: theme.surfaceTint,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: Colors.grey.shade300,
+                                  color: theme.borderColor,
                                 ),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.event_busy_rounded,
-                                    color: Color(0xFF64748B),
+                                    color: theme.secondaryText,
                                     size: 20,
                                   ),
                                   const SizedBox(width: 10),
@@ -364,26 +382,26 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          DateFormat('EEEE dd/MM/yyyy', 'es')
+                                          DateFormat('EEEE dd/MM/yyyy', localeStr)
                                               .format(dt),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.bold,
-                                            color: Color(0xFF334155),
+                                            color: theme.primaryText,
                                           ),
                                         ),
                                         Text(
                                           motivo,
                                           style: TextStyle(
                                             fontSize: 11,
-                                            color: Colors.grey.shade600,
+                                            color: theme.secondaryText,
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
                                   IconButton(
-                                    tooltip: 'Habilitar día',
+                                    tooltip: isEs ? 'Habilitar día' : 'Re-enable day',
                                     icon: const Icon(
                                       Icons.delete_outline_rounded,
                                       color: Color(0xFFEF4444),

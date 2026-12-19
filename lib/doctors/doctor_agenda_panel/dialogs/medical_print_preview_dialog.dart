@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/i18n_service.dart';
 import '../../../services/web_print_helper.dart';
 
 /// Diálogo modal con formato oficial para previsualizar e imprimir documentos médicos:
@@ -231,9 +233,11 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
   }
 
   Future<void> _ejecutarImpresion(BuildContext context) async {
-    final fechaStr = DateFormat('dd/MM/yyyy HH:mm', 'es').format(widget.fecha);
+    final isEs = context.isEs;
+    final localeStr = context.dateLocale;
+    final fechaStr = DateFormat('dd/MM/yyyy HH:mm', localeStr).format(widget.fecha);
     final validoHastaStr = widget.fechaValidez != null
-        ? DateFormat('dd/MM/yyyy', 'es').format(widget.fechaValidez!)
+        ? DateFormat('dd/MM/yyyy', localeStr).format(widget.fechaValidez!)
         : null;
     final folioStr =
         'DOC-${widget.fecha.millisecondsSinceEpoch.toString().substring(7)}';
@@ -259,8 +263,8 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
         SnackBar(
           content: Text(
             _esMediaHoja
-                ? '🖨️ Documento enviado a impresión (Media Hoja).'
-                : '🖨️ Documento enviado a impresión (Hoja Completa).',
+                ? (isEs ? '🖨️ Documento enviado a impresión (Media Hoja).' : '🖨️ Document sent to printer (Half Page).')
+                : (isEs ? '🖨️ Documento enviado a impresión (Hoja Completa).' : '🖨️ Document sent to printer (Full Page).'),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           backgroundColor: const Color(0xFF0284C7),
@@ -272,9 +276,12 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final fechaStr = DateFormat('dd/MM/yyyy HH:mm', 'es').format(widget.fecha);
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final localeStr = context.dateLocale;
+    final fechaStr = DateFormat('dd/MM/yyyy HH:mm', localeStr).format(widget.fecha);
     final validoHastaStr = widget.fechaValidez != null
-        ? DateFormat('dd/MM/yyyy', 'es').format(widget.fechaValidez!)
+        ? DateFormat('dd/MM/yyyy', localeStr).format(widget.fechaValidez!)
         : null;
     final folioStr =
         'DOC-${widget.fecha.millisecondsSinceEpoch.toString().substring(7)}';
@@ -289,11 +296,11 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
             maxHeight: MediaQuery.of(context).size.height * 0.9,
           ),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: theme.cardSurface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.25),
+                color: Colors.black.withValues(alpha: 0.35),
                 blurRadius: 24,
                 offset: const Offset(0, 10),
               ),
@@ -317,7 +324,7 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Vista Previa para Impresión',
+                        isEs ? 'Vista Previa para Impresión' : 'Print Preview',
                         style: GoogleFonts.mooli(
                           color: Colors.white,
                           fontSize: 16,
@@ -329,7 +336,7 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
                       icon:
                           const Icon(Icons.close_rounded, color: Colors.white70),
                       onPressed: () => Navigator.of(context).pop(),
-                      tooltip: 'Cerrar',
+                      tooltip: isEs ? 'Cerrar' : 'Close',
                     ),
                   ],
                 ),
@@ -340,8 +347,8 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
                 child: Row(
                   children: [
                     ChoiceChip(
-                      label: const Text('Hoja Completa (A4)',
-                          style: TextStyle(fontSize: 11.5)),
+                      label: Text(isEs ? 'Hoja Completa (A4)' : 'Full Page (A4)',
+                          style: const TextStyle(fontSize: 11.5)),
                       selected: !_esMediaHoja,
                       onSelected: (v) {
                         if (v) setState(() => _esMediaHoja = false);
@@ -349,8 +356,8 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: const Text('Media Hoja (A5)',
-                          style: TextStyle(fontSize: 11.5)),
+                      label: Text(isEs ? 'Media Hoja (A5)' : 'Half Page (A5)',
+                          style: const TextStyle(fontSize: 11.5)),
                       selected: _esMediaHoja,
                       onSelected: (v) {
                         if (v) setState(() => _esMediaHoja = true);
@@ -703,16 +710,16 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
               // Botones inferiores del modal
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(16)),
+                decoration: BoxDecoration(
+                  color: theme.surfaceTint,
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Cerrar', style: TextStyle(color: Color(0xFF64748B))),
+                      child: Text(isEs ? 'Cerrar' : 'Close', style: TextStyle(color: theme.secondaryText)),
                     ),
                     const SizedBox(width: 12),
                     ElevatedButton.icon(
@@ -723,9 +730,9 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       icon: const Icon(Icons.print_rounded, size: 18),
-                      label: const Text(
-                        'Imprimir Documento',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      label: Text(
+                        isEs ? 'Imprimir Documento' : 'Print Document',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       onPressed: () => _ejecutarImpresion(context),
                     ),

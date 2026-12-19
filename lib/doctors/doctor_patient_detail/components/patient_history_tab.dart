@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/doctor_subscription_service.dart';
+import '../../../services/i18n_service.dart';
 import '../../../services/medical_report_printer_service.dart';
 
 /// Componente modular: Pestaña de Historia Clínica y Evoluciones con botón de Imprimir y Addendums.
@@ -51,6 +52,8 @@ class PatientHistoryTab extends StatelessWidget {
       return;
     }
 
+    final isEs = context.isEs;
+    final theme = FlutterFlowTheme.of(context);
     final ctrl = TextEditingController();
     bool guardando = false;
 
@@ -65,7 +68,7 @@ class PatientHistoryTab extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Agregar Nota Aclaratoria (Addendum)',
+                  isEs ? 'Agregar Nota Aclaratoria (Addendum)' : 'Add Clarifying Note (Addendum)',
                   style: GoogleFonts.mooli(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -79,8 +82,10 @@ class PatientHistoryTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Las evoluciones clínicas son inmutables tras 24 horas por respaldo médico-legal. Esta nota quedará anexada con fecha, hora y firma sin alterar el registro original.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                isEs
+                    ? 'Las evoluciones clínicas son inmutables tras 24 horas por respaldo médico-legal. Esta nota quedará anexada con fecha, hora y firma sin alterar el registro original.'
+                    : 'Clinical evolutions become immutable after 24 hours for medico-legal compliance. This note will be appended with timestamp and signature without altering the original record.',
+                style: TextStyle(fontSize: 12, color: theme.secondaryText),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -88,8 +93,10 @@ class PatientHistoryTab extends StatelessWidget {
                 maxLines: 4,
                 autofocus: true,
                 decoration: InputDecoration(
-                  labelText: 'Texto de la nota aclaratoria',
-                  hintText: 'Ej. Se reciben resultados de laboratorio confirmando...',
+                  labelText: isEs ? 'Texto de la nota aclaratoria' : 'Addendum note text',
+                  hintText: isEs
+                      ? 'Ej. Se reciben resultados de laboratorio confirmando...'
+                      : 'E.g. Lab results received confirming...',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 ),
               ),
@@ -98,7 +105,7 @@ class PatientHistoryTab extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: guardando ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
+              child: Text(isEs ? 'Cancelar' : 'Cancel'),
             ),
             ElevatedButton.icon(
               onPressed: guardando
@@ -111,7 +118,7 @@ class PatientHistoryTab extends StatelessWidget {
                         final existentes = _parseAddendums(h);
                         final nombreDoc = doctorActualUsuario?.nombre ??
                             doctoresMap[idDoctorActual]?.nombre ??
-                            'Médico Tratante';
+                            (isEs ? 'Médico Tratante' : 'Attending Physician');
                         final nuevaLista = [
                           ...existentes,
                           {
@@ -128,9 +135,11 @@ class PatientHistoryTab extends StatelessWidget {
                         if (ctx.mounted) Navigator.pop(ctx);
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('✅ Nota aclaratoria (Addendum) anexada al expediente.'),
-                              backgroundColor: Color(0xFF059669),
+                            SnackBar(
+                              content: Text(isEs
+                                  ? '✅ Nota aclaratoria (Addendum) anexada al expediente.'
+                                  : '✅ Clarifying note (Addendum) attached to record.'),
+                              backgroundColor: const Color(0xFF059669),
                             ),
                           );
                         }
@@ -140,7 +149,7 @@ class PatientHistoryTab extends StatelessWidget {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('No se pudo anexar el addendum: $e'),
+                              content: Text('${isEs ? "No se pudo anexar el addendum" : "Could not attach addendum"}: $e'),
                               backgroundColor: Colors.redAccent,
                             ),
                           );
@@ -157,7 +166,7 @@ class PatientHistoryTab extends StatelessWidget {
                       ),
                     )
                   : const Icon(Icons.save_rounded, size: 16),
-              label: const Text('Anexar Addendum'),
+              label: Text(isEs ? 'Anexar Addendum' : 'Attach Addendum'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0284C7),
                 foregroundColor: Colors.white,
@@ -393,20 +402,23 @@ class PatientHistoryTab extends StatelessWidget {
     );
   }
 
-  Widget _buildCampoItem(String etiqueta, String valor, IconData icono,
+  Widget _buildCampoItem(FlutterFlowTheme theme, String etiqueta, String valor, IconData icono,
       {Color? color}) {
+    final effectiveColor = color != null
+        ? (theme.isDark ? Color.lerp(color, Colors.white, 0.35)! : color)
+        : theme.secondaryText;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: color != null
-            ? color.withValues(alpha: 0.06)
-            : const Color(0xFFF8FAFC),
+            ? color.withValues(alpha: theme.isDark ? 0.16 : 0.06)
+            : theme.surfaceTint,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: color != null
-              ? color.withValues(alpha: 0.2)
-              : const Color(0xFFE2E8F0),
+              ? color.withValues(alpha: theme.isDark ? 0.45 : 0.2)
+              : theme.borderColor,
         ),
       ),
       child: Column(
@@ -414,14 +426,14 @@ class PatientHistoryTab extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icono, size: 14, color: color ?? const Color(0xFF475569)),
+              Icon(icono, size: 14, color: effectiveColor),
               const SizedBox(width: 6),
               Text(
                 etiqueta,
                 style: GoogleFonts.mooli(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: color ?? const Color(0xFF475569),
+                  color: effectiveColor,
                 ),
               ),
             ],
@@ -431,7 +443,7 @@ class PatientHistoryTab extends StatelessWidget {
             valor,
             style: GoogleFonts.mooli(
               fontSize: 12.5,
-              color: const Color(0xFF1E293B),
+              color: theme.primaryText,
             ),
           ),
         ],
@@ -441,6 +453,12 @@ class PatientHistoryTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final purpleFg = theme.isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9);
+    final greenFg = theme.isDark ? const Color(0xFF4ADE80) : const Color(0xFF166534);
+
     if (historias.isEmpty) {
       return Center(
         child: Padding(
@@ -448,18 +466,20 @@ class PatientHistoryTab extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.history_edu, size: 52, color: Colors.grey.shade400),
+              Icon(Icons.history_edu, size: 52, color: theme.secondaryText.withValues(alpha: 0.6)),
               const SizedBox(height: 10),
               Text(
-                'No hay evoluciones médicas registradas para este paciente.',
-                style: GoogleFonts.mooli(fontSize: 14, color: Colors.grey.shade600),
+                isEs
+                    ? 'No hay evoluciones médicas registradas para este paciente.'
+                    : 'No clinical evolutions recorded for this patient.',
+                style: GoogleFonts.mooli(fontSize: 14, color: theme.secondaryText),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               ElevatedButton.icon(
                 onPressed: onNuevaHistoria,
                 icon: const Icon(Icons.add),
-                label: const Text('Registrar Primera Evolución'),
+                label: Text(isEs ? 'Registrar Primera Evolución' : 'Record First Evolution'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0284C7),
                   foregroundColor: Colors.white,
@@ -477,40 +497,42 @@ class PatientHistoryTab extends StatelessWidget {
         onPressed: onNuevaHistoria,
         backgroundColor: const Color(0xFF0284C7),
         icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text('Nueva Evolución',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        label: Text(isEs ? 'Nueva Evolución' : 'New Evolution',
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
       body: Column(
         children: [
           // Barra de acciones superiores (Botón imprimir historia completa)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: FlutterFlowTheme.of(context).primaryBackground,
+            color: theme.primaryBackground,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${historias.length} evoluciones registradas',
+                  isEs
+                      ? '${historias.length} evoluciones registradas'
+                      : '${historias.length} recorded evolutions',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: FlutterFlowTheme.of(context).secondaryText,
+                    color: theme.secondaryText,
                   ),
                 ),
                 TextButton.icon(
                   onPressed: () => _imprimirHistoriaCompleta(context),
                   icon: const Icon(Icons.print_outlined, size: 16),
-                  label: const Text('Imprimir Historia Completa',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  label: Text(isEs ? 'Imprimir Historia Completa' : 'Print Full History',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF0284C7),
+                    foregroundColor: accentBlue,
                     visualDensity: VisualDensity.compact,
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1),
+          Divider(height: 1, color: theme.borderColor),
 
           // Lista de evoluciones
           Expanded(
@@ -528,12 +550,12 @@ class PatientHistoryTab extends StatelessWidget {
                 final addendums = _parseAddendums(h);
 
                 return Card(
+                  color: theme.cardSurface,
                   elevation: 1,
                   margin: const EdgeInsets.only(bottom: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(
-                        color: FlutterFlowTheme.of(context).alternate),
+                    side: BorderSide(color: theme.borderColor),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
@@ -553,45 +575,45 @@ class PatientHistoryTab extends StatelessWidget {
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.event,
-                                          size: 16, color: Color(0xFF0284C7)),
+                                      Icon(Icons.event,
+                                          size: 16, color: accentBlue),
                                       const SizedBox(width: 6),
                                       Text(
                                         fechaStr,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFF0284C7),
+                                          color: accentBlue,
                                         ),
                                       ),
                                     ],
                                   ),
                                   if (esSellada)
                                     Tooltip(
-                                      message:
-                                          'Registro médico inmutable (>24h). Solo admite notas aclaratorias (Addendums).',
+                                      message: isEs
+                                          ? 'Registro médico inmutable (>24h). Solo admite notas aclaratorias (Addendums).'
+                                          : 'Immutable medical record (>24h). Only clarifying notes (Addendums) allowed.',
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFF1F5F9),
+                                          color: theme.surfaceTint,
                                           borderRadius: BorderRadius.circular(6),
-                                          border: Border.all(
-                                              color: const Color(0xFFCBD5E1)),
+                                          border: Border.all(color: theme.borderColor),
                                         ),
-                                        child: const Row(
+                                        child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Icon(Icons.verified_user_outlined,
                                                 size: 11,
-                                                color: Color(0xFF475569)),
-                                            SizedBox(width: 3),
+                                                color: theme.secondaryText),
+                                            const SizedBox(width: 3),
                                             Text(
-                                              'Sellado (>24h)',
+                                              isEs ? 'Sellado (>24h)' : 'Sealed (>24h)',
                                               style: TextStyle(
                                                 fontSize: 10,
                                                 fontWeight: FontWeight.w600,
-                                                color: Color(0xFF475569),
+                                                color: theme.secondaryText,
                                               ),
                                             ),
                                           ],
@@ -608,17 +630,17 @@ class PatientHistoryTab extends StatelessWidget {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF0FDF4),
+                                    color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.18 : 0.08),
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
-                                        color: const Color(0xFFBBF7D0)),
+                                        color: const Color(0xFF16A34A).withValues(alpha: 0.4)),
                                   ),
                                   child: Text(
                                     doctorEspec?.especialidad ??
-                                        'Medicina General',
-                                    style: const TextStyle(
+                                        (isEs ? 'Medicina General' : 'General Medicine'),
+                                    style: TextStyle(
                                       fontSize: 11,
-                                      color: Color(0xFF166534),
+                                      color: greenFg,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -626,11 +648,11 @@ class PatientHistoryTab extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 // BOTÓN DE IMPRIMIR ESTA EVOLUCIÓN
                                 IconButton(
-                                  icon: const Icon(Icons.print_outlined,
-                                      size: 18, color: Color(0xFF0284C7)),
+                                  icon: Icon(Icons.print_outlined,
+                                      size: 18, color: accentBlue),
                                   onPressed: () =>
                                       _imprimirEvolucionIndividual(context, h),
-                                  tooltip: 'Imprimir esta evolución',
+                                  tooltip: isEs ? 'Imprimir esta evolución' : 'Print this evolution',
                                   visualDensity: VisualDensity.compact,
                                 ),
                               ],
@@ -638,45 +660,47 @@ class PatientHistoryTab extends StatelessWidget {
                           ],
                         ),
                         Text(
-                          'Médico Tratante: Dr(a). ${doctorAtendio?.nombre ?? "Médico Tratante"}',
+                          '${isEs ? "Médico Tratante" : "Attending Physician"}: Dr(a). ${doctorAtendio?.nombre ?? (isEs ? "Médico Tratante" : "Physician")}',
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: Colors.grey.shade700,
+                            color: theme.secondaryText,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const Divider(height: 16),
+                        Divider(height: 16, color: theme.borderColor),
 
                         // Campos clínicos
                         if (h.motivoConsulta != null &&
                             h.motivoConsulta!.isNotEmpty) ...[
                           _buildCampoItem(
-                              'Motivo de Consulta / Anamnesis:',
+                              theme,
+                              isEs ? 'Motivo de Consulta / Anamnesis:' : 'Chief Complaint / Anamnesis:',
                               h.motivoConsulta!,
                               Icons.psychology_outlined),
                           const SizedBox(height: 8),
                         ],
                         if (h.sintomas != null && h.sintomas!.isNotEmpty) ...[
                           _buildCampoItem(
-                              'Síntomas:', h.sintomas!, Icons.sick_outlined),
+                              theme,
+                              isEs ? 'Síntomas:' : 'Symptoms:', h.sintomas!, Icons.sick_outlined),
                           const SizedBox(height: 8),
                         ],
                         if (h.examenFisico != null &&
                             h.examenFisico!.isNotEmpty) ...[
-                          _buildCampoItem('Exploración Física:',
+                          _buildCampoItem(theme, isEs ? 'Exploración Física:' : 'Physical Exam:',
                               h.examenFisico!, Icons.accessibility_new_outlined),
                           const SizedBox(height: 8),
                         ],
                         if (h.diagnostico != null &&
                             h.diagnostico!.isNotEmpty) ...[
-                          _buildCampoItem('Diagnóstico Clínico:',
+                          _buildCampoItem(theme, isEs ? 'Diagnóstico Clínico:' : 'Clinical Diagnosis:',
                               h.diagnostico!, Icons.medical_information_outlined,
                               color: const Color(0xFF1E40AF)),
                           const SizedBox(height: 8),
                         ],
                         if (h.tratamiento != null &&
                             h.tratamiento!.isNotEmpty) ...[
-                          _buildCampoItem('Plan Terapéutico y Órdenes:',
+                          _buildCampoItem(theme, isEs ? 'Plan Terapéutico y Órdenes:' : 'Treatment Plan & Orders:',
                               h.tratamiento!, Icons.medication_outlined,
                               color: const Color(0xFF0F766E)),
                           const SizedBox(height: 8),
@@ -684,7 +708,7 @@ class PatientHistoryTab extends StatelessWidget {
                         if (h.idDoctor == idDoctorActual &&
                             h.notasPrivadas != null &&
                             h.notasPrivadas!.isNotEmpty) ...[
-                          _buildCampoItem('Notas Confidenciales:',
+                          _buildCampoItem(theme, isEs ? 'Notas Confidenciales:' : 'Private Notes:',
                               h.notasPrivadas!, Icons.lock_outline,
                               color: const Color(0xFF475569)),
                           const SizedBox(height: 8),
@@ -694,25 +718,27 @@ class PatientHistoryTab extends StatelessWidget {
                             width: double.infinity,
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF5F3FF),
+                              color: const Color(0xFF7C3AED).withValues(alpha: theme.isDark ? 0.16 : 0.06),
                               borderRadius: BorderRadius.circular(8),
                               border:
-                                  Border.all(color: const Color(0xFFDDD6FE)),
+                                  Border.all(color: const Color(0xFF7C3AED).withValues(alpha: 0.4)),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
                                   children: [
-                                    const Icon(Icons.note_alt_outlined,
-                                        size: 14, color: Color(0xFF6D28D9)),
+                                    Icon(Icons.note_alt_outlined,
+                                        size: 14, color: purpleFg),
                                     const SizedBox(width: 6),
                                     Text(
-                                      'Notas Aclaratorias / Addendums (${addendums.length})',
+                                      isEs
+                                          ? 'Notas Aclaratorias / Addendums (${addendums.length})'
+                                          : 'Clarifying Notes / Addendums (${addendums.length})',
                                       style: GoogleFonts.mooli(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
-                                        color: const Color(0xFF6D28D9),
+                                        color: purpleFg,
                                       ),
                                     ),
                                   ],
@@ -727,7 +753,7 @@ class PatientHistoryTab extends StatelessWidget {
                                       : '';
                                   final docAdd =
                                       a['nombre_doctor']?.toString() ??
-                                          'Médico Tratante';
+                                          (isEs ? 'Médico Tratante' : 'Attending Physician');
                                   return Padding(
                                     padding: const EdgeInsets.only(bottom: 6),
                                     child: Column(
@@ -736,17 +762,17 @@ class PatientHistoryTab extends StatelessWidget {
                                       children: [
                                         Text(
                                           '$fechaAdd • Dr(a). $docAdd',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w700,
-                                            color: Color(0xFF5B21B6),
+                                            color: purpleFg,
                                           ),
                                         ),
                                         Text(
                                           a['texto']?.toString() ?? '',
                                           style: GoogleFonts.mooli(
                                             fontSize: 12,
-                                            color: const Color(0xFF1E293B),
+                                            color: theme.primaryText,
                                           ),
                                         ),
                                       ],
@@ -765,15 +791,17 @@ class PatientHistoryTab extends StatelessWidget {
                               onPressed: () =>
                                   _mostrarDialogoAddendum(context, h),
                               icon: const Icon(Icons.note_add_outlined, size: 15),
-                              label: const Text(
-                                'Agregar Nota Aclaratoria (Addendum)',
-                                style: TextStyle(
+                              label: Text(
+                                isEs
+                                    ? 'Agregar Nota Aclaratoria (Addendum)'
+                                    : 'Add Clarifying Note (Addendum)',
+                                style: const TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xFF6D28D9),
+                                foregroundColor: purpleFg,
                                 visualDensity: VisualDensity.compact,
                               ),
                             ),

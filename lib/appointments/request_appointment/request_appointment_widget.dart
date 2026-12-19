@@ -7,6 +7,7 @@ import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../flutter_flow/flutter_flow_util.dart';
 import '../../index.dart';
 import '../../my_account/my_account/family_linking_modal.dart';
+import '../../services/i18n_service.dart';
 import '../../services/patient_account_linking_service.dart';
 import '../../services/payment_proof_service.dart';
 import '../../services/symptom_triage_service.dart';
@@ -416,20 +417,25 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final sedeActual = _sedeSeleccionada;
     final esOrdenLlegada = (widget.modalidadInicial ?? sedeActual?.modalidadAtencion) == 'orden_llegada';
 
     return Scaffold(
-      backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+      backgroundColor: theme.primaryBackground,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Volver',
+          tooltip: isEs ? 'Volver' : 'Back',
           onPressed: _volverAtras,
         ),
-        title: Text('Confirmar Solicitud de Cita', style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 17)),
-        backgroundColor: FlutterFlowTheme.of(context).secondaryBackground,
-        foregroundColor: FlutterFlowTheme.of(context).primaryText,
+        title: Text(
+          isEs ? 'Confirmar Solicitud de Cita' : 'Confirm Appointment Request',
+          style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 17),
+        ),
+        backgroundColor: theme.secondaryBackground,
+        foregroundColor: theme.primaryText,
         elevation: 0.5,
       ),
       body: _isLoading
@@ -441,7 +447,11 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                 children: [
                   Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFBAE6FD))),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.16 : 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.35)),
+                    ),
                     child: Row(
                       children: [
                         const CircleAvatar(backgroundColor: Color(0xFF0284C7), child: Icon(Icons.person, color: Colors.white)),
@@ -450,8 +460,17 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Dr(a). ${widget.nombreDoctor ?? "Especialista"}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                              Text(widget.especialidadDoctor ?? 'Medicina General', style: const TextStyle(fontSize: 12.5, color: Color(0xFF0369A1))),
+                              Text(
+                                'Dr(a). ${widget.nombreDoctor ?? (isEs ? "Especialista" : "Specialist")}',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: theme.primaryText),
+                              ),
+                              Text(
+                                widget.especialidadDoctor ?? (isEs ? 'Medicina General' : 'General Medicine'),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1),
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -464,23 +483,27 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('¿Para quién es la cita?',
-                            style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                        Text(
+                          isEs ? '¿Para quién es la cita?' : 'Who is this appointment for?',
+                          style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primaryText),
+                        ),
                         TextButton.icon(
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
                             foregroundColor: const Color(0xFF0284C7),
                           ),
                           icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
-                          label: const Text('Agregar familiar',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          label: Text(
+                            isEs ? 'Agregar familiar' : 'Add relative',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                          ),
                           onPressed: () async {
                             final uid = SupaFlow.client.auth.currentUser?.id;
                             if (uid == null) return;
                             await FamilyLinkingModal.show(
                               context,
                               idUsuario: uid,
-                              nombreUsuario: _usuarioTitular?.nombre ?? 'Titular',
+                              nombreUsuario: _usuarioTitular?.nombre ?? (isEs ? 'Titular' : 'Primary'),
                               cedulaUsuario: _usuarioTitular?.cedula,
                               telefonoUsuario: _usuarioTitular?.telefono,
                               emailUsuario: _usuarioTitular?.email,
@@ -497,10 +520,10 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                       children: [
                         ChoiceChip(
                           avatar: const Icon(Icons.person_rounded, size: 16),
-                          label: const Text('Para mí', style: TextStyle(fontSize: 12.5)),
+                          label: Text(isEs ? 'Para mí' : 'For me', style: const TextStyle(fontSize: 12.5)),
                           selected: _pacienteSeleccionadoId == null ||
                               _pacienteSeleccionadoId == SupaFlow.client.auth.currentUser?.id,
-                          selectedColor: const Color(0xFFE0F2FE),
+                          selectedColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.35 : 0.16),
                           onSelected: (_) => setState(
                             () => _pacienteSeleccionadoId = SupaFlow.client.auth.currentUser?.id,
                           ),
@@ -514,7 +537,7 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                               style: const TextStyle(fontSize: 12.5),
                             ),
                             selected: sel,
-                            selectedColor: const Color(0xFFEDE9FE),
+                            selectedColor: const Color(0xFF7C3AED).withValues(alpha: theme.isDark ? 0.35 : 0.16),
                             onSelected: (_) => setState(
                               () => _pacienteSeleccionadoId = fam.idPaciente,
                             ),
@@ -525,8 +548,10 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                     const SizedBox(height: 16),
                   ],
                   Text(
-                    esOrdenLlegada ? '1. Fecha de Consulta:' : '1. Fecha y Horario de Atención:',
-                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                    esOrdenLlegada
+                        ? (isEs ? '1. Fecha de Consulta:' : '1. Consultation Date:')
+                        : (isEs ? '1. Fecha y Horario de Atención:' : '1. Date & Appointment Time:'),
+                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primaryText),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -568,18 +593,24 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDF4),
+                        color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.18 : 0.1),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                        border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.4)),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.groups_rounded, size: 16, color: Color(0xFF15803D)),
-                          SizedBox(width: 8),
+                          const Icon(Icons.groups_rounded, size: 16, color: Color(0xFF16A34A)),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Atención por orden de llegada (no requiere seleccionar hora).',
-                              style: TextStyle(fontSize: 12, color: Color(0xFF166534), fontWeight: FontWeight.w500),
+                              isEs
+                                  ? 'Atención por orden de llegada (no requiere seleccionar hora).'
+                                  : 'Walk-in / First-come first-served (no time slot needed).',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: theme.isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534),
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ],
@@ -588,11 +619,18 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                   ],
                   if (sedeActual != null) ...[
                     const SizedBox(height: 18),
-                    Text('2. Lugar de Consulta:', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                    Text(
+                      isEs ? '2. Lugar de Consulta:' : '2. Clinic Location:',
+                      style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primaryText),
+                    ),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.grey.shade200)),
+                      decoration: BoxDecoration(
+                        color: theme.cardSurface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: theme.borderColor),
+                      ),
                       child: Row(
                         children: [
                           const Icon(Icons.location_on_rounded, size: 20, color: Color(0xFF0284C7)),
@@ -602,8 +640,8 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  sedeActual.nombreSede ?? 'Consultorio',
-                                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                                  sedeActual.nombreSede ?? (isEs ? 'Consultorio' : 'Clinic'),
+                                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                                 ),
                                 if ((sedeActual.direccion ?? '').trim().isNotEmpty || (sedeActual.ciudad ?? '').trim().isNotEmpty)
                                   Text(
@@ -611,7 +649,7 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                                       if ((sedeActual.direccion ?? '').trim().isNotEmpty) sedeActual.direccion!.trim(),
                                       if ((sedeActual.ciudad ?? '').trim().isNotEmpty) sedeActual.ciudad!.trim(),
                                     ].join(' • '),
-                                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                                    style: TextStyle(fontSize: 12, color: theme.secondaryText),
                                   ),
                               ],
                             ),
@@ -619,24 +657,27 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                           if ((sedeActual.direccion != null && sedeActual.direccion!.isNotEmpty) || (sedeActual.latitud != null && sedeActual.longitud != null))
                             TextButton(
                               onPressed: () => LocationMapsService.abrirGoogleMaps(direccion: sedeActual.direccion, ciudad: sedeActual.ciudad, estado: sedeActual.estado, latitud: sedeActual.latitud, longitud: sedeActual.longitud),
-                              child: const Text('Ver Mapa', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              child: Text(isEs ? 'Ver Mapa' : 'View Map', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                             ),
                         ],
                       ),
                     ),
                   ],
                   const SizedBox(height: 18),
-                  Text('3. ¿Qué sientes o cuál es el motivo de tu consulta?', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                  Text(
+                    isEs ? '3. ¿Qué sientes o cuál es el motivo de tu consulta?' : '3. What are your symptoms or reason for visit?',
+                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primaryText),
+                  ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _motivoCtrl,
                     maxLines: 3,
                     onChanged: _evaluarSintomas,
                     decoration: InputDecoration(
-                      labelText: 'Describe tus síntomas o motivo',
-                      hintText: 'Ej. Fiebre desde hace 2 días, dolor de garganta, control...',
+                      labelText: isEs ? 'Describe tus síntomas o motivo' : 'Describe your symptoms or reason',
+                      hintText: isEs ? 'Ej. Fiebre desde hace 2 días, dolor de garganta, control...' : 'E.g., Fever for 2 days, sore throat, checkup...',
                       filled: true,
-                      fillColor: FlutterFlowTheme.of(context).secondaryBackground,
+                      fillColor: theme.cardSurface,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
@@ -645,28 +686,55 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                       padding: const EdgeInsets.only(top: 8.0),
                       child: Container(
                         padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(color: _triageResult!.requiereHospital ? Colors.red.shade50 : Colors.teal.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: _triageResult!.requiereHospital ? Colors.red : Colors.teal)),
+                        decoration: BoxDecoration(
+                          color: (_triageResult!.requiereHospital ? Colors.red : Colors.teal)
+                              .withValues(alpha: theme.isDark ? 0.18 : 0.08),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: _triageResult!.requiereHospital ? Colors.redAccent : Colors.teal),
+                        ),
                         child: Row(
                           children: [
-                            Icon(_triageResult!.requiereHospital ? Icons.warning : Icons.info_outline, color: _triageResult!.requiereHospital ? Colors.red : Colors.teal, size: 20),
+                            Icon(_triageResult!.requiereHospital ? Icons.warning : Icons.info_outline, color: _triageResult!.requiereHospital ? Colors.redAccent : Colors.teal, size: 20),
                             const SizedBox(width: 8),
-                            Expanded(child: Text(_triageResult!.mensajeOrientacion, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _triageResult!.requiereHospital ? Colors.red.shade900 : Colors.teal.shade900))),
+                            Expanded(
+                              child: Text(
+                                _triageResult!.mensajeOrientacion,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.primaryText,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
                     ),
                   const SizedBox(height: 18),
-                  Text('4. Cortesía Profesional:', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                  Text(
+                    isEs ? '4. Cortesía Profesional:' : '4. Professional Courtesy:',
+                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primaryText),
+                  ),
                   const SizedBox(height: 8),
                   Container(
-                    decoration: BoxDecoration(color: FlutterFlowTheme.of(context).secondaryBackground, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.grey.shade200)),
+                    decoration: BoxDecoration(
+                      color: theme.cardSurface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: theme.borderColor),
+                    ),
                     child: Column(
                       children: [
                         CheckboxListTile(
-                          title: const Text('🩺 ¿Es familiar de un médico o colega?', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          subtitle: const Text('Para consideración de cortesía profesional.', style: TextStyle(fontSize: 11)),
+                          title: Text(
+                            isEs ? '🩺 ¿Es familiar de un médico o colega?' : '🩺 Relative of a physician or colleague?',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText),
+                          ),
+                          subtitle: Text(
+                            isEs ? 'Para consideración de cortesía profesional.' : 'For professional courtesy consideration.',
+                            style: TextStyle(fontSize: 11, color: theme.secondaryText),
+                          ),
                           value: _esFamiliarMedico,
-                          activeColor: FlutterFlowTheme.of(context).primary,
+                          activeColor: theme.primary,
                           onChanged: (val) => setState(() => _esFamiliarMedico = val ?? false),
                         ),
                         if (_esFamiliarMedico) ...[
@@ -674,13 +742,17 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                             child: DropdownButtonFormField<String>(
                               initialValue: _lazoFamiliar,
-                              decoration: const InputDecoration(labelText: 'Lazo Familiar con el Médico', border: OutlineInputBorder(), isDense: true),
-                              items: const [
-                                DropdownMenuItem(value: 'Hijo(a)', child: Text('Hijo(a)')),
-                                DropdownMenuItem(value: 'Padre/Madre', child: Text('Padre/Madre')),
-                                DropdownMenuItem(value: 'Cónyuge', child: Text('Cónyuge / Pareja')),
-                                DropdownMenuItem(value: 'Hermano(a)', child: Text('Hermano(a)')),
-                                DropdownMenuItem(value: 'Otro', child: Text('Otro familiar')),
+                              decoration: InputDecoration(
+                                labelText: isEs ? 'Lazo Familiar con el Médico' : 'Relationship with Physician',
+                                border: const OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                              items: [
+                                DropdownMenuItem(value: 'Hijo(a)', child: Text(isEs ? 'Hijo(a)' : 'Child')),
+                                DropdownMenuItem(value: 'Padre/Madre', child: Text(isEs ? 'Padre/Madre' : 'Parent')),
+                                DropdownMenuItem(value: 'Cónyuge', child: Text(isEs ? 'Cónyuge / Pareja' : 'Spouse / Partner')),
+                                DropdownMenuItem(value: 'Hermano(a)', child: Text(isEs ? 'Hermano(a)' : 'Sibling')),
+                                DropdownMenuItem(value: 'Otro', child: Text(isEs ? 'Otro familiar' : 'Other relative')),
                               ],
                               onChanged: (val) => (val != null) ? setState(() => _lazoFamiliar = val) : null,
                             ),
@@ -689,7 +761,12 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                             child: TextField(
                               controller: _doctorRefCtrl,
-                              decoration: const InputDecoration(labelText: 'Nombre del Médico Colega', hintText: 'Ej. Dr. Carlos Mendoza', border: OutlineInputBorder(), isDense: true),
+                              decoration: InputDecoration(
+                                labelText: isEs ? 'Nombre del Médico Colega' : 'Colleague Physician Name',
+                                hintText: 'Ej. Dr. Carlos Mendoza',
+                                border: const OutlineInputBorder(),
+                                isDense: true,
+                              ),
                             ),
                           ),
                         ],
@@ -699,16 +776,16 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                   if (_datosPagoDoctor != null) ...[
                     const SizedBox(height: 18),
                     Text(
-                      '5. Datos de Pago y Comprobante (Opcional):',
-                      style: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                      isEs ? '5. Datos de Pago y Comprobante (Opcional):' : '5. Payment Details & Receipt (Optional):',
+                      style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primaryText),
                     ),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: FlutterFlowTheme.of(context).secondaryBackground,
+                        color: theme.cardSurface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFBAE6FD)),
+                        border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.4)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -720,11 +797,10 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Si ya realizaste el pago o abono, puedes adjuntar tu captura o referencia para que recepción lo verifique.',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: FlutterFlowTheme.of(context).secondaryText,
-                                  ),
+                                  isEs
+                                      ? 'Si ya realizaste el pago o abono, puedes adjuntar tu captura o referencia para que recepción lo verifique.'
+                                      : 'If you already made a payment or deposit, attach your screenshot or reference number for reception to verify.',
+                                  style: TextStyle(fontSize: 12, color: theme.secondaryText),
                                 ),
                               ),
                             ],
@@ -735,20 +811,20 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                               'Pago Móvil',
                               [
                                 if (_datosPagoDoctor!.pagoMovilBanco.isNotEmpty)
-                                  'Banco: ${_datosPagoDoctor!.pagoMovilBanco}',
-                                'Teléfono: ${_datosPagoDoctor!.pagoMovilTelefono}',
-                                'Cédula / RIF: ${_datosPagoDoctor!.pagoMovilCedula}',
+                                  '${isEs ? "Banco" : "Bank"}: ${_datosPagoDoctor!.pagoMovilBanco}',
+                                '${isEs ? "Teléfono" : "Phone"}: ${_datosPagoDoctor!.pagoMovilTelefono}',
+                                '${isEs ? "Cédula / RIF" : "ID"}: ${_datosPagoDoctor!.pagoMovilCedula}',
                               ].join('  •  '),
                             ),
                           if (_datosPagoDoctor!.tieneTransferencia)
                             _buildPaymentInfoBox(
-                              'Transferencia Bancaria',
+                              isEs ? 'Transferencia Bancaria' : 'Bank Transfer',
                               [
                                 if (_datosPagoDoctor!.transferenciaBanco.isNotEmpty)
-                                  'Banco: ${_datosPagoDoctor!.transferenciaBanco}',
-                                'Cuenta: ${_datosPagoDoctor!.transferenciaCuenta}',
+                                  '${isEs ? "Banco" : "Bank"}: ${_datosPagoDoctor!.transferenciaBanco}',
+                                '${isEs ? "Cuenta" : "Account"}: ${_datosPagoDoctor!.transferenciaCuenta}',
                                 if (_datosPagoDoctor!.transferenciaTitular.isNotEmpty)
-                                  'Titular: ${_datosPagoDoctor!.transferenciaTitular}',
+                                  '${isEs ? "Titular" : "Holder"}: ${_datosPagoDoctor!.transferenciaTitular}',
                                 if (_datosPagoDoctor!.transferenciaRif.isNotEmpty)
                                   'CI/RIF: ${_datosPagoDoctor!.transferenciaRif}',
                               ].join('  •  '),
@@ -757,25 +833,27 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                             _buildPaymentInfoBox(
                               'Zelle',
                               [
-                                'Correo: ${_datosPagoDoctor!.zelleCorreo}',
+                                '${isEs ? "Correo" : "Email"}: ${_datosPagoDoctor!.zelleCorreo}',
                                 if (_datosPagoDoctor!.zelleTitular.isNotEmpty)
-                                  'Titular: ${_datosPagoDoctor!.zelleTitular}',
+                                  '${isEs ? "Titular" : "Holder"}: ${_datosPagoDoctor!.zelleTitular}',
                               ].join('  •  '),
                             ),
                           if (_datosPagoDoctor!.aceptaEfectivo)
                             _buildPaymentInfoBox(
-                              'Efectivo',
-                              'Acepta pago en efectivo directamente en consultorio.',
+                              isEs ? 'Efectivo' : 'Cash',
+                              isEs
+                                  ? 'Acepta pago en efectivo directamente en consultorio.'
+                                  : 'Accepts cash payment directly at the clinic.',
                             ),
                           if (_datosPagoDoctor!.notasAdicionales.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 8),
                               child: Text(
-                                'Nota del consultorio: ${_datosPagoDoctor!.notasAdicionales}',
+                                '${isEs ? "Nota del consultorio" : "Clinic note"}: ${_datosPagoDoctor!.notasAdicionales}',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontStyle: FontStyle.italic,
-                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                  color: theme.secondaryText,
                                 ),
                               ),
                             ),
@@ -790,13 +868,18 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                               if (_datosPagoDoctor!.aceptaEfectivo) 'Efectivo en consultorio',
                             ].map((metodo) {
                               final sel = _metodoPagoSeleccionado == metodo;
+                              final label = metodo == 'Efectivo en consultorio'
+                                  ? (isEs ? 'Efectivo en consultorio' : 'Cash at clinic')
+                                  : (metodo == 'Transferencia'
+                                      ? (isEs ? 'Transferencia' : 'Bank Transfer')
+                                      : metodo);
                               return ChoiceChip(
                                 label: Text(
-                                  metodo,
+                                  label,
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: sel ? Colors.white : const Color(0xFF0F172A),
+                                    color: sel ? Colors.white : theme.primaryText,
                                   ),
                                 ),
                                 selected: sel,
@@ -810,7 +893,7 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                             TextField(
                               controller: _referenciaPagoCtrl,
                               decoration: InputDecoration(
-                                labelText: 'Nro. de Referencia (Opcional)',
+                                labelText: isEs ? 'Nro. de Referencia (Opcional)' : 'Reference Number (Optional)',
                                 hintText: 'Ej. 00458912',
                                 prefixIcon: const Icon(Icons.tag_rounded, size: 18),
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -834,8 +917,10 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                                     ),
                                     label: Text(
                                       _comprobanteFileName != null
-                                          ? 'Captura: $_comprobanteFileName'
-                                          : 'Adjuntar Captura o PDF (máx. 5 MB)',
+                                          ? '${isEs ? "Captura" : "Receipt"}: $_comprobanteFileName'
+                                          : (isEs
+                                              ? 'Adjuntar Captura o PDF (máx. 5 MB)'
+                                              : 'Attach Screenshot or PDF (max 5 MB)'),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
@@ -851,7 +936,7 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                                       side: BorderSide(
                                         color: _comprobanteBytes != null
                                             ? const Color(0xFF34D399)
-                                            : const Color(0xFFBAE6FD),
+                                            : const Color(0xFF0284C7).withValues(alpha: 0.45),
                                       ),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                     ),
@@ -860,7 +945,7 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                                 if (_comprobanteBytes != null) ...[
                                   const SizedBox(width: 6),
                                   IconButton(
-                                    tooltip: 'Quitar comprobante',
+                                    tooltip: isEs ? 'Quitar comprobante' : 'Remove receipt',
                                     icon: const Icon(Icons.close_rounded, color: Colors.redAccent, size: 20),
                                     onPressed: () => setState(() {
                                       _comprobanteBytes = null;
@@ -877,8 +962,8 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                   ],
                   const SizedBox(height: 24),
                   LoadingButton.fullWidth(
-                    label: 'Enviar Solicitud de Cita',
-                    loadingLabel: 'Enviando solicitud...',
+                    label: isEs ? 'Enviar Solicitud de Cita' : 'Submit Appointment Request',
+                    loadingLabel: isEs ? 'Enviando solicitud...' : 'Submitting request...',
                     isLoading: _isSaving,
                     backgroundColor: const Color(0xFF0284C7),
                     borderRadius: 12.0,
@@ -891,7 +976,7 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                     child: OutlinedButton.icon(
                       onPressed: _isSaving ? null : _volverAtras,
                       icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                      label: const Text('Cancelar y Volver'),
+                      label: Text(isEs ? 'Cancelar y Volver' : 'Cancel & Go Back'),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -905,13 +990,15 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
   }
 
   Widget _buildPaymentInfoBox(String title, String details) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F9FF),
+        color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.14 : 0.07),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFBAE6FD)),
+        border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.3)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -922,25 +1009,22 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0369A1),
+                    color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1),
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   details,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF0F172A),
-                  ),
+                  style: TextStyle(fontSize: 12, color: theme.primaryText),
                 ),
               ],
             ),
           ),
           IconButton(
-            tooltip: 'Copiar datos',
+            tooltip: isEs ? 'Copiar datos' : 'Copy details',
             icon: const Icon(Icons.copy_rounded, size: 16, color: Color(0xFF0284C7)),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
@@ -949,7 +1033,7 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
               Clipboard.setData(ClipboardData(text: '$title: $details'));
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Datos de $title copiados'),
+                  content: Text(isEs ? 'Datos de $title copiados' : '$title details copied'),
                   duration: const Duration(seconds: 2),
                 ),
               );

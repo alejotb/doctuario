@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '/backend/supabase/supabase.dart';
 import '/config/app_config.dart';
+import '/flutter_flow/flutter_flow_theme.dart';
 import 'i18n_service.dart';
 
 /// Servicio que gestiona la verificación del estado de suscripción de los doctores
@@ -98,104 +99,117 @@ class DoctorSubscriptionService {
 
   /// Muestra un modal explicativo al doctor cuando intenta realizar una acción de escritura bloqueada.
   void mostrarModalRestriccionPago(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 28.0),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16.0),
-              decoration: BoxDecoration(
-                color: Colors.orange.shade50,
-                shape: BoxShape.circle,
+      builder: (ctx) {
+        final theme = FlutterFlowTheme.of(ctx);
+        final isEs = ctx.isEs;
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 28.0),
+          decoration: BoxDecoration(
+            color: theme.cardSurface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24.0)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16.0),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF59E0B)
+                      .withValues(alpha: theme.isDark ? 0.22 : 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.lock_clock_rounded,
+                  size: 42.0,
+                  color: theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
+                ),
               ),
-              child: Icon(Icons.lock_clock_rounded, size: 42.0, color: Colors.orange.shade700),
-            ),
-            const SizedBox(height: 16.0),
-            Text(
-              isEs ? 'Modo Solo Lectura y Descarga' : 'Read-Only & Download Mode',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.mooli(fontSize: 18.0, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
-            ),
-            const SizedBox(height: 10.0),
-            Text(
-              isEs
-                  ? 'Tu consultorio se encuentra en contingencia por suscripción pendiente. Puedes consultar y descargar todas tus historias clínicas, citas y exámenes anteriores, pero no es posible registrar nuevos pacientes ni agendar citas.'
-                  : 'Your clinic is in read-only mode due to a pending subscription. You can review and download all past medical records, appointments and exams, but creating new records is temporarily paused.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.mooli(fontSize: 13.5, color: Colors.blueGrey.shade600, height: 1.4),
-            ),
-            const SizedBox(height: 22.0),
-            Container(
-              padding: const EdgeInsets.all(12.0),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(12.0),
+              const SizedBox(height: 16.0),
+              Text(
+                isEs ? 'Modo Solo Lectura y Descarga' : 'Read-Only & Download Mode',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.mooli(fontSize: 18.0, fontWeight: FontWeight.bold, color: theme.primaryText),
               ),
-              child: Row(
+              const SizedBox(height: 10.0),
+              Text(
+                isEs
+                    ? 'Tu consultorio se encuentra en contingencia por suscripción pendiente. Puedes consultar y descargar todas tus historias clínicas, citas y exámenes anteriores, pero no es posible registrar nuevos pacientes ni agendar citas.'
+                    : 'Your clinic is in read-only mode due to a pending subscription. You can review and download all past medical records, appointments and exams, but creating new records is temporarily paused.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.mooli(fontSize: 13.5, color: theme.secondaryText, height: 1.4),
+              ),
+              const SizedBox(height: 22.0),
+              Container(
+                padding: const EdgeInsets.all(12.0),
+                decoration: BoxDecoration(
+                  color: theme.surfaceTint,
+                  borderRadius: BorderRadius.circular(12.0),
+                  border: Border.all(color: theme.borderColor),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.download_done_rounded, color: Color(0xFF10B981), size: 22.0),
+                    const SizedBox(width: 10.0),
+                    Expanded(
+                      child: Text(
+                        isEs
+                            ? 'Tus datos clínicos están 100% seguros y respaldados en tu base privada.'
+                            : 'Your medical data is 100% safe and backed up in your private database.',
+                        style: GoogleFonts.mooli(fontSize: 12.0, color: theme.primaryText, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24.0),
+              Row(
                 children: [
-                  const Icon(Icons.download_done_rounded, color: Color(0xFF10B981), size: 22.0),
-                  const SizedBox(width: 10.0),
                   Expanded(
-                    child: Text(
-                      isEs
-                          ? 'Tus datos clínicos están 100% seguros y respaldados en tu base privada.'
-                          : 'Your medical data is 100% safe and backed up in your private database.',
-                      style: GoogleFonts.mooli(fontSize: 12.0, color: const Color(0xFF334155), fontWeight: FontWeight.w600),
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: theme.primaryText,
+                        side: BorderSide(color: theme.borderColor),
+                        padding: const EdgeInsets.symmetric(vertical: 13.0),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+                      ),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: Text(isEs ? 'Entendido' : 'Got it', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                  const SizedBox(width: 12.0),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF249689),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 13.0),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+                      ),
+                      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18.0),
+                      label: Text(isEs ? 'Contactar Soporte' : 'Contact Support', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                      onPressed: () async {
+                        Navigator.of(ctx).pop();
+                        final url = AppConfig.buildSupportWhatsAppUri(
+                          isEs
+                              ? 'Hola, deseo regularizar mi suscripción en Doctuario.'
+                              : 'Hello, I would like to regularize my Doctuario subscription.',
+                        );
+                        if (await canLaunchUrl(url)) {
+                          await launchUrl(url, mode: LaunchMode.externalApplication);
+                        }
+                      },
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 24.0),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 13.0),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
-                    ),
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: Text(isEs ? 'Entendido' : 'Got it', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
-                  ),
-                ),
-                const SizedBox(width: 12.0),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF249689),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 13.0),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
-                    ),
-                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18.0),
-                    label: Text(isEs ? 'Contactar Soporte' : 'Contact Support', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
-                    onPressed: () async {
-                      Navigator.of(ctx).pop();
-                      final url = AppConfig.buildSupportWhatsAppUri(
-                        'Hola, deseo regularizar mi suscripción en Doctuario.',
-                      );
-                      if (await canLaunchUrl(url)) {
-                        await launchUrl(url, mode: LaunchMode.externalApplication);
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -206,7 +220,8 @@ class DoctorReadOnlyBannerWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final isReadOnly = DoctorSubscriptionService.instance.isReadOnly;
     final isPending = DoctorSubscriptionService.instance.isPendingApproval;
     if (!isReadOnly && !isPending) return const SizedBox.shrink();
@@ -216,13 +231,22 @@ class DoctorReadOnlyBannerWidget extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 14.0),
         padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
         decoration: BoxDecoration(
-          color: const Color(0xFFE0F2FE),
+          color: const Color(0xFF0284C7)
+              .withValues(alpha: theme.isDark ? 0.18 : 0.10),
           borderRadius: BorderRadius.circular(12.0),
-          border: Border.all(color: const Color(0xFF7DD3FC), width: 1.0),
+          border: Border.all(
+            color: const Color(0xFF0284C7)
+                .withValues(alpha: theme.isDark ? 0.45 : 0.35),
+            width: 1.0,
+          ),
         ),
         child: Row(
           children: [
-            const Icon(Icons.auto_awesome_rounded, color: Color(0xFF0284C7), size: 22.0),
+            Icon(
+              Icons.auto_awesome_rounded,
+              color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+              size: 22.0,
+            ),
             const SizedBox(width: 10.0),
             Expanded(
               child: Column(
@@ -230,13 +254,20 @@ class DoctorReadOnlyBannerWidget extends StatelessWidget {
                 children: [
                   Text(
                     isEs ? 'Estamos configurando tu cuenta' : 'We are setting up your account',
-                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 12.5, color: const Color(0xFF0C4A6E)),
+                    style: GoogleFonts.mooli(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12.5,
+                      color: theme.isDark ? const Color(0xFFBAE6FD) : const Color(0xFF0C4A6E),
+                    ),
                   ),
                   Text(
                     isEs
                         ? 'Nuestro equipo está preparando tu consultorio digital. Muy pronto tendrás acceso completo.'
                         : 'Our team is preparing your digital practice. You will have full access very soon.',
-                    style: GoogleFonts.mooli(fontSize: 11.0, color: const Color(0xFF0369A1)),
+                    style: GoogleFonts.mooli(
+                      fontSize: 11.0,
+                      color: theme.isDark ? const Color(0xFF7DD3FC) : const Color(0xFF0369A1),
+                    ),
                   ),
                 ],
               ),
@@ -250,13 +281,22 @@ class DoctorReadOnlyBannerWidget extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14.0),
       padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
       decoration: BoxDecoration(
-        color: Colors.orange.shade50,
+        color: const Color(0xFFF59E0B)
+            .withValues(alpha: theme.isDark ? 0.18 : 0.10),
         borderRadius: BorderRadius.circular(12.0),
-        border: Border.all(color: Colors.orange.shade300, width: 1.0),
+        border: Border.all(
+          color: const Color(0xFFF59E0B)
+              .withValues(alpha: theme.isDark ? 0.45 : 0.40),
+          width: 1.0,
+        ),
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, color: Colors.orange.shade800, size: 22.0),
+          Icon(
+            Icons.info_outline_rounded,
+            color: theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
+            size: 22.0,
+          ),
           const SizedBox(width: 10.0),
           Expanded(
             child: Column(
@@ -264,11 +304,18 @@ class DoctorReadOnlyBannerWidget extends StatelessWidget {
               children: [
                 Text(
                   isEs ? 'Modo Solo Lectura (Suscripción Pendiente)' : 'Read-Only Mode (Pending Payment)',
-                  style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 12.5, color: Colors.orange.shade900),
+                  style: GoogleFonts.mooli(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12.5,
+                    color: theme.isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                  ),
                 ),
                 Text(
                   isEs ? 'Puedes consultar y descargar expedientes. Nuevos registros pausados.' : 'Records are viewable and downloadable. New entries paused.',
-                  style: GoogleFonts.mooli(fontSize: 11.0, color: Colors.orange.shade800),
+                  style: GoogleFonts.mooli(
+                    fontSize: 11.0,
+                    color: theme.isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309),
+                  ),
                 ),
               ],
             ),
@@ -282,7 +329,11 @@ class DoctorReadOnlyBannerWidget extends StatelessWidget {
             onPressed: () => DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context),
             child: Text(
               isEs ? 'Detalles' : 'Details',
-              style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.bold, color: Colors.orange.shade900),
+              style: GoogleFonts.mooli(
+                fontSize: 12.0,
+                fontWeight: FontWeight.bold,
+                color: theme.isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+              ),
             ),
           ),
         ],
@@ -365,12 +416,13 @@ class _DoctorAccountSetupPendingScreenState
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final requiereCredenciales =
         DoctorSubscriptionService.instance.requiereCredenciales && !_credentialSent;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: theme.primaryBackground,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -380,12 +432,12 @@ class _DoctorAccountSetupPendingScreenState
               child: Container(
                 padding: const EdgeInsets.all(28.0),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: theme.cardSurface,
                   borderRadius: BorderRadius.circular(20.0),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: theme.borderColor),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
+                      color: Colors.black.withValues(alpha: theme.isDark ? 0.28 : 0.04),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
@@ -396,14 +448,15 @@ class _DoctorAccountSetupPendingScreenState
                   children: [
                     Container(
                       padding: const EdgeInsets.all(18.0),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFE0F2FE),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0284C7)
+                            .withValues(alpha: theme.isDark ? 0.22 : 0.12),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.settings_suggest_rounded,
                         size: 46.0,
-                        color: Color(0xFF0284C7),
+                        color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                       ),
                     ),
                     const SizedBox(height: 20.0),
@@ -415,7 +468,7 @@ class _DoctorAccountSetupPendingScreenState
                       style: GoogleFonts.mooli(
                         fontSize: 21.0,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF0F172A),
+                        color: theme.primaryText,
                       ),
                     ),
                     const SizedBox(height: 12.0),
@@ -426,7 +479,7 @@ class _DoctorAccountSetupPendingScreenState
                       textAlign: TextAlign.center,
                       style: GoogleFonts.mooli(
                         fontSize: 13.5,
-                        color: const Color(0xFF475569),
+                        color: theme.secondaryText,
                         height: 1.5,
                       ),
                     ),
@@ -435,9 +488,13 @@ class _DoctorAccountSetupPendingScreenState
                       Container(
                         padding: const EdgeInsets.all(14.0),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0F9FF),
+                          color: const Color(0xFF0284C7)
+                              .withValues(alpha: theme.isDark ? 0.16 : 0.08),
                           borderRadius: BorderRadius.circular(14.0),
-                          border: Border.all(color: const Color(0xFFBAE6FD)),
+                          border: Border.all(
+                            color: const Color(0xFF0284C7)
+                                .withValues(alpha: theme.isDark ? 0.42 : 0.30),
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -449,7 +506,7 @@ class _DoctorAccountSetupPendingScreenState
                               style: GoogleFonts.mooli(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13.0,
-                                color: const Color(0xFF0369A1),
+                                color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1),
                               ),
                             ),
                             const SizedBox(height: 6.0),
@@ -459,20 +516,27 @@ class _DoctorAccountSetupPendingScreenState
                                   : 'Please enter your medical license or registration number to personalize your prescriptions and reports.',
                               style: GoogleFonts.mooli(
                                 fontSize: 12.0,
-                                color: const Color(0xFF334155),
+                                color: theme.primaryText,
                               ),
                             ),
                             const SizedBox(height: 12.0),
                             TextField(
                               controller: _registroController,
+                              style: TextStyle(color: theme.primaryText),
                               decoration: InputDecoration(
                                 hintText: isEs
                                     ? 'Ej. MPPS 123456 / Colegiatura'
                                     : 'e.g. Medical License #',
+                                hintStyle: TextStyle(color: theme.secondaryText),
                                 filled: true,
-                                fillColor: Colors.white,
+                                fillColor: theme.surfaceTint,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(10.0),
+                                  borderSide: BorderSide(color: theme.borderColor),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10.0),
+                                  borderSide: BorderSide(color: theme.borderColor),
                                 ),
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 12.0,
@@ -544,10 +608,10 @@ class _DoctorAccountSetupPendingScreenState
                     const SizedBox(height: 10.0),
                     TextButton.icon(
                       onPressed: () async => await widget.onSignOut(),
-                      icon: const Icon(Icons.logout_rounded, size: 18.0, color: Color(0xFF64748B)),
+                      icon: Icon(Icons.logout_rounded, size: 18.0, color: theme.secondaryText),
                       label: Text(
                         isEs ? 'Cerrar sesión' : 'Sign out',
-                        style: GoogleFonts.mooli(color: const Color(0xFF64748B)),
+                        style: GoogleFonts.mooli(color: theme.secondaryText),
                       ),
                     ),
                   ],

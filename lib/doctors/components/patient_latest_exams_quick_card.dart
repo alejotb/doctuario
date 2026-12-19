@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../backend/supabase/supabase.dart';
+import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../services/i18n_service.dart';
 import 'medical_exam_viewer_dialog.dart';
 
@@ -115,15 +116,18 @@ class _PatientLatestExamsQuickCardState extends State<PatientLatestExamsQuickCar
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final locale = context.dateLocale;
+    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
+        border: Border.all(color: theme.borderColor),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: theme.isDark ? 0.16 : 0.02), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,12 +136,23 @@ class _PatientLatestExamsQuickCardState extends State<PatientLatestExamsQuickCar
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(children: [
-                Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.biotech_rounded, color: Color(0xFF0284C7), size: 18)),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.20 : 0.10),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(Icons.biotech_rounded, color: accentBlue, size: 18),
+                ),
                 const SizedBox(width: 8),
-                Text(isEs ? 'Exámenes del Paciente' : 'Patient Exams', style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A))),
+                Text(isEs ? 'Exámenes del Paciente' : 'Patient Exams', style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText)),
               ]),
               if (_ultimosExamenesPorTipo.isNotEmpty)
-                Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)), child: Text('${_ultimosExamenesPorTipo.length} ${isEs ? "recientes" : "recent"}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569)))),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: theme.surfaceTint, borderRadius: BorderRadius.circular(12), border: Border.all(color: theme.borderColor)),
+                  child: Text('${_ultimosExamenesPorTipo.length} ${isEs ? "recientes" : "recent"}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryText)),
+                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -147,11 +162,11 @@ class _PatientLatestExamsQuickCardState extends State<PatientLatestExamsQuickCar
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE2E8F0))),
+              decoration: BoxDecoration(color: theme.surfaceTint, borderRadius: BorderRadius.circular(8), border: Border.all(color: theme.borderColor)),
               child: Row(children: [
-                Icon(Icons.assignment_outlined, size: 18, color: Colors.grey.shade400),
+                Icon(Icons.assignment_outlined, size: 18, color: theme.secondaryText),
                 const SizedBox(width: 8),
-                Expanded(child: Text(isEs ? 'Sin estudios previos registrados aún para este paciente.' : 'No studies recorded yet for this patient.', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600))),
+                Expanded(child: Text(isEs ? 'Sin estudios previos registrados aún para este paciente.' : 'No studies recorded yet for this patient.', style: TextStyle(fontSize: 11.5, color: theme.secondaryText))),
               ]),
             )
           else
@@ -160,7 +175,7 @@ class _PatientLatestExamsQuickCardState extends State<PatientLatestExamsQuickCar
               physics: const NeverScrollableScrollPhysics(),
               itemCount: _ultimosExamenesPorTipo.length,
               separatorBuilder: (_, __) => const SizedBox(height: 6),
-              itemBuilder: (ctx, idx) => _buildExamRow(_ultimosExamenesPorTipo[idx], isEs),
+              itemBuilder: (ctx, idx) => _buildExamRow(_ultimosExamenesPorTipo[idx], theme, isEs, locale),
             ),
           if (widget.onVerTodosEstudios != null) ...[
             const SizedBox(height: 8),
@@ -178,34 +193,43 @@ class _PatientLatestExamsQuickCardState extends State<PatientLatestExamsQuickCar
     );
   }
 
-  Widget _buildExamRow(ExamenesMedicosRow ex, bool isEs) {
+  Widget _buildExamRow(ExamenesMedicosRow ex, FlutterFlowTheme theme, bool isEs, String locale) {
     final tipo = (ex.tipoExamen != null && ex.tipoExamen!.isNotEmpty) ? ex.tipoExamen! : (ex.especialidad ?? 'General');
     final colorTipo = _colorParaTipo(tipo);
     final iconoTipo = _iconoParaTipo(tipo);
-    final fechaStr = ex.fechaEstudio != null ? DateFormat('dd/MM/yyyy').format(ex.fechaEstudio!) : DateFormat('dd/MM/yyyy').format(ex.createdAt);
+    final fechaStr = ex.fechaEstudio != null
+        ? DateFormat('dd/MM/yyyy', locale).format(ex.fechaEstudio!)
+        : DateFormat('dd/MM/yyyy', locale).format(ex.createdAt);
     final esRevisado = ex.estado == 'revisado';
     final subidoPorDoctor = ex.subidoPorUsuarioId != null &&
         (ex.subidoPorUsuarioId == ex.idDoctor || ex.subidoPorUsuarioId == widget.idDoctor);
+    final blueFg = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1);
+    final purpleFg = theme.isDark ? const Color(0xFFC4B5FD) : const Color(0xFF7E22CE);
+    final statusBase = esRevisado ? const Color(0xFF10B981) : const Color(0xFFD97706);
+    final statusFg = esRevisado
+        ? (theme.isDark ? const Color(0xFF34D399) : const Color(0xFF065F46))
+        : (theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309));
 
     return InkWell(
       onTap: () => MedicalExamViewerDialog.show(context, examen: ex, paciente: widget.paciente, onActualizado: _cargarExamenes),
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(color: const Color(0xFFFAFAFA), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE2E8F0))),
+        decoration: BoxDecoration(color: theme.surfaceTint, borderRadius: BorderRadius.circular(8), border: Border.all(color: theme.borderColor)),
         child: Row(children: [
-          Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: colorTipo.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)), child: Icon(iconoTipo, color: colorTipo, size: 16)),
+          Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: colorTipo.withValues(alpha: theme.isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(6)), child: Icon(iconoTipo, color: colorTipo, size: 16)),
           const SizedBox(width: 8),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ex.titulo ?? 'Estudio Clínico', style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)), overflow: TextOverflow.ellipsis),
+              Text(ex.titulo ?? (isEs ? 'Estudio Clínico' : 'Clinical Study'), style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold, color: theme.primaryText), overflow: TextOverflow.ellipsis),
               const SizedBox(height: 2),
               Wrap(spacing: 6, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Container(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1), decoration: BoxDecoration(color: colorTipo.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(4)), child: Text(tipo, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: colorTipo))),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1), decoration: BoxDecoration(color: colorTipo.withValues(alpha: theme.isDark ? 0.20 : 0.10), borderRadius: BorderRadius.circular(4)), child: Text(tipo, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: colorTipo))),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                   decoration: BoxDecoration(
-                    color: subidoPorDoctor ? const Color(0xFFE0F2FE) : const Color(0xFFF3E8FF),
+                    color: (subidoPorDoctor ? const Color(0xFF0284C7) : const Color(0xFF7C3AED))
+                        .withValues(alpha: theme.isDark ? 0.22 : 0.12),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
@@ -213,22 +237,22 @@ class _PatientLatestExamsQuickCardState extends State<PatientLatestExamsQuickCar
                     style: TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.bold,
-                      color: subidoPorDoctor ? const Color(0xFF0369A1) : const Color(0xFF7E22CE),
+                      color: subidoPorDoctor ? blueFg : purpleFg,
                     ),
                   ),
                 ),
-                Text('• $fechaStr', style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500)),
+                Text('• $fechaStr', style: TextStyle(fontSize: 10.5, color: theme.secondaryText)),
               ]),
             ]),
           ),
           const SizedBox(width: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(color: esRevisado ? const Color(0xFFD1FAE5) : const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(4)),
-            child: Text(esRevisado ? (isEs ? 'Revisado' : 'Reviewed') : (isEs ? 'Por Revisar' : 'Pending'), style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: esRevisado ? const Color(0xFF065F46) : const Color(0xFFB45309))),
+            decoration: BoxDecoration(color: statusBase.withValues(alpha: theme.isDark ? 0.22 : 0.14), borderRadius: BorderRadius.circular(4)),
+            child: Text(esRevisado ? (isEs ? 'Revisado' : 'Reviewed') : (isEs ? 'Por Revisar' : 'Pending'), style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: statusFg)),
           ),
           const SizedBox(width: 6),
-          const Icon(Icons.visibility_outlined, size: 15, color: Color(0xFF0284C7)),
+          Icon(Icons.visibility_outlined, size: 15, color: blueFg),
         ]),
       ),
     );

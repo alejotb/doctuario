@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
+import '/services/i18n_service.dart';
 import 'splash_screen_model.dart';
 export 'splash_screen_model.dart';
 
@@ -83,6 +84,7 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final size = MediaQuery.of(context).size;
 
     return GestureDetector(
@@ -92,18 +94,24 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
       },
       child: Scaffold(
         key: scaffoldKey,
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: theme.primaryBackground,
         body: Container(
           width: size.width,
           height: size.height,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                Color(0xFFF8FAFC),
-                Color(0xFFE2E8F0),
-                Color(0xFFF0FDF4),
-              ],
-              stops: [0.0, 0.6, 1.0],
+              colors: theme.isDark
+                  ? const [
+                      Color(0xFF0F172A),
+                      Color(0xFF1E293B),
+                      Color(0xFF0F2937),
+                    ]
+                  : const [
+                      Color(0xFFF8FAFC),
+                      Color(0xFFE2E8F0),
+                      Color(0xFFF0FDF4),
+                    ],
+              stops: const [0.0, 0.6, 1.0],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
@@ -126,7 +134,7 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
                           const SizedBox(height: 24.0),
                           _buildAppTitle(theme),
                           const SizedBox(height: 8.0),
-                          _buildAppSubtitle(theme),
+                          _buildAppSubtitle(theme, isEs),
                           const SizedBox(height: 36.0),
                           _buildProgressIndicator(theme),
                         ],
@@ -142,7 +150,7 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
                   right: 0.0,
                   child: FadeTransition(
                     opacity: _fadeAnimation,
-                    child: _buildFooter(theme),
+                    child: _buildFooter(theme, isEs),
                   ),
                 ),
               ],
@@ -159,7 +167,7 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
       width: 175.0,
       height: 175.0,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(36.0),
         boxShadow: [
           BoxShadow(
@@ -169,7 +177,7 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
             offset: const Offset(0, 14),
           ),
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: theme.isDark ? 0.25 : 0.05),
             blurRadius: 14.0,
             offset: const Offset(0, 4),
           ),
@@ -199,7 +207,7 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
           style: GoogleFonts.outfit(
             fontSize: 40.0,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF0F172A),
+            color: theme.primaryText,
             letterSpacing: -0.6,
           ),
         ),
@@ -208,7 +216,7 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
           style: GoogleFonts.outfit(
             fontSize: 40.0,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF0284C7),
+            color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
             letterSpacing: -0.6,
           ),
         ),
@@ -217,16 +225,18 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
   }
 
   /// Lema o subtítulo descriptivo del expediente clínico
-  Widget _buildAppSubtitle(FlutterFlowTheme theme) {
+  Widget _buildAppSubtitle(FlutterFlowTheme theme, bool isEs) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32.0),
       child: Text(
-        'Historias clínicas y gestión médica inteligente',
+        isEs
+            ? 'Historias clínicas y gestión médica inteligente'
+            : 'Smart clinical records & medical management',
         textAlign: TextAlign.center,
         style: GoogleFonts.plusJakartaSans(
           fontSize: 15.0,
           fontWeight: FontWeight.w500,
-          color: const Color(0xFF64748B),
+          color: theme.secondaryText,
           letterSpacing: 0.2,
         ),
       ),
@@ -248,25 +258,25 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
   }
 
   /// Pie de página institucional
-  Widget _buildFooter(FlutterFlowTheme theme) {
+  Widget _buildFooter(FlutterFlowTheme theme, bool isEs) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.verified_user_outlined,
               size: 14.0,
-              color: Color(0xFF94A3B8),
+              color: theme.secondaryText,
             ),
             const SizedBox(width: 6.0),
             Text(
-              'Plataforma Médica Certificada',
+              isEs ? 'Plataforma Médica Certificada' : 'Certified Medical Platform',
               style: GoogleFonts.mooli(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
-                color: const Color(0xFF94A3B8),
+                color: theme.secondaryText,
               ),
             ),
           ],
@@ -276,7 +286,7 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
           'v1.0 • doctuario.com',
           style: GoogleFonts.mooli(
             fontSize: 11.0,
-            color: const Color(0xFFCBD5E1),
+            color: theme.secondaryText.withValues(alpha: 0.7),
             fontWeight: FontWeight.w400,
           ),
         ),
