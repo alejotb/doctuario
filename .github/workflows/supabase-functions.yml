@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'supabase/functions/**'
+      - '.github/workflows/supabase-functions.yml'
   workflow_dispatch:
 
 jobs:
@@ -28,5 +29,6 @@ jobs:
           PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF || 'zrvpssjlxhumgldltsbq' }}
         run: |
           supabase functions deploy send-appointment-notification \
-            --project-ref "$PROJECT_REF" \
-            --no-verify-jwt
+            --remote="$PROJECT_REF" \
+            --no-verify-jwt \
+            --yes
