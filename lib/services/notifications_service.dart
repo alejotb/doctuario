@@ -14,11 +14,79 @@ class NotificationsService {
   /// Notificador reactivo del número de notificaciones no leídas del usuario activo.
   final ValueNotifier<int> unreadCountNotifier = ValueNotifier<int>(0);
 
+  /// Emite la última notificación recibida en tiempo real vía Supabase Realtime
+  /// para mostrar un aviso instantáneo in-app.
+  final ValueNotifier<NotificacionesCitasRow?> ultimaNotificacionNotifier =
+      ValueNotifier<NotificacionesCitasRow?>(null);
+
   /// Caché en memoria de las notificaciones recientes.
   List<NotificacionesCitasRow> _cachedNotifications = [];
 
+  RealtimeChannel? _realtimeChannel;
+  String? _listeningUserId;
+
   /// Retorna la lista en memoria de las notificaciones actuales.
   List<NotificacionesCitasRow> get cachedNotifications => List.unmodifiable(_cachedNotifications);
+
+  /// Inicia la suscripción Realtime sobre `public.notificaciones_citas` para el usuario activo.
+  void iniciarEscuchaRealtime(String idUsuario) {
+    if (idUsuario.isEmpty) return;
+    if (_listeningUserId == idUsuario && _realtimeChannel != null) return;
+
+    detenerEscuchaRealtime(limpiarCache: false);
+    _listeningUserId = idUsuario;
+
+    try {
+      _realtimeChannel = SupaFlow.client
+          .channel('notificaciones-usr-$idUsuario')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'notificaciones_citas',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'id_usuario',
+              value: idUsuario,
+            ),
+            callback: (payload) {
+              try {
+                final raw = Map<String, dynamic>.from(payload.newRecord);
+                if (raw.isEmpty) return;
+                final nueva = NotificacionesCitasRow(raw);
+                if (!_cachedNotifications.any((n) => n.id == nueva.id)) {
+                  _cachedNotifications = [nueva, ..._cachedNotifications];
+                }
+                if (nueva.leido != true) {
+                  unreadCountNotifier.value = unreadCountNotifier.value + 1;
+                }
+                ultimaNotificacionNotifier.value = nueva;
+              } catch (e) {
+                debugPrint('[NotificationsService] Error procesando evento Realtime: $e');
+              }
+            },
+          )
+          .subscribe();
+    } catch (e) {
+      debugPrint('[NotificationsService] Error suscribiendo Realtime: $e');
+    }
+  }
+
+  /// Detiene la suscripción Realtime y opcionalmente reinicia el estado en memoria (al cerrar sesión).
+  Future<void> detenerEscuchaRealtime({bool limpiarCache = true}) async {
+    final ch = _realtimeChannel;
+    _realtimeChannel = null;
+    _listeningUserId = null;
+    if (ch != null) {
+      try {
+        await SupaFlow.client.removeChannel(ch);
+      } catch (_) {}
+    }
+    if (limpiarCache) {
+      _cachedNotifications = [];
+      unreadCountNotifier.value = 0;
+      ultimaNotificacionNotifier.value = null;
+    }
+  }
 
   /// Consulta y obtiene las notificaciones correspondientes a un usuario específico.
   ///

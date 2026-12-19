@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../services/clinical_history_service.dart';
 import 'schedule_control_dialog.dart';
@@ -68,6 +69,7 @@ class _ClinicalHistoryQuickModalState
   final _resumenCompletoCtrl = TextEditingController();
   bool _modoResumen = false;
   String? _plantillaSeleccionada;
+  DateTime? _fechaValidez;
   bool _isSaving = false;
 
   @override
@@ -131,6 +133,7 @@ class _ClinicalHistoryQuickModalState
         datosAdicionalesJson: {
           'tipo_documento': _tipoDocumento, 'dias_reposo': _diasReposoCtrl.text.trim(),
           'medicamentos': _medicamentosCtrl.text.trim(), 'tiempo_tratamiento': _tiempoTratamientoCtrl.text.trim(),
+          if (_fechaValidez != null) 'valido_hasta': _fechaValidez!.toIso8601String(),
         },
       );
 
@@ -153,6 +156,7 @@ class _ClinicalHistoryQuickModalState
             tiempoTratamiento: _tiempoTratamientoCtrl.text.trim().isNotEmpty ? _tiempoTratamientoCtrl.text.trim() : null,
             diasReposo: _tipoDocumento == 'reposo' ? _diasReposoCtrl.text.trim() : null,
             indicacionesAdicionales: _tratCtrl.text.trim().isNotEmpty ? _tratCtrl.text.trim() : null,
+            fechaValidez: _fechaValidez,
           );
         } else {
           ScheduleControlDialog.show(context, idDoctor: widget.idDoctor, cita: widget.cita, paciente: widget.paciente, onControlAgendado: widget.onConsultaFinalizada);
@@ -289,7 +293,77 @@ class _ClinicalHistoryQuickModalState
                 ),
               ],
             ],
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
+            // Validez / Fecha de caducidad opcional (Tarea 3.5)
+            Row(
+              children: [
+                const Icon(Icons.event_available_outlined, size: 16, color: Color(0xFF92400E)),
+                const SizedBox(width: 6),
+                Text(
+                  _fechaValidez != null
+                      ? 'Válido hasta: ${DateFormat('dd/MM/yyyy').format(_fechaValidez!)}'
+                      : 'Vigencia / Válido hasta (Opcional): Sin vencimiento',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF334155),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                ChoiceChip(
+                  label: const Text('Sin vencimiento', style: TextStyle(fontSize: 11)),
+                  selected: _fechaValidez == null,
+                  onSelected: (_) => setState(() => _fechaValidez = null),
+                ),
+                ChoiceChip(
+                  label: const Text('7 días', style: TextStyle(fontSize: 11)),
+                  selected: _fechaValidez != null &&
+                      _fechaValidez!.difference(DateTime.now()).inDays.abs() <= 7 &&
+                      _fechaValidez!.difference(DateTime.now()).inDays >= 5,
+                  onSelected: (_) => setState(
+                      () => _fechaValidez = DateTime.now().add(const Duration(days: 7))),
+                ),
+                ChoiceChip(
+                  label: const Text('15 días', style: TextStyle(fontSize: 11)),
+                  selected: _fechaValidez != null &&
+                      _fechaValidez!.difference(DateTime.now()).inDays >= 13 &&
+                      _fechaValidez!.difference(DateTime.now()).inDays <= 16,
+                  onSelected: (_) => setState(
+                      () => _fechaValidez = DateTime.now().add(const Duration(days: 15))),
+                ),
+                ChoiceChip(
+                  label: const Text('30 días', style: TextStyle(fontSize: 11)),
+                  selected: _fechaValidez != null &&
+                      _fechaValidez!.difference(DateTime.now()).inDays >= 28 &&
+                      _fechaValidez!.difference(DateTime.now()).inDays <= 31,
+                  onSelected: (_) => setState(
+                      () => _fechaValidez = DateTime.now().add(const Duration(days: 30))),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.calendar_today_rounded, size: 13),
+                  label: const Text('Elegir fecha', style: TextStyle(fontSize: 11)),
+                  onPressed: () async {
+                    final now = DateTime.now();
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _fechaValidez ?? now.add(const Duration(days: 15)),
+                      firstDate: now,
+                      lastDate: now.add(const Duration(days: 365 * 2)),
+                    );
+                    if (picked != null && mounted) {
+                      setState(() => _fechaValidez = picked);
+                    }
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
 
             // Botones de acción: Guardar y Guardar e Imprimir
             Row(
@@ -377,7 +451,7 @@ class _ClinicalHistoryQuickModalState
           children: [
             Icon(Icons.auto_awesome_rounded, size: 13, color: hasKey ? const Color(0xFF4F46E5) : const Color(0xFF64748B)),
             const SizedBox(width: 4),
-            Text(hasKey ? 'Gemini 3.8' : 'IA Apagada',
+            Text(hasKey ? 'IA Gemini' : 'IA Apagada',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: hasKey ? const Color(0xFF4F46E5) : const Color(0xFF64748B))),
           ],
         ),
@@ -399,7 +473,13 @@ class _ClinicalHistoryQuickModalState
               children: [
                 const Icon(Icons.auto_awesome_rounded, color: Color(0xFF4F46E5)),
                 const SizedBox(width: 8),
-                Text('Asistente IA (Gemini 3.8 Flash)', style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 15)),
+                Expanded(
+                  child: Text(
+                    'Asistente IA (${GeminiAiService.instance.activeModelDisplay})',
+                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 14.5),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -441,7 +521,12 @@ class _ClinicalHistoryQuickModalState
         } else {
           _tratCtrl.text = res;
         }
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✨ Resumen generado con Gemini 3.8.'), backgroundColor: Color(0xFF4F46E5)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('✨ Resumen generado con ${GeminiAiService.instance.activeModel}.'),
+            backgroundColor: const Color(0xFF4F46E5),
+          ),
+        );
       }
     }
   }

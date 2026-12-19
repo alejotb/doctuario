@@ -35,6 +35,7 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
   bool _isUploading = false;
   final TextEditingController _searchCtrl = TextEditingController();
   String _tipoFiltro = 'todos';
+  String _perfilFiltroId = 'todos';
   String _orden = 'fecha_desc'; // 'fecha_desc', 'fecha_asc', 'nombre_asc', 'tipo_asc'
   List<Map<String, String>> _perfilesFamiliares = [];
 
@@ -58,6 +59,9 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
     final currentUid = SupaFlow.client.auth.currentUser?.id;
     final idsPropios = _perfilesFamiliares.map((p) => p['id']!).toSet()..add(widget.idPaciente);
     final list = _examenes.where((ex) {
+      if (_perfilFiltroId != 'todos' && ex.idPaciente != _perfilFiltroId) {
+        return false;
+      }
       final subidoPorElPaciente = ex.subidoPorUsuarioId != null &&
           (idsPropios.contains(ex.subidoPorUsuarioId) || ex.subidoPorUsuarioId == currentUid);
       if (!subidoPorElPaciente) {
@@ -156,7 +160,10 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
     String tipoExamen = 'Laboratorio';
     DateTime fechaRealizado = DateTime.now();
     bool compartirConDoctores = true;
-    String idPacienteDestino = widget.idPaciente;
+    String idPacienteDestino =
+        (_perfilFiltroId != 'todos' && _perfilesFamiliares.any((p) => p['id'] == _perfilFiltroId))
+            ? _perfilFiltroId
+            : widget.idPaciente;
 
     if (!mounted) return;
     final confirmado = await showDialog<bool>(
@@ -595,6 +602,42 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
                 )
               : Column(
                   children: [
+                    if (_perfilesFamiliares.length > 1)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              ChoiceChip(
+                                avatar: const Icon(Icons.groups_rounded, size: 15),
+                                label: const Text('Todos', style: TextStyle(fontSize: 12)),
+                                selected: _perfilFiltroId == 'todos',
+                                onSelected: (_) => setState(() => _perfilFiltroId = 'todos'),
+                              ),
+                              const SizedBox(width: 8),
+                              ..._perfilesFamiliares.map((p) {
+                                final pid = p['id']!;
+                                final pnom = p['nombre']!;
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ChoiceChip(
+                                    avatar: Icon(
+                                      pid == widget.idPaciente
+                                          ? Icons.person_rounded
+                                          : Icons.family_restroom_rounded,
+                                      size: 15,
+                                    ),
+                                    label: Text(pnom, style: const TextStyle(fontSize: 12)),
+                                    selected: _perfilFiltroId == pid,
+                                    onSelected: (_) => setState(() => _perfilFiltroId = pid),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                      ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                       child: Row(

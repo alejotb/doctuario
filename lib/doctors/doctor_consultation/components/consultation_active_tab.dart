@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../services/clinical_history_service.dart';
 import '../../../services/doctor_consultation_draft_service.dart';
@@ -11,6 +12,7 @@ import '../../../services/doctor_subscription_service.dart';
 import '../../../services/medical_exam_service.dart';
 import '../../components/medical_exam_viewer_dialog.dart';
 import '../../doctor_agenda_panel/dialogs/medical_print_preview_dialog.dart';
+import '../../doctor_agenda_panel/dialogs/schedule_control_dialog.dart';
 
 /// Pestaña 1: Consulta Actual (Atención de Hoy).
 /// Permite redactar la evolución médica, diagnosticar, prescribir tratamiento,
@@ -40,6 +42,15 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   final _medicamentosCtrl = TextEditingController(), _tiempoTratamientoCtrl = TextEditingController(), _diasReposoCtrl = TextEditingController();
   final _paCtrl = TextEditingController(), _fcCtrl = TextEditingController();
   final _tempCtrl = TextEditingController(), _spo2Ctrl = TextEditingController();
+  final _frCtrl = TextEditingController(), _pesoCtrl = TextEditingController(), _tallaCtrl = TextEditingController();
+
+  // Alertas clínicas fijas del paciente (Tarea 3.2)
+  String _tipoSangre = '';
+  String _alergias = '';
+  String _antecedentes = '';
+
+  // Fecha de caducidad opcional del documento médico (Tarea 3.5)
+  DateTime? _fechaValidez;
 
   List<String> _estudiosDoctor = [], _estudiosSeleccionados = [];
   List<Map<String, dynamic>> _examenesSubidos = [];
@@ -60,11 +71,43 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     for (final c in [
       _motivoCtrl, _evolucionCtrl, _diagnosticoCtrl, _tratamientoCtrl,
       _textoCompletoCtrl, _medicamentosCtrl, _tiempoTratamientoCtrl, _diasReposoCtrl,
-      _paCtrl, _fcCtrl, _tempCtrl, _spo2Ctrl,
+      _paCtrl, _fcCtrl, _tempCtrl, _spo2Ctrl, _frCtrl, _pesoCtrl, _tallaCtrl,
     ]) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  ({double valor, String categoria, Color color})? _calcularImc() {
+    final peso = double.tryParse(_pesoCtrl.text.trim().replaceAll(',', '.'));
+    final tallaRaw = double.tryParse(_tallaCtrl.text.trim().replaceAll(',', '.'));
+    if (peso == null || tallaRaw == null || peso <= 0 || tallaRaw <= 0) return null;
+    final metros = tallaRaw > 3.0 ? tallaRaw / 100.0 : tallaRaw;
+    if (metros <= 0.3 || metros > 2.6) return null;
+    final imc = peso / (metros * metros);
+    if (imc < 18.5) {
+      return (valor: imc, categoria: 'Bajo peso', color: const Color(0xFF0284C7));
+    } else if (imc < 25.0) {
+      return (valor: imc, categoria: 'Normal', color: const Color(0xFF059669));
+    } else if (imc < 30.0) {
+      return (valor: imc, categoria: 'Sobrepeso', color: const Color(0xFFD97706));
+    }
+    return (valor: imc, categoria: 'Obesidad', color: const Color(0xFFE11D48));
+  }
+
+  String _construirCadenaVitales() {
+    final imc = _calcularImc();
+    final parts = <String>[
+      if (_paCtrl.text.trim().isNotEmpty) 'PA: ${_paCtrl.text.trim()}',
+      if (_fcCtrl.text.trim().isNotEmpty) 'FC: ${_fcCtrl.text.trim()}',
+      if (_tempCtrl.text.trim().isNotEmpty) 'T: ${_tempCtrl.text.trim()}',
+      if (_spo2Ctrl.text.trim().isNotEmpty) 'SpO2: ${_spo2Ctrl.text.trim()}',
+      if (_frCtrl.text.trim().isNotEmpty) 'FR: ${_frCtrl.text.trim()}',
+      if (_pesoCtrl.text.trim().isNotEmpty) 'Peso: ${_pesoCtrl.text.trim()} kg',
+      if (_tallaCtrl.text.trim().isNotEmpty) 'Talla: ${_tallaCtrl.text.trim()} cm',
+      if (imc != null) 'IMC: ${imc.valor.toStringAsFixed(1)} (${imc.categoria})',
+    ];
+    return parts.join(' | ');
   }
 
   void _programarAutoGuardado() {
@@ -77,7 +120,15 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     });
   }
 
-  void _restaurarSignosVitales(String? signosBorrador) {
+  void _restaurarSignosVitales(ConsultaBorrador? borrador) {
+    if (borrador != null) {
+      if (borrador.peso.isNotEmpty) _pesoCtrl.text = borrador.peso;
+      if (borrador.talla.isNotEmpty) _tallaCtrl.text = borrador.talla;
+      if (borrador.frecuenciaRespiratoria.isNotEmpty) {
+        _frCtrl.text = borrador.frecuenciaRespiratoria;
+      }
+    }
+    final signosBorrador = borrador?.signosVitales;
     if (signosBorrador != null && signosBorrador.isNotEmpty) {
       for (final p in signosBorrador.split('|')) {
         final t = p.trim();
@@ -85,6 +136,13 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
         if (t.startsWith('FC:')) _fcCtrl.text = t.replaceFirst('FC:', '').trim();
         if (t.startsWith('T:')) _tempCtrl.text = t.replaceFirst('T:', '').trim();
         if (t.startsWith('SpO2:')) _spo2Ctrl.text = t.replaceFirst('SpO2:', '').trim();
+        if (t.startsWith('FR:') && _frCtrl.text.isEmpty) _frCtrl.text = t.replaceFirst('FR:', '').trim();
+        if (t.startsWith('Peso:') && _pesoCtrl.text.isEmpty) {
+          _pesoCtrl.text = t.replaceFirst('Peso:', '').replaceAll('kg', '').trim();
+        }
+        if (t.startsWith('Talla:') && _tallaCtrl.text.isEmpty) {
+          _tallaCtrl.text = t.replaceFirst('Talla:', '').replaceAll('cm', '').trim();
+        }
       }
       return;
     }
@@ -94,6 +152,9 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       _fcCtrl.text = rawSignos['fc']?.toString() ?? '';
       _tempCtrl.text = rawSignos['temp']?.toString() ?? '';
       _spo2Ctrl.text = rawSignos['spo2']?.toString() ?? '';
+      _frCtrl.text = rawSignos['fr']?.toString() ?? '';
+      _pesoCtrl.text = rawSignos['peso']?.toString() ?? '';
+      _tallaCtrl.text = rawSignos['talla']?.toString() ?? '';
       return;
     }
     final notas = widget.cita.notasMedicas;
@@ -103,14 +164,172 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
         if (d is Map) {
           _paCtrl.text = d['pa']?.toString() ?? ''; _fcCtrl.text = d['fc']?.toString() ?? '';
           _tempCtrl.text = d['temp']?.toString() ?? ''; _spo2Ctrl.text = d['spo2']?.toString() ?? '';
+          _frCtrl.text = d['fr']?.toString() ?? '';
+          _pesoCtrl.text = d['peso']?.toString() ?? '';
+          _tallaCtrl.text = d['talla']?.toString() ?? '';
         }
       } catch (_) {}
     }
   }
 
+  Future<void> _cargarAlertasPaciente() async {
+    _tipoSangre = widget.paciente?.data['tipo_sangre']?.toString().trim() ?? '';
+    _alergias = widget.paciente?.data['alergias']?.toString().trim() ?? '';
+    _antecedentes = widget.paciente?.data['antecedentes']?.toString().trim() ?? '';
+    final pacId = widget.cita.idPaciente ?? widget.paciente?.id;
+    if (pacId == null || pacId.isEmpty) return;
+    try {
+      final row = await DualDatabaseConfig.instance.doctorClient
+          .from('pacientes')
+          .select('tipo_sangre, alergias, antecedentes')
+          .eq('id', pacId)
+          .maybeSingle();
+      if (row != null) {
+        final ts = row['tipo_sangre']?.toString().trim();
+        final al = row['alergias']?.toString().trim();
+        final ant = row['antecedentes']?.toString().trim();
+        if (ts != null && ts.isNotEmpty) _tipoSangre = ts;
+        if (al != null && al.isNotEmpty) _alergias = al;
+        if (ant != null && ant.isNotEmpty) _antecedentes = ant;
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _editarAlertasPaciente() async {
+    if (DoctorSubscriptionService.instance.isReadOnly) {
+      DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context);
+      return;
+    }
+    final pacId = widget.cita.idPaciente ?? widget.paciente?.id;
+    if (pacId == null || pacId.isEmpty) return;
+
+    final alergiasCtrl = TextEditingController(text: _alergias);
+    final antecedentesCtrl = TextEditingController(text: _antecedentes);
+    String sangreSel = _tipoSangre;
+    bool guardando = false;
+
+    const tiposSangre = ['', 'O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
+    if (!tiposSangre.contains(sangreSel)) sangreSel = '';
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDlgState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              const Icon(Icons.health_and_safety_rounded, color: Color(0xFFE11D48)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Alergias y Antecedentes',
+                  style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: sangreSel,
+                  decoration: const InputDecoration(
+                    labelText: 'Grupo Sanguíneo',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: tiposSangre
+                      .map((t) => DropdownMenuItem(
+                            value: t,
+                            child: Text(t.isEmpty ? 'No especificado' : t),
+                          ))
+                      .toList(),
+                  onChanged: (v) => setDlgState(() => sangreSel = v ?? ''),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: alergiasCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Alergias conocidas (medicamentos / alimentos)',
+                    hintText: 'Ej. Penicilina, AINES, látex...',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: antecedentesCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Antecedentes Patológicos / Crónicos / Quirúrgicos',
+                    hintText: 'Ej. HTA controlada, Diabetes tipo 2, Apendicectomía...',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: guardando ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: guardando
+                  ? null
+                  : () async {
+                      setDlgState(() => guardando = true);
+                      try {
+                        final payload = {
+                          'tipo_sangre': sangreSel.isEmpty ? null : sangreSel,
+                          'alergias': alergiasCtrl.text.trim().isEmpty
+                              ? null
+                              : alergiasCtrl.text.trim(),
+                          'antecedentes': antecedentesCtrl.text.trim().isEmpty
+                              ? null
+                              : antecedentesCtrl.text.trim(),
+                        };
+                        await DualDatabaseConfig.instance.doctorClient
+                            .from('pacientes')
+                            .update(payload)
+                            .eq('id', pacId);
+                        if (mounted) {
+                          setState(() {
+                            _tipoSangre = sangreSel;
+                            _alergias = alergiasCtrl.text.trim();
+                            _antecedentes = antecedentesCtrl.text.trim();
+                          });
+                        }
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      } catch (e) {
+                        setDlgState(() => guardando = false);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('No se pudieron guardar las alertas: $e'),
+                              backgroundColor: Colors.redAccent,
+                            ),
+                          );
+                        }
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0284C7),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Guardar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _inicializarDatos() async {
     setState(() => _isLoading = true);
     await DoctorSubscriptionService.instance.verificarEstadoDoctor(idDoctor: widget.idDoctor);
+    await _cargarAlertasPaciente();
     final configs = await DoctorStudiesService.instance.obtenerEstudiosConfigurados(widget.idDoctor);
     final activos = configs.where((c) => c.activo).map((c) => c.titulo).toList();
     _estudiosDoctor = activos.isNotEmpty ? activos : [
@@ -128,12 +347,15 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       _diasReposoCtrl.text = borrador.diasReposo;
       _modoTextoCompleto = borrador.modoTextoCompleto;
       _tipoDocumento = borrador.tipoDocumento;
+      if (borrador.fechaValidez != null && borrador.fechaValidez!.isNotEmpty) {
+        _fechaValidez = DateTime.tryParse(borrador.fechaValidez!)?.toLocal();
+      }
       _estudiosSeleccionados = List.from(borrador.estudiosSeleccionados);
       _examenesSubidos = List.from(borrador.examenesSubidos);
     } else {
       _motivoCtrl.text = widget.cita.motivo ?? 'Consulta Médica';
     }
-    _restaurarSignosVitales(borrador?.signosVitales);
+    _restaurarSignosVitales(borrador);
 
     try {
       final examenesDb = await MedicalExamService().obtenerExamenesPorCita(widget.cita.id);
@@ -148,14 +370,17 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     for (final c in [
       _motivoCtrl, _evolucionCtrl, _diagnosticoCtrl, _tratamientoCtrl,
       _textoCompletoCtrl, _medicamentosCtrl, _tiempoTratamientoCtrl, _diasReposoCtrl,
-      _paCtrl, _fcCtrl, _tempCtrl, _spo2Ctrl,
+      _paCtrl, _fcCtrl, _tempCtrl, _spo2Ctrl, _frCtrl, _pesoCtrl, _tallaCtrl,
     ]) {
       c.addListener(_programarAutoGuardado);
     }
+    _pesoCtrl.addListener(() { if (mounted) setState(() {}); });
+    _tallaCtrl.addListener(() { if (mounted) setState(() {}); });
+
     if (mounted) {
       setState(() {
         _mostrarEstudios = _estudiosSeleccionados.isNotEmpty || _examenesSubidos.isNotEmpty;
-        _mostrarDocumentos = _medicamentosCtrl.text.trim().isNotEmpty || _diasReposoCtrl.text.trim().isNotEmpty;
+        _mostrarDocumentos = _medicamentosCtrl.text.trim().isNotEmpty || _diasReposoCtrl.text.trim().isNotEmpty || _fechaValidez != null;
         _isLoading = false;
       });
     }
@@ -170,7 +395,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     }
     if (_isSavingDraft || _isFinalizing) return;
     setState(() => _isSavingDraft = true);
-    final vitalsStr = 'PA: ${_paCtrl.text.trim()} | FC: ${_fcCtrl.text.trim()} | T: ${_tempCtrl.text.trim()} | SpO2: ${_spo2Ctrl.text.trim()}';
+    final vitalsStr = _construirCadenaVitales();
 
     await DoctorConsultationDraftService.instance.guardarBorrador(
       idCita: widget.cita.id, idPaciente: widget.cita.idPaciente, idDoctor: widget.idDoctor,
@@ -184,6 +409,10 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       medicamentos: _medicamentosCtrl.text.trim(),
       tiempoTratamiento: _tiempoTratamientoCtrl.text.trim(),
       diasReposo: _diasReposoCtrl.text.trim(),
+      peso: _pesoCtrl.text.trim(),
+      talla: _tallaCtrl.text.trim(),
+      frecuenciaRespiratoria: _frCtrl.text.trim(),
+      fechaValidez: _fechaValidez?.toIso8601String(),
     );
 
     if (mounted) {
@@ -349,6 +578,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       medicamentos: meds.isNotEmpty ? meds : (trat.isNotEmpty ? trat : null),
       tiempoTratamiento: _tiempoTratamientoCtrl.text.trim().isNotEmpty ? _tiempoTratamientoCtrl.text.trim() : null,
       diasReposo: _diasReposoCtrl.text.trim().isNotEmpty ? _diasReposoCtrl.text.trim() : null,
+      fechaValidez: _fechaValidez,
     );
   }
 
@@ -393,17 +623,23 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     setState(() => _isFinalizing = true);
     try {
       final pacId = widget.cita.idPaciente;
+      final imcCalc = _calcularImc();
       final vitalsMap = <String, dynamic>{
         if (_paCtrl.text.trim().isNotEmpty) 'pa': _paCtrl.text.trim(),
         if (_fcCtrl.text.trim().isNotEmpty) 'fc': _fcCtrl.text.trim(),
         if (_tempCtrl.text.trim().isNotEmpty) 'temp': _tempCtrl.text.trim(),
         if (_spo2Ctrl.text.trim().isNotEmpty) 'spo2': _spo2Ctrl.text.trim(),
+        if (_frCtrl.text.trim().isNotEmpty) 'fr': _frCtrl.text.trim(),
+        if (_pesoCtrl.text.trim().isNotEmpty) 'peso': _pesoCtrl.text.trim(),
+        if (_tallaCtrl.text.trim().isNotEmpty) 'talla': _tallaCtrl.text.trim(),
+        if (imcCalc != null)
+          'imc': '${imcCalc.valor.toStringAsFixed(1)} (${imcCalc.categoria})',
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       };
       final tieneVitals = vitalsMap.keys.any((k) => k != 'updated_at');
 
       if (pacId != null) {
-        final vitalsStr = 'PA: ${_paCtrl.text.trim()} | FC: ${_fcCtrl.text.trim()} | T: ${_tempCtrl.text.trim()} | SpO2: ${_spo2Ctrl.text.trim()}';
+        final vitalsStr = _construirCadenaVitales();
         final meds = _medicamentosCtrl.text.trim();
         final tratFinal = [
           if (meds.isNotEmpty) 'Medicamentos: $meds',
@@ -425,6 +661,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
             if (meds.isNotEmpty) 'medicamentos': meds,
             if (_tiempoTratamientoCtrl.text.trim().isNotEmpty) 'tiempo_tratamiento': _tiempoTratamientoCtrl.text.trim(),
             if (_estudiosSeleccionados.isNotEmpty) 'estudios_solicitados': _estudiosSeleccionados,
+            if (_fechaValidez != null) 'valido_hasta': _fechaValidez!.toIso8601String(),
           },
         );
       }
@@ -461,7 +698,28 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
           Text('Consulta Guardada', style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 16)),
         ]),
         content: const Text('La consulta ha sido guardada con éxito en la historia clínica del paciente y los exámenes han sido vinculados a esta fecha.'),
+        actionsAlignment: MainAxisAlignment.end,
+        actionsOverflowButtonSpacing: 8,
         actions: [
+          OutlinedButton.icon(
+            icon: const Icon(Icons.event_repeat_rounded, size: 16),
+            label: const Text('Agendar Próximo Control'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF0D9488),
+              side: const BorderSide(color: Color(0xFF99F6E4)),
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              ScheduleControlDialog.show(
+                context,
+                idDoctor: widget.idDoctor,
+                cita: widget.cita,
+                paciente: widget.paciente,
+                idSede: widget.cita.idSede,
+                onControlAgendado: widget.onConsultaFinalizada,
+              );
+            },
+          ),
           OutlinedButton.icon(
             icon: const Icon(Icons.print_rounded, size: 16), label: const Text('Imprimir Récipe'),
             onPressed: () async {
@@ -490,6 +748,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                 diasReposo: _diasReposoCtrl.text.trim().isNotEmpty
                     ? _diasReposoCtrl.text.trim()
                     : null,
+                fechaValidez: _fechaValidez,
               );
               if (mounted) {
                 widget.onConsultaFinalizada();
@@ -506,6 +765,149 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     );
   }
 
+  Widget _buildBannerAlertasClinicas() {
+    final tieneAlergias = _alergias.trim().isNotEmpty;
+    final tieneAntecedentes = _antecedentes.trim().isNotEmpty;
+    final tieneSangre = _tipoSangre.trim().isNotEmpty;
+
+    final bgColor = tieneAlergias
+        ? const Color(0xFFFEF2F2)
+        : (tieneAntecedentes || tieneSangre
+            ? const Color(0xFFFFFBEB)
+            : const Color(0xFFF8FAFC));
+    final borderColor = tieneAlergias
+        ? const Color(0xFFFCA5A5)
+        : (tieneAntecedentes || tieneSangre
+            ? const Color(0xFFFDE68A)
+            : const Color(0xFFE2E8F0));
+    final accentColor = tieneAlergias
+        ? const Color(0xFFDC2626)
+        : (tieneAntecedentes || tieneSangre
+            ? const Color(0xFFB45309)
+            : const Color(0xFF475569));
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor, width: tieneAlergias ? 1.4 : 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                tieneAlergias
+                    ? Icons.warning_amber_rounded
+                    : Icons.health_and_safety_outlined,
+                color: accentColor,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      tieneAlergias
+                          ? 'ALERTA DE ALERGIAS Y ANTECEDENTES'
+                          : 'Alertas Clínicas, Alergias y Antecedentes',
+                      style: GoogleFonts.mooli(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.bold,
+                        color: accentColor,
+                      ),
+                    ),
+                    if (tieneSangre)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE11D48).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                              color: const Color(0xFFE11D48)
+                                  .withValues(alpha: 0.4)),
+                        ),
+                        child: Text(
+                          '🩸 Grupo: $_tipoSangre',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFFBE123C),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _editarAlertasPaciente,
+                icon: const Icon(Icons.edit_outlined, size: 15),
+                label: const Text('Editar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                style: TextButton.styleFrom(
+                  foregroundColor: accentColor,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Alergias: ',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: tieneAlergias ? const Color(0xFF991B1B) : const Color(0xFF475569),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  tieneAlergias ? _alergias : 'Sin alergias conocidas registradas.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: tieneAlergias ? FontWeight.w700 : FontWeight.normal,
+                    color: tieneAlergias ? const Color(0xFF991B1B) : const Color(0xFF64748B),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (tieneAntecedentes) ...[
+            const SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Antecedentes: ',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF334155),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    _antecedentes,
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF1E293B)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) return const Center(child: CircularProgressIndicator());
@@ -513,6 +915,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       padding: const EdgeInsets.all(20),
       children: [
         if (DoctorSubscriptionService.instance.isReadOnly) const DoctorReadOnlyBannerWidget(),
+        _buildBannerAlertasClinicas(),
         _buildSeccionSignosVitales(),
         const SizedBox(height: 16),
         _buildSeccionClinica(),
@@ -526,48 +929,73 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     );
   }
 
-  Widget _buildSeccionSignosVitales() => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.monitor_heart_rounded, color: Color(0xFFE11D48), size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  'Signos Vitales de Esta Consulta',
+  Widget _buildSeccionSignosVitales() {
+    final imc = _calcularImc();
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.monitor_heart_rounded, color: Color(0xFFE11D48), size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Signos Vitales y Antropometría de Esta Consulta',
                   style: GoogleFonts.mooli(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final itemWidth = constraints.maxWidth >= 640
-                    ? (constraints.maxWidth - 36) / 4
-                    : (constraints.maxWidth - 12) / 2;
-                return Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  children: [
-                    SizedBox(width: itemWidth, child: _buildInput('Presión Arterial (PA)', _paCtrl, 'Ej: 120/80 mmHg')),
-                    SizedBox(width: itemWidth, child: _buildInput('Frec. Cardíaca (FC)', _fcCtrl, 'Ej: 76 lpm')),
-                    SizedBox(width: itemWidth, child: _buildInput('Temperatura (°C)', _tempCtrl, 'Ej: 36.5 °C')),
-                    SizedBox(width: itemWidth, child: _buildInput('Saturación (SpO2)', _spo2Ctrl, 'Ej: 98 %')),
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
-      );
+              ),
+              if (imc != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: imc.color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: imc.color.withValues(alpha: 0.45)),
+                  ),
+                  child: Text(
+                    'IMC: ${imc.valor.toStringAsFixed(1)} • ${imc.categoria}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color: imc.color,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final itemWidth = constraints.maxWidth >= 640
+                  ? (constraints.maxWidth - 36) / 4
+                  : (constraints.maxWidth - 12) / 2;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                children: [
+                  SizedBox(width: itemWidth, child: _buildInput('Presión Arterial (PA)', _paCtrl, 'Ej: 120/80 mmHg')),
+                  SizedBox(width: itemWidth, child: _buildInput('Frec. Cardíaca (FC)', _fcCtrl, 'Ej: 76 lpm')),
+                  SizedBox(width: itemWidth, child: _buildInput('Temperatura (°C)', _tempCtrl, 'Ej: 36.5 °C')),
+                  SizedBox(width: itemWidth, child: _buildInput('Saturación (SpO2)', _spo2Ctrl, 'Ej: 98 %')),
+                  SizedBox(width: itemWidth, child: _buildInput('Frec. Respiratoria (FR)', _frCtrl, 'Ej: 16 rpm')),
+                  SizedBox(width: itemWidth, child: _buildInput('Peso (kg)', _pesoCtrl, 'Ej: 70.5')),
+                  SizedBox(width: itemWidth, child: _buildInput('Talla (cm)', _tallaCtrl, 'Ej: 172')),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildSeccionClinica() => Container(
       padding: const EdgeInsets.all(18),
@@ -724,6 +1152,88 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                 ),
               ),
             ],
+            const SizedBox(height: 12),
+            // Validez / Caducidad opcional del documento (Tarea 3.5)
+            Row(
+              children: [
+                const Icon(Icons.event_available_outlined, size: 16, color: Color(0xFF92400E)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _fechaValidez != null
+                        ? 'Válido hasta: ${DateFormat('dd/MM/yyyy').format(_fechaValidez!)}'
+                        : 'Vigencia / Válido hasta (Opcional): Sin vencimiento',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF334155),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                ChoiceChip(
+                  label: const Text('Sin vencimiento', style: TextStyle(fontSize: 11)),
+                  selected: _fechaValidez == null,
+                  onSelected: (_) {
+                    setState(() => _fechaValidez = null);
+                    _guardarBorradorManual(mostrarSnack: false);
+                  },
+                ),
+                ChoiceChip(
+                  label: const Text('7 días', style: TextStyle(fontSize: 11)),
+                  selected: _fechaValidez != null &&
+                      _fechaValidez!.difference(DateTime.now()).inDays >= 5 &&
+                      _fechaValidez!.difference(DateTime.now()).inDays <= 7,
+                  onSelected: (_) {
+                    setState(() => _fechaValidez = DateTime.now().add(const Duration(days: 7)));
+                    _guardarBorradorManual(mostrarSnack: false);
+                  },
+                ),
+                ChoiceChip(
+                  label: const Text('15 días', style: TextStyle(fontSize: 11)),
+                  selected: _fechaValidez != null &&
+                      _fechaValidez!.difference(DateTime.now()).inDays >= 13 &&
+                      _fechaValidez!.difference(DateTime.now()).inDays <= 16,
+                  onSelected: (_) {
+                    setState(() => _fechaValidez = DateTime.now().add(const Duration(days: 15)));
+                    _guardarBorradorManual(mostrarSnack: false);
+                  },
+                ),
+                ChoiceChip(
+                  label: const Text('30 días', style: TextStyle(fontSize: 11)),
+                  selected: _fechaValidez != null &&
+                      _fechaValidez!.difference(DateTime.now()).inDays >= 28 &&
+                      _fechaValidez!.difference(DateTime.now()).inDays <= 31,
+                  onSelected: (_) {
+                    setState(() => _fechaValidez = DateTime.now().add(const Duration(days: 30)));
+                    _guardarBorradorManual(mostrarSnack: false);
+                  },
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.calendar_today_rounded, size: 13),
+                  label: const Text('Elegir fecha', style: TextStyle(fontSize: 11)),
+                  onPressed: () async {
+                    final now = DateTime.now();
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _fechaValidez ?? now.add(const Duration(days: 15)),
+                      firstDate: now,
+                      lastDate: now.add(const Duration(days: 365 * 2)),
+                    );
+                    if (picked != null && mounted) {
+                      setState(() => _fechaValidez = picked);
+                      _guardarBorradorManual(mostrarSnack: false);
+                    }
+                  },
+                ),
+              ],
+            ),
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerRight,

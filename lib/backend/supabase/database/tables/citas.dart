@@ -93,4 +93,27 @@ class CitasRow extends SupabaseDataRow {
 
   dynamic get signosVitales => getField<dynamic>('signos_vitales');
   set signosVitales(dynamic value) => setField<dynamic>('signos_vitales', value);
+
+  String? get comprobantePagoUrl => getField<String>('comprobante_pago_url');
+  set comprobantePagoUrl(String? value) =>
+      setField<String>('comprobante_pago_url', value);
+
+  String? get referenciaPago => getField<String>('referencia_pago');
+  set referenciaPago(String? value) =>
+      setField<String>('referencia_pago', value);
+
+  String? get metodoPago => getField<String>('metodo_pago');
+  set metodoPago(String? value) => setField<String>('metodo_pago', value);
+
+  String? get estadoPagoCita => getField<String>('estado_pago_cita');
+  set estadoPagoCita(String? value) =>
+      setField<String>('estado_pago_cita', value);
+
+  String? get pagoVerificadoPor => getField<String>('pago_verificado_por');
+  set pagoVerificadoPor(String? value) =>
+      setField<String>('pago_verificado_por', value);
+
+  DateTime? get pagoVerificadoAt => getField<DateTime>('pago_verificado_at');
+  set pagoVerificadoAt(DateTime? value) =>
+      setField<DateTime>('pago_verificado_at', value);
 }

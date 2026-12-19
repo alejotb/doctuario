@@ -62,7 +62,30 @@ class CitasService {
   static final CitasService instance = CitasService._internal();
   CitasService._internal();
 
-  /// Obtiene la próxima cita activa del paciente actual
+  Future<({List<String> ids, Map<String, String> dependentLabels})>
+      _resolverIdsGrupoFamiliar(String uid) async {
+    final ids = <String>[uid];
+    final labels = <String, String>{};
+    try {
+      final rows = await SupaFlow.client
+          .from('pacientes')
+          .select('id, nombre, parentesco')
+          .or('id_usuario.eq.$uid,id_usuario_representante.eq.$uid');
+      for (final r in rows) {
+        final idStr = r['id']?.toString();
+        if (idStr == null || idStr.isEmpty) continue;
+        if (!ids.contains(idStr)) ids.add(idStr);
+        if (idStr != uid) {
+          final nom = r['nombre']?.toString().trim() ?? 'Familiar';
+          final par = r['parentesco']?.toString().trim() ?? '';
+          labels[idStr] = par.isNotEmpty ? '$nom ($par)' : nom;
+        }
+      }
+    } catch (_) {}
+    return (ids: ids, dependentLabels: labels);
+  }
+
+  /// Obtiene la próxima cita activa del paciente actual (incluyendo dependientes familiares)
   Future<AppointmentItem?> getUpcomingAppointment({bool isSpanish = true}) async {
     try {
       final currentId = currentUserUid.isNotEmpty
@@ -73,13 +96,15 @@ class CitasService {
         return null;
       }
 
+      final grupo = await _resolverIdsGrupoFamiliar(currentId);
+
       // 1. Buscar únicamente citas activas desde el día de hoy hacia adelante
       final now = DateTime.now();
       final inicioDeHoyUtc = DateTime(now.year, now.month, now.day).toUtc().toIso8601String();
       final List<dynamic> citasRecords = await SupaFlow.client
           .from('citas')
           .select('*')
-          .eq('id_paciente', currentId)
+          .inFilter('id_paciente', grupo.ids)
           .gte('fecha_hora', inicioDeHoyUtc)
           .not('estado', 'in', '("cancelada","atendida","completada","no_asistio","rechazada")')
           .order('fecha_hora', ascending: true)
@@ -89,8 +114,13 @@ class CitasService {
         return null;
       }
 
+      final citaMap = Map<String, dynamic>.from(citasRecords.first);
+      final famLabel = grupo.dependentLabels[citaMap['id_paciente']?.toString() ?? ''];
+      if (famLabel != null) {
+        citaMap['_familiar_label'] = famLabel;
+      }
       return await _mapAppointmentItem(
-        Map<String, dynamic>.from(citasRecords.first),
+        citaMap,
         isSpanish: isSpanish,
       );
     } catch (e) {
@@ -99,7 +129,7 @@ class CitasService {
     }
   }
 
-  /// Obtiene todas las citas del paciente y marca como 'no_asistio' las pasadas sin atender
+  /// Obtiene todas las citas del paciente y sus familiares dependientes
   Future<List<AppointmentItem>> getMyAppointments({bool isSpanish = true}) async {
     try {
       final currentId = currentUserUid.isNotEmpty
@@ -107,10 +137,12 @@ class CitasService {
           : (SupaFlow.client.auth.currentUser?.id ?? '');
       if (currentId.isEmpty) return [];
 
+      final grupo = await _resolverIdsGrupoFamiliar(currentId);
+
       final List<dynamic> rows = await SupaFlow.client
           .from('citas')
           .select('*')
-          .eq('id_paciente', currentId)
+          .inFilter('id_paciente', grupo.ids)
           .order('fecha_hora', ascending: false);
 
       final now = DateTime.now();
@@ -119,6 +151,10 @@ class CitasService {
 
       for (final raw in rows) {
         final citaData = Map<String, dynamic>.from(raw as Map);
+        final famLabel = grupo.dependentLabels[citaData['id_paciente']?.toString() ?? ''];
+        if (famLabel != null) {
+          citaData['_familiar_label'] = famLabel;
+        }
         DateTime dt = now;
         if (citaData['fecha_hora'] != null) {
           dt = DateTime.tryParse(citaData['fecha_hora'].toString())?.toLocal() ?? now;
@@ -187,9 +223,13 @@ class CitasService {
 
     final specialty = doctorData?['especialidad']?.toString() ?? 'Medicina General';
     final motivo = citaData['motivo']?.toString();
-    final consultationType = (motivo != null && motivo.isNotEmpty)
+    final baseConsultationType = (motivo != null && motivo.isNotEmpty)
         ? motivo
         : (isSpanish ? 'Consulta de $specialty' : '$specialty Consultation');
+    final familiarLabel = citaData['_familiar_label']?.toString();
+    final consultationType = (familiarLabel != null && familiarLabel.isNotEmpty)
+        ? '$baseConsultationType • ${isSpanish ? "Para" : "For"}: $familiarLabel'
+        : baseConsultationType;
 
     final photo = userData?['foto_url']?.toString() ??
         'https://images.unsplash.com/photo-1622253692010-333f2da6031d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=600';

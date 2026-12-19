@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '/auth/auth_manager.dart';
 import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_util.dart';
+import '/services/notifications_service.dart';
 import 'email_auth.dart';
 
 import 'supabase_user_provider.dart';
@@ -35,7 +36,8 @@ class SupabaseAuthManager extends AuthManager with EmailSignInManager {
   /// Invalida los tokens de acceso y refresco tanto en memoria
   /// como en el almacenamiento local seguro del dispositivo.
   @override
-  Future signOut() {
+  Future signOut() async {
+    await NotificationsService.instance.detenerEscuchaRealtime();
     return SupaFlow.safeSignOutAll();
   }
 

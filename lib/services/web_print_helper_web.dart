@@ -17,6 +17,7 @@ Future<void> printHtmlDocument({
   required String pacienteNombre,
   String? pacienteIdentificacion,
   required String fechaStr,
+  String? validoHastaStr,
   String? folioStr,
   required String cuerpoTexto,
   bool esMediaHoja = false,
@@ -27,6 +28,7 @@ Future<void> printHtmlDocument({
       : '<div style="width:68px;height:68px;border-radius:8px;background:#e0f2fe;border:1px solid #bae6fd;display:flex;align-items:center;justify-content:center;color:#0284c7;font-weight:bold;font-size:24px;">+</div>';
 
   final bodyHtml = _escapeHtml(cuerpoTexto).replaceAll('\n', '<br/>');
+  final hasValidez = validoHastaStr != null && validoHastaStr.trim().isNotEmpty;
 
   final docHtml = '''
 <!DOCTYPE html>
@@ -44,6 +46,7 @@ Future<void> printHtmlDocument({
     .doc-spec { font-size: 12px; font-weight: 600; color: #0284c7; margin: 2px 0; }
     .doc-meta { font-size: 10.5px; color: #475569; margin: 1px 0; }
     .folio { text-align: right; font-size: 10.5px; color: #64748b; }
+    .valid-pill { display: inline-block; margin-top: 4px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; border-radius: 5px; padding: 2px 7px; font-size: 10px; font-weight: 700; }
     .title-badge { text-align: center; margin: 10px 0 14px; }
     .title-badge span { display: inline-block; background: #e0f2fe; color: #0369a1; font-weight: 700; letter-spacing: 0.8px; padding: 5px 14px; border-radius: 6px; font-size: 12.5px; text-transform: uppercase; }
     .patient-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; display: flex; justify-content: space-between; gap: 12px; }
@@ -66,7 +69,8 @@ Future<void> printHtmlDocument({
     </div>
     <div class="folio">
       ${(folioStr != null && folioStr.isNotEmpty) ? '<div><strong>Folio:</strong> ${_escapeHtml(folioStr)}</div>' : ''}
-      <div><strong>Fecha:</strong> ${_escapeHtml(fechaStr)}</div>
+      <div><strong>Emisión:</strong> ${_escapeHtml(fechaStr)}</div>
+      ${hasValidez ? '<div class="valid-pill">Válido hasta: ${_escapeHtml(validoHastaStr.trim())}</div>' : ''}
     </div>
   </div>
   <div class="title-badge"><span>${_escapeHtml(tituloDocumento)}</span></div>
@@ -76,7 +80,9 @@ Future<void> printHtmlDocument({
   </div>
   <div class="content-box">$bodyHtml</div>
   <div class="footer">
-    <div style="font-size:10px;color:#64748b;">Documento médico emitido electrónicamente</div>
+    <div style="font-size:10px;color:#64748b;">
+      Documento médico emitido electrónicamente${hasValidez ? ' • Vigencia hasta: ${_escapeHtml(validoHastaStr.trim())}' : ''}
+    </div>
     <div class="signature">
       <div class="signature-line">${_escapeHtml(doctorNombre)}</div>
       <div style="font-size:10px;color:#64748b;">Firma y Sello</div>

@@ -8,6 +8,7 @@ Future<void> printHtmlDocument({
   required String pacienteNombre,
   String? pacienteIdentificacion,
   required String fechaStr,
+  String? validoHastaStr,
   String? folioStr,
   required String cuerpoTexto,
   bool esMediaHoja = false,

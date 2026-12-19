@@ -3,9 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/doctor_subscription_service.dart';
 import '../../../services/medical_report_printer_service.dart';
 
-/// Componente modular: Pestaña de Historia Clínica y Evoluciones con botón de Imprimir.
+/// Componente modular: Pestaña de Historia Clínica y Evoluciones con botón de Imprimir y Addendums.
 class PatientHistoryTab extends StatelessWidget {
   final List<HistoriasClinicasRow> historias;
   final UsuariosRow? paciente;
@@ -15,6 +16,7 @@ class PatientHistoryTab extends StatelessWidget {
   final Map<String, DoctoresRow> doctoresInfoMap;
   final String idDoctorActual;
   final VoidCallback onNuevaHistoria;
+  final VoidCallback? onActualizado;
 
   const PatientHistoryTab({
     super.key,
@@ -26,13 +28,153 @@ class PatientHistoryTab extends StatelessWidget {
     required this.doctoresInfoMap,
     required this.idDoctorActual,
     required this.onNuevaHistoria,
+    this.onActualizado,
   });
+
+  List<Map<String, dynamic>> _parseAddendums(HistoriasClinicasRow h) {
+    final raw = h.addendums;
+    if (raw is List) {
+      return raw
+          .whereType<Map>()
+          .map((m) => Map<String, dynamic>.from(m))
+          .toList();
+    }
+    return const [];
+  }
+
+  Future<void> _mostrarDialogoAddendum(
+    BuildContext context,
+    HistoriasClinicasRow h,
+  ) async {
+    if (DoctorSubscriptionService.instance.isReadOnly) {
+      DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context);
+      return;
+    }
+
+    final ctrl = TextEditingController();
+    bool guardando = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDlgState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              const Icon(Icons.note_add_outlined, color: Color(0xFF0284C7)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Agregar Nota Aclaratoria (Addendum)',
+                  style: GoogleFonts.mooli(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Las evoluciones clínicas son inmutables tras 24 horas por respaldo médico-legal. Esta nota quedará anexada con fecha, hora y firma sin alterar el registro original.',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                maxLines: 4,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Texto de la nota aclaratoria',
+                  hintText: 'Ej. Se reciben resultados de laboratorio confirmando...',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: guardando ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton.icon(
+              onPressed: guardando
+                  ? null
+                  : () async {
+                      final texto = ctrl.text.trim();
+                      if (texto.isEmpty) return;
+                      setDlgState(() => guardando = true);
+                      try {
+                        final existentes = _parseAddendums(h);
+                        final nombreDoc = doctorActualUsuario?.nombre ??
+                            doctoresMap[idDoctorActual]?.nombre ??
+                            'Médico Tratante';
+                        final nuevaLista = [
+                          ...existentes,
+                          {
+                            'fecha': DateTime.now().toUtc().toIso8601String(),
+                            'id_doctor': idDoctorActual,
+                            'nombre_doctor': nombreDoc,
+                            'texto': texto,
+                          },
+                        ];
+                        await DualDatabaseConfig.instance.doctorClient
+                            .from('historias_clinicas')
+                            .update({'addendums': nuevaLista})
+                            .eq('id', h.id);
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('✅ Nota aclaratoria (Addendum) anexada al expediente.'),
+                              backgroundColor: Color(0xFF059669),
+                            ),
+                          );
+                        }
+                        onActualizado?.call();
+                      } catch (e) {
+                        setDlgState(() => guardando = false);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('No se pudo anexar el addendum: $e'),
+                              backgroundColor: Colors.redAccent,
+                            ),
+                          );
+                        }
+                      }
+                    },
+              icon: guardando
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Icon(Icons.save_rounded, size: 16),
+              label: const Text('Anexar Addendum'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0284C7),
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   void _imprimirEvolucionIndividual(
       BuildContext context, HistoriasClinicasRow h) {
     final doctorAtendio = doctoresMap[h.idDoctor] ?? doctorActualUsuario;
     final doctorEspec = doctoresInfoMap[h.idDoctor] ?? doctorActualInfo;
-    final fechaStr = DateFormat('dd/MM/yyyy HH:mm').format(h.createdAt);
+    final fechaStr = DateFormat('dd/MM/yyyy HH:mm').format(h.createdAt.toLocal());
+    final addendums = _parseAddendums(h);
 
     final buffer = StringBuffer();
     if (h.motivoConsulta?.isNotEmpty ?? false) {
@@ -49,6 +191,16 @@ class PatientHistoryTab extends StatelessWidget {
     }
     if (h.tratamiento?.isNotEmpty ?? false) {
       buffer.writeln('Plan Terapéutico / Récipe:\n${h.tratamiento}\n');
+    }
+    if (addendums.isNotEmpty) {
+      buffer.writeln('Notas Aclaratorias (Addendums):');
+      for (final a in addendums) {
+        final dt = DateTime.tryParse(a['fecha']?.toString() ?? '')?.toLocal();
+        final f = dt != null ? DateFormat('dd/MM/yyyy HH:mm').format(dt) : '';
+        final doc = a['nombre_doctor']?.toString() ?? 'Médico';
+        buffer.writeln('• [$f - Dr(a). $doc]: ${a['texto'] ?? ''}');
+      }
+      buffer.writeln();
     }
 
     MedicalReportPrinterService.instance.mostrarReporteImprimible(
@@ -87,6 +239,16 @@ class PatientHistoryTab extends StatelessWidget {
             _buildSeccionReporte(
                 'Plan Terapéutico y Órdenes Médicas', h.tratamiento!,
                 color: const Color(0xFF0F766E)),
+          if (addendums.isNotEmpty)
+            _buildSeccionReporte(
+              'Notas Aclaratorias (Addendums)',
+              addendums.map((a) {
+                final dt = DateTime.tryParse(a['fecha']?.toString() ?? '')?.toLocal();
+                final f = dt != null ? DateFormat('dd/MM/yyyy HH:mm').format(dt) : '';
+                return '[$f - Dr(a). ${a['nombre_doctor'] ?? 'Médico'}]: ${a['texto'] ?? ''}';
+              }).join('\n'),
+              color: const Color(0xFF7C3AED),
+            ),
         ],
       ),
       notasPie:
@@ -128,6 +290,12 @@ class PatientHistoryTab extends StatelessWidget {
       if (h.tratamiento?.trim().isNotEmpty ?? false) {
         buffer.writeln('Plan Terapéutico: ${h.tratamiento!.trim()}');
       }
+      final adds = _parseAddendums(h);
+      for (final a in adds) {
+        final dt = DateTime.tryParse(a['fecha']?.toString() ?? '')?.toLocal();
+        final f = dt != null ? DateFormat('dd/MM/yyyy HH:mm').format(dt) : '';
+        buffer.writeln('Addendum [$f]: ${a['texto'] ?? ''}');
+      }
       buffer.writeln();
     }
 
@@ -166,7 +334,7 @@ class PatientHistoryTab extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Consulta #${historias.length - i} - ${DateFormat('dd/MM/yyyy HH:mm').format(historias[i].createdAt)}',
+                        'Consulta #${historias.length - i} - ${DateFormat('dd/MM/yyyy HH:mm').format(historias[i].createdAt.toLocal())}',
                         style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
@@ -352,9 +520,12 @@ class PatientHistoryTab extends StatelessWidget {
               itemBuilder: (context, index) {
                 final h = historias[index];
                 final fechaStr =
-                    DateFormat('dd/MM/yyyy HH:mm').format(h.createdAt);
+                    DateFormat('dd/MM/yyyy HH:mm').format(h.createdAt.toLocal());
                 final doctorAtendio = doctoresMap[h.idDoctor];
                 final doctorEspec = doctoresInfoMap[h.idDoctor];
+                final esSellada =
+                    DateTime.now().toUtc().difference(h.createdAt.toUtc()).inHours >= 24;
+                final addendums = _parseAddendums(h);
 
                 return Card(
                   elevation: 1,
@@ -373,22 +544,65 @@ class PatientHistoryTab extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                const Icon(Icons.event,
-                                    size: 16, color: Color(0xFF0284C7)),
-                                const SizedBox(width: 6),
-                                Text(
-                                  fechaStr,
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF0284C7),
+                            Flexible(
+                              child: Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.event,
+                                          size: 16, color: Color(0xFF0284C7)),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        fechaStr,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF0284C7),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ],
+                                  if (esSellada)
+                                    Tooltip(
+                                      message:
+                                          'Registro médico inmutable (>24h). Solo admite notas aclaratorias (Addendums).',
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF1F5F9),
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(
+                                              color: const Color(0xFFCBD5E1)),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.verified_user_outlined,
+                                                size: 11,
+                                                color: Color(0xFF475569)),
+                                            SizedBox(width: 3),
+                                            Text(
+                                              'Sellado (>24h)',
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w600,
+                                                color: Color(0xFF475569),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
                                   padding: const EdgeInsets.symmetric(
@@ -473,7 +687,97 @@ class PatientHistoryTab extends StatelessWidget {
                           _buildCampoItem('Notas Confidenciales:',
                               h.notasPrivadas!, Icons.lock_outline,
                               color: const Color(0xFF475569)),
+                          const SizedBox(height: 8),
                         ],
+                        if (addendums.isNotEmpty) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF5F3FF),
+                              borderRadius: BorderRadius.circular(8),
+                              border:
+                                  Border.all(color: const Color(0xFFDDD6FE)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.note_alt_outlined,
+                                        size: 14, color: Color(0xFF6D28D9)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Notas Aclaratorias / Addendums (${addendums.length})',
+                                      style: GoogleFonts.mooli(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xFF6D28D9),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                ...addendums.map((a) {
+                                  final dt = DateTime.tryParse(
+                                          a['fecha']?.toString() ?? '')
+                                      ?.toLocal();
+                                  final fechaAdd = dt != null
+                                      ? DateFormat('dd/MM/yyyy HH:mm').format(dt)
+                                      : '';
+                                  final docAdd =
+                                      a['nombre_doctor']?.toString() ??
+                                          'Médico Tratante';
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '$fechaAdd • Dr(a). $docAdd',
+                                          style: const TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF5B21B6),
+                                          ),
+                                        ),
+                                        Text(
+                                          a['texto']?.toString() ?? '',
+                                          style: GoogleFonts.mooli(
+                                            fontSize: 12,
+                                            color: const Color(0xFF1E293B),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        if (h.idDoctor == idDoctorActual)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: () =>
+                                  _mostrarDialogoAddendum(context, h),
+                              icon: const Icon(Icons.note_add_outlined, size: 15),
+                              label: const Text(
+                                'Agregar Nota Aclaratoria (Addendum)',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFF6D28D9),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),

@@ -61,4 +61,7 @@ class HistoriasClinicasRow extends SupabaseDataRow {
 
   dynamic get signosVitales => getField<dynamic>('signos_vitales');
   set signosVitales(dynamic value) => setField<dynamic>('signos_vitales', value);
+
+  dynamic get addendums => getField<dynamic>('addendums');
+  set addendums(dynamic value) => setField<dynamic>('addendums', value);
 }

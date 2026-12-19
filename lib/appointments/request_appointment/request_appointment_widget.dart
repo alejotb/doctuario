@@ -1,9 +1,14 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../flutter_flow/flutter_flow_util.dart';
 import '../../index.dart';
+import '../../my_account/my_account/family_linking_modal.dart';
+import '../../services/patient_account_linking_service.dart';
+import '../../services/payment_proof_service.dart';
 import '../../services/symptom_triage_service.dart';
 import '../../services/location_maps_service.dart';
 import '../../services/appointment_sync_service.dart';
@@ -48,8 +53,20 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
 
   final _motivoCtrl = TextEditingController();
   final _doctorRefCtrl = TextEditingController();
+  final _referenciaPagoCtrl = TextEditingController();
   String _lazoFamiliar = 'Hijo(a)';
   String _ciudadPaciente = '';
+
+  // Grupo familiar dependiente (Tarea 3.1)
+  UsuariosRow? _usuarioTitular;
+  List<FamiliarDependiente> _familiares = [];
+  String? _pacienteSeleccionadoId;
+
+  // Datos y comprobante opcional de pago (Tarea 3.4)
+  DoctorPaymentMethods? _datosPagoDoctor;
+  String _metodoPagoSeleccionado = 'Pago Móvil';
+  Uint8List? _comprobanteBytes;
+  String? _comprobanteFileName;
 
   bool _esFamiliarMedico = false;
   bool _isLoading = true;
@@ -74,6 +91,27 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
     _cargarDatosDoctor();
   }
 
+  @override
+  void dispose() {
+    _motivoCtrl.dispose();
+    _doctorRefCtrl.dispose();
+    _referenciaPagoCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _cargarFamiliares(String uid) async {
+    try {
+      final fams = await PatientAccountLinkingService.instance
+          .obtenerFamiliaresDependientes(uid);
+      if (mounted) {
+        setState(() {
+          _familiares = fams;
+          _pacienteSeleccionadoId ??= uid;
+        });
+      }
+    } catch (_) {}
+  }
+
   Future<void> _cargarDatosDoctor() async {
     setState(() => _isLoading = true);
     try {
@@ -91,33 +129,79 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
       try {
         final docRow = await SupaFlow.client
             .from('doctores')
-            .select('duracion_cita_minutos')
+            .select('duracion_cita_minutos, datos_pago')
             .eq('id', _resolvedDoctorId)
             .maybeSingle();
         final dur = (docRow?['duracion_cita_minutos'] as num?)?.toInt();
         if (dur != null && dur >= 10 && dur <= 240) {
           _duracionCitaMinutos = dur;
         }
+        final rawPago = docRow?['datos_pago'];
+        if (rawPago is Map) {
+          final parsed = DoctorPaymentMethods.fromJson(
+            Map<String, dynamic>.from(rawPago),
+          );
+          if (parsed.tieneAlgunMetodo) {
+            _datosPagoDoctor = parsed;
+            if (parsed.tienePagoMovil) {
+              _metodoPagoSeleccionado = 'Pago Móvil';
+            } else if (parsed.tieneTransferencia) {
+              _metodoPagoSeleccionado = 'Transferencia';
+            } else if (parsed.tieneZelle) {
+              _metodoPagoSeleccionado = 'Zelle';
+            } else {
+              _metodoPagoSeleccionado = 'Efectivo en consultorio';
+            }
+          }
+        }
       } catch (_) {}
 
       final currentUserId = SupaFlow.client.auth.currentUser?.id;
       if (currentUserId != null) {
+        _pacienteSeleccionadoId ??= currentUserId;
         final u = await UsuariosTable().querySingleRow(
           queryFn: (q) => q.eq('id', currentUserId),
         );
         if (u.isNotEmpty) {
           final user = u.first;
+          _usuarioTitular = user;
           _esFamiliarMedico = user.esFamiliarMedico ?? false;
           _doctorRefCtrl.text = user.doctorReferenciaNombre ?? user.nombreDoctorColega ?? '';
           _lazoFamiliar = user.lazoFamiliar ?? 'Hijo(a)';
           _ciudadPaciente = user.ciudadOrigen ?? '';
         }
+        await _cargarFamiliares(currentUserId);
       }
     } catch (e) {
       debugPrint('Error cargando datos para agendar: $e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _seleccionarComprobante() async {
+    final res = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
+      withData: true,
+    );
+    if (res == null || res.files.isEmpty || res.files.first.bytes == null) return;
+    final file = res.files.first;
+    if (file.bytes!.lengthInBytes > PaymentProofService.maxFileBytes) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('El comprobante supera el límite de 5 MB.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+      return;
+    }
+    setState(() {
+      _comprobanteBytes = file.bytes;
+      _comprobanteFileName = file.name;
+    });
   }
 
   void _detectarSedeParaFecha(DateTime fecha) {
@@ -166,7 +250,9 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
       return;
     }
 
-    if (currentUserId == _resolvedDoctorId) {
+    final pacienteObjetivoId = _pacienteSeleccionadoId ?? currentUserId;
+
+    if (currentUserId == _resolvedDoctorId && pacienteObjetivoId == currentUserId) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No puedes solicitar una cita médica contigo mismo.'), backgroundColor: Colors.redAccent),
       );
@@ -231,21 +317,37 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
               ? sede.duracionConsultaMinutos!
               : _duracionCitaMinutos;
 
+      // Subir comprobante de pago opcional al bucket privado si el paciente adjuntó captura
+      String? comprobantePath;
+      if (_comprobanteBytes != null && _comprobanteFileName != null) {
+        comprobantePath = await PaymentProofService.instance.subirComprobantePago(
+          idPaciente: pacienteObjetivoId,
+          fileName: _comprobanteFileName!,
+          bytes: _comprobanteBytes!,
+        );
+      }
+
+      final refPago = _referenciaPagoCtrl.text.trim();
+      final tieneComprobanteORef = (comprobantePath != null && comprobantePath.isNotEmpty) || refPago.isNotEmpty;
+
       final motivoTexto = _motivoCtrl.text.trim();
       final res = await AppointmentSyncService.instance.solicitarCitaPaciente(
         idDoctor: _resolvedDoctorId,
-        idPaciente: currentUserId,
+        idPaciente: pacienteObjetivoId,
         idSede: _sedeSeleccionadaId!,
         fechaHora: fechaHoraCompleta,
         modalidadAtencion: modalidad,
         motivo: motivoTexto.isEmpty ? 'Consulta Médica Presencial' : motivoTexto,
         duracionMinutos: duracionEfectiva,
         tratoEspecial: _esFamiliarMedico,
+        comprobantePagoUrl: comprobantePath,
+        referenciaPago: refPago.isNotEmpty ? refPago : null,
+        metodoPago: tieneComprobanteORef ? _metodoPagoSeleccionado : null,
       );
 
       if (motivoTexto.isNotEmpty && _triageResult != null) {
         await SymptomTriageService().guardarTriage(
-          idPaciente: currentUserId,
+          idPaciente: pacienteObjetivoId,
           idCita: res['id'] as String,
           descripcionSintomas: motivoTexto,
           resultado: _triageResult!,
@@ -254,9 +356,13 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('🟡 ¡Solicitud de cita enviada! En espera de confirmación del consultorio.'),
-            backgroundColor: Color(0xFFD97706),
+          SnackBar(
+            content: Text(
+              tieneComprobanteORef
+                  ? '🟡 ¡Solicitud y comprobante enviados! Recepción verificará tu pago y confirmará la cita.'
+                  : '🟡 ¡Solicitud de cita enviada! En espera de confirmación del consultorio.',
+            ),
+            backgroundColor: const Color(0xFFD97706),
           ),
         );
         Navigator.pop(context);
@@ -352,7 +458,72 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
+                  // Selector "¿Para quién es la cita?" (Tarea 3.1)
+                  if (SupaFlow.client.auth.currentUser != null) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('¿Para quién es la cita?',
+                            style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            foregroundColor: const Color(0xFF0284C7),
+                          ),
+                          icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
+                          label: const Text('Agregar familiar',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          onPressed: () async {
+                            final uid = SupaFlow.client.auth.currentUser?.id;
+                            if (uid == null) return;
+                            await FamilyLinkingModal.show(
+                              context,
+                              idUsuario: uid,
+                              nombreUsuario: _usuarioTitular?.nombre ?? 'Titular',
+                              cedulaUsuario: _usuarioTitular?.cedula,
+                              telefonoUsuario: _usuarioTitular?.telefono,
+                              emailUsuario: _usuarioTitular?.email,
+                            );
+                            await _cargarFamiliares(uid);
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        ChoiceChip(
+                          avatar: const Icon(Icons.person_rounded, size: 16),
+                          label: const Text('Para mí', style: TextStyle(fontSize: 12.5)),
+                          selected: _pacienteSeleccionadoId == null ||
+                              _pacienteSeleccionadoId == SupaFlow.client.auth.currentUser?.id,
+                          selectedColor: const Color(0xFFE0F2FE),
+                          onSelected: (_) => setState(
+                            () => _pacienteSeleccionadoId = SupaFlow.client.auth.currentUser?.id,
+                          ),
+                        ),
+                        ..._familiares.map((fam) {
+                          final sel = _pacienteSeleccionadoId == fam.idPaciente;
+                          return ChoiceChip(
+                            avatar: const Icon(Icons.family_restroom_rounded, size: 16),
+                            label: Text(
+                              '${fam.nombre}${fam.parentesco != null && fam.parentesco!.isNotEmpty ? " (${fam.parentesco})" : ""}',
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                            selected: sel,
+                            selectedColor: const Color(0xFFEDE9FE),
+                            onSelected: (_) => setState(
+                              () => _pacienteSeleccionadoId = fam.idPaciente,
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   Text(
                     esOrdenLlegada ? '1. Fecha de Consulta:' : '1. Fecha y Horario de Atención:',
                     style: GoogleFonts.mooli(fontWeight: FontWeight.bold),
@@ -525,6 +696,185 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                       ],
                     ),
                   ),
+                  if (_datosPagoDoctor != null) ...[
+                    const SizedBox(height: 18),
+                    Text(
+                      '5. Datos de Pago y Comprobante (Opcional):',
+                      style: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: FlutterFlowTheme.of(context).secondaryBackground,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFBAE6FD)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.account_balance_wallet_outlined,
+                                  size: 18, color: Color(0xFF0284C7)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Si ya realizaste el pago o abono, puedes adjuntar tu captura o referencia para que recepción lo verifique.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: FlutterFlowTheme.of(context).secondaryText,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          if (_datosPagoDoctor!.tienePagoMovil)
+                            _buildPaymentInfoBox(
+                              'Pago Móvil',
+                              [
+                                if (_datosPagoDoctor!.pagoMovilBanco.isNotEmpty)
+                                  'Banco: ${_datosPagoDoctor!.pagoMovilBanco}',
+                                'Teléfono: ${_datosPagoDoctor!.pagoMovilTelefono}',
+                                'Cédula / RIF: ${_datosPagoDoctor!.pagoMovilCedula}',
+                              ].join('  •  '),
+                            ),
+                          if (_datosPagoDoctor!.tieneTransferencia)
+                            _buildPaymentInfoBox(
+                              'Transferencia Bancaria',
+                              [
+                                if (_datosPagoDoctor!.transferenciaBanco.isNotEmpty)
+                                  'Banco: ${_datosPagoDoctor!.transferenciaBanco}',
+                                'Cuenta: ${_datosPagoDoctor!.transferenciaCuenta}',
+                                if (_datosPagoDoctor!.transferenciaTitular.isNotEmpty)
+                                  'Titular: ${_datosPagoDoctor!.transferenciaTitular}',
+                                if (_datosPagoDoctor!.transferenciaRif.isNotEmpty)
+                                  'CI/RIF: ${_datosPagoDoctor!.transferenciaRif}',
+                              ].join('  •  '),
+                            ),
+                          if (_datosPagoDoctor!.tieneZelle)
+                            _buildPaymentInfoBox(
+                              'Zelle',
+                              [
+                                'Correo: ${_datosPagoDoctor!.zelleCorreo}',
+                                if (_datosPagoDoctor!.zelleTitular.isNotEmpty)
+                                  'Titular: ${_datosPagoDoctor!.zelleTitular}',
+                              ].join('  •  '),
+                            ),
+                          if (_datosPagoDoctor!.aceptaEfectivo)
+                            _buildPaymentInfoBox(
+                              'Efectivo',
+                              'Acepta pago en efectivo directamente en consultorio.',
+                            ),
+                          if (_datosPagoDoctor!.notasAdicionales.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(
+                                'Nota del consultorio: ${_datosPagoDoctor!.notasAdicionales}',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontStyle: FontStyle.italic,
+                                  color: FlutterFlowTheme.of(context).secondaryText,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              if (_datosPagoDoctor!.tienePagoMovil) 'Pago Móvil',
+                              if (_datosPagoDoctor!.tieneTransferencia) 'Transferencia',
+                              if (_datosPagoDoctor!.tieneZelle) 'Zelle',
+                              if (_datosPagoDoctor!.aceptaEfectivo) 'Efectivo en consultorio',
+                            ].map((metodo) {
+                              final sel = _metodoPagoSeleccionado == metodo;
+                              return ChoiceChip(
+                                label: Text(
+                                  metodo,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: sel ? Colors.white : const Color(0xFF0F172A),
+                                  ),
+                                ),
+                                selected: sel,
+                                selectedColor: const Color(0xFF0284C7),
+                                onSelected: (_) => setState(() => _metodoPagoSeleccionado = metodo),
+                              );
+                            }).toList(),
+                          ),
+                          if (_metodoPagoSeleccionado != 'Efectivo en consultorio') ...[
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: _referenciaPagoCtrl,
+                              decoration: InputDecoration(
+                                labelText: 'Nro. de Referencia (Opcional)',
+                                hintText: 'Ej. 00458912',
+                                prefixIcon: const Icon(Icons.tag_rounded, size: 18),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                isDense: true,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: _seleccionarComprobante,
+                                    icon: Icon(
+                                      _comprobanteBytes != null
+                                          ? Icons.check_circle_rounded
+                                          : Icons.upload_file_rounded,
+                                      size: 18,
+                                      color: _comprobanteBytes != null
+                                          ? const Color(0xFF059669)
+                                          : const Color(0xFF0284C7),
+                                    ),
+                                    label: Text(
+                                      _comprobanteFileName != null
+                                          ? 'Captura: $_comprobanteFileName'
+                                          : 'Adjuntar Captura o PDF (máx. 5 MB)',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: _comprobanteBytes != null
+                                            ? const Color(0xFF059669)
+                                            : const Color(0xFF0284C7),
+                                      ),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                                      side: BorderSide(
+                                        color: _comprobanteBytes != null
+                                            ? const Color(0xFF34D399)
+                                            : const Color(0xFFBAE6FD),
+                                      ),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    ),
+                                  ),
+                                ),
+                                if (_comprobanteBytes != null) ...[
+                                  const SizedBox(width: 6),
+                                  IconButton(
+                                    tooltip: 'Quitar comprobante',
+                                    icon: const Icon(Icons.close_rounded, color: Colors.redAccent, size: 20),
+                                    onPressed: () => setState(() {
+                                      _comprobanteBytes = null;
+                                      _comprobanteFileName = null;
+                                    }),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 24),
                   LoadingButton.fullWidth(
                     label: 'Enviar Solicitud de Cita',
@@ -551,6 +901,62 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
                 ],
               ),
             ),
+    );
+  }
+
+  Widget _buildPaymentInfoBox(String title, String details) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0F9FF),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFBAE6FD)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0369A1),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  details,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Copiar datos',
+            icon: const Icon(Icons.copy_rounded, size: 16, color: Color(0xFF0284C7)),
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: '$title: $details'));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Datos de $title copiados'),
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

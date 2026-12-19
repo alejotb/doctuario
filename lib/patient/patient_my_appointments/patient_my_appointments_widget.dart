@@ -55,12 +55,23 @@ class _PatientMyAppointmentsWidgetState
     try {
       final central = DualDatabaseConfig.instance.patientClient;
 
-      // Buscar si el paciente tiene id en tabla pacientes
-      final pacRows = await central.from('pacientes').select('id').eq('id_usuario', uid);
+      // Buscar ficha del usuario y de todos sus familiares dependientes
+      final pacRows = await central
+          .from('pacientes')
+          .select('id, nombre, parentesco, id_usuario_representante')
+          .or('id_usuario.eq.$uid,id_usuario_representante.eq.$uid');
       final List<String> pacienteIds = [uid];
+      final Map<String, Map<String, String>> familiaresMap = {};
       for (final r in pacRows) {
         final idStr = r['id']?.toString();
-        if (idStr != null && !pacienteIds.contains(idStr)) pacienteIds.add(idStr);
+        if (idStr == null || idStr.isEmpty) continue;
+        if (!pacienteIds.contains(idStr)) pacienteIds.add(idStr);
+        if (idStr != uid) {
+          familiaresMap[idStr] = {
+            'nombre': r['nombre']?.toString().trim() ?? 'Familiar',
+            'parentesco': r['parentesco']?.toString().trim() ?? 'Familiar',
+          };
+        }
       }
 
       final List<dynamic> res = await central
@@ -89,6 +100,11 @@ class _PatientMyAppointmentsWidgetState
         if (dId != null && docUsuarios.containsKey(dId)) {
           item['doctor_nombre'] = docUsuarios[dId]?['nombre'];
           item['doctor_foto'] = docUsuarios[dId]?['foto_url'];
+        }
+        final pId = item['id_paciente']?.toString();
+        if (pId != null && familiaresMap.containsKey(pId)) {
+          item['familiar_nombre'] = familiaresMap[pId]!['nombre'];
+          item['familiar_parentesco'] = familiaresMap[pId]!['parentesco'];
         }
         list.add(item);
       }
@@ -375,7 +391,12 @@ class _PatientMyAppointmentsWidgetState
       badgeTexto = isEs ? 'Atendida' : 'Completed';
     }
 
-    return Card(
+            final famNombre = cita['familiar_nombre']?.toString();
+            final famParentesco = cita['familiar_parentesco']?.toString();
+            final estadoPagoCita = (cita['estado_pago_cita'] ?? '').toString().toLowerCase().trim();
+            final refPago = cita['referencia_pago']?.toString().trim();
+
+            return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       elevation: 1.5,
       child: Padding(
@@ -383,6 +404,30 @@ class _PatientMyAppointmentsWidgetState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (famNombre != null && famNombre.isNotEmpty) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEDE9FE),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFC4B5FD)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.family_restroom_rounded, size: 14, color: Color(0xFF6D28D9)),
+                    const SizedBox(width: 6),
+                    Text(
+                      isEs
+                          ? 'Cita para: $famNombre${(famParentesco != null && famParentesco.isNotEmpty) ? " ($famParentesco)" : ""}'
+                          : 'For: $famNombre${(famParentesco != null && famParentesco.isNotEmpty) ? " ($famParentesco)" : ""}',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF5B21B6)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             Row(
               children: [
                 CircleAvatar(
@@ -412,6 +457,57 @@ class _PatientMyAppointmentsWidgetState
                 ),
               ],
             ),
+            if (estadoPagoCita == 'por_verificar' ||
+                estadoPagoCita == 'verificado' ||
+                estadoPagoCita == 'rechazado') ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: estadoPagoCita == 'verificado'
+                      ? const Color(0xFFDCFCE7)
+                      : (estadoPagoCita == 'rechazado'
+                          ? const Color(0xFFFEE2E2)
+                          : const Color(0xFFFEF3C7)),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      estadoPagoCita == 'verificado'
+                          ? Icons.verified_rounded
+                          : (estadoPagoCita == 'rechazado'
+                              ? Icons.error_outline_rounded
+                              : Icons.receipt_long_rounded),
+                      size: 14,
+                      color: estadoPagoCita == 'verificado'
+                          ? const Color(0xFF15803D)
+                          : (estadoPagoCita == 'rechazado'
+                              ? const Color(0xFFB91C1C)
+                              : const Color(0xFFB45309)),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      estadoPagoCita == 'verificado'
+                          ? 'Pago verificado${(refPago != null && refPago.isNotEmpty) ? " • Ref: $refPago" : ""}'
+                          : (estadoPagoCita == 'rechazado'
+                              ? 'Comprobante observado — contacta recepción'
+                              : 'Comprobante en verificación${(refPago != null && refPago.isNotEmpty) ? " • Ref: $refPago" : ""}'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: estadoPagoCita == 'verificado'
+                            ? const Color(0xFF15803D)
+                            : (estadoPagoCita == 'rechazado'
+                                ? const Color(0xFFB91C1C)
+                                : const Color(0xFFB45309)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const Divider(height: 20),
             Row(
               children: [

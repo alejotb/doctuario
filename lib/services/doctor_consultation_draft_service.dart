@@ -21,6 +21,10 @@ class ConsultaBorrador {
   final String medicamentos;
   final String tiempoTratamiento;
   final String diasReposo;
+  final String peso;
+  final String talla;
+  final String frecuenciaRespiratoria;
+  final String? fechaValidez;
   final DateTime fechaActualizacion;
 
   const ConsultaBorrador({
@@ -40,6 +44,10 @@ class ConsultaBorrador {
     this.medicamentos = '',
     this.tiempoTratamiento = '',
     this.diasReposo = '',
+    this.peso = '',
+    this.talla = '',
+    this.frecuenciaRespiratoria = '',
+    this.fechaValidez,
     required this.fechaActualizacion,
   });
 
@@ -60,6 +68,11 @@ class ConsultaBorrador {
         'medicamentos': medicamentos,
         'tiempo_tratamiento': tiempoTratamiento,
         'dias_reposo': diasReposo,
+        'peso': peso,
+        'talla': talla,
+        'frecuencia_respiratoria': frecuenciaRespiratoria,
+        if (fechaValidez != null && fechaValidez!.isNotEmpty)
+          'fecha_validez': fechaValidez,
         'fecha_actualizacion': fechaActualizacion.toUtc().toIso8601String(),
       };
 
@@ -106,6 +119,10 @@ class ConsultaBorrador {
       medicamentos: map['medicamentos']?.toString() ?? '',
       tiempoTratamiento: map['tiempo_tratamiento']?.toString() ?? '',
       diasReposo: map['dias_reposo']?.toString() ?? '',
+      peso: map['peso']?.toString() ?? '',
+      talla: map['talla']?.toString() ?? '',
+      frecuenciaRespiratoria: map['frecuencia_respiratoria']?.toString() ?? '',
+      fechaValidez: map['fecha_validez']?.toString(),
       fechaActualizacion: fecha,
     );
   }
@@ -118,6 +135,9 @@ class ConsultaBorrador {
       textoCompleto.trim().isNotEmpty ||
       medicamentos.trim().isNotEmpty ||
       diasReposo.trim().isNotEmpty ||
+      peso.trim().isNotEmpty ||
+      talla.trim().isNotEmpty ||
+      frecuenciaRespiratoria.trim().isNotEmpty ||
       estudiosSeleccionados.isNotEmpty ||
       examenesSubidos.isNotEmpty;
 }
@@ -152,6 +172,10 @@ class DoctorConsultationDraftService {
     String medicamentos = '',
     String tiempoTratamiento = '',
     String diasReposo = '',
+    String peso = '',
+    String talla = '',
+    String frecuenciaRespiratoria = '',
+    String? fechaValidez,
   }) async {
     final borrador = ConsultaBorrador(
       idCita: idCita,
@@ -170,6 +194,10 @@ class DoctorConsultationDraftService {
       medicamentos: medicamentos,
       tiempoTratamiento: tiempoTratamiento,
       diasReposo: diasReposo,
+      peso: peso,
+      talla: talla,
+      frecuenciaRespiratoria: frecuenciaRespiratoria,
+      fechaValidez: fechaValidez,
       fechaActualizacion: DateTime.now(),
     );
 

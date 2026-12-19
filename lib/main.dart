@@ -181,7 +181,54 @@ class _NavBarPageState extends State<NavBarPage> {
 
     _cargarRol();
     I18nService.instance.addListener(_onLocaleChanged);
-    if (uid != null) NotificationsService.instance.actualizarContadorNoLeidas(uid);
+    NotificationsService.instance.ultimaNotificacionNotifier
+        .addListener(_onNuevaNotificacionRealtime);
+    if (uid != null && uid.isNotEmpty) {
+      NotificationsService.instance.actualizarContadorNoLeidas(uid);
+      NotificationsService.instance.iniciarEscuchaRealtime(uid);
+    }
+  }
+
+  void _onNuevaNotificacionRealtime() {
+    final notif = NotificationsService.instance.ultimaNotificacionNotifier.value;
+    if (notif == null || !mounted) return;
+    final titulo = notif.titulo ?? 'Nueva notificación';
+    final mensaje = notif.mensaje ?? '';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF0F172A),
+        duration: const Duration(seconds: 5),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              titulo,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+            if (mensaje.isNotEmpty)
+              Text(
+                mensaje,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12),
+              ),
+          ],
+        ),
+        action: SnackBarAction(
+          label: 'Ver',
+          textColor: const Color(0xFF38BDF8),
+          onPressed: () {
+            if (mounted) context.pushNamed(NotificationsWidget.routeName);
+          },
+        ),
+      ),
+    );
   }
 
   @override
@@ -200,6 +247,8 @@ class _NavBarPageState extends State<NavBarPage> {
   @override
   void dispose() {
     I18nService.instance.removeListener(_onLocaleChanged);
+    NotificationsService.instance.ultimaNotificacionNotifier
+        .removeListener(_onNuevaNotificacionRealtime);
     super.dispose();
   }
 

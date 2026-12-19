@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '/backend/supabase/supabase.dart';
+import '/services/doctor_subscription_service.dart';
 import '/services/emergency_appointment_service.dart';
 import '/services/i18n_service.dart';
+import '/services/payment_proof_service.dart';
 import '/doctors/doctor_agenda_panel/dialogs/appointment_studies_procedures_modal.dart';
 
 /// Modal detallado para que las secretarias visualicen los datos principales
@@ -246,6 +249,22 @@ class SecretaryPatientDetailModal extends StatelessWidget {
                     if (cita.motivo != null && cita.motivo!.trim().isNotEmpty)
                       _buildInfoTile(Icons.notes_rounded, isEs ? 'Motivo / Síntomas' : 'Reason / Symptoms', cita.motivo!.trim()),
 
+                    // 4.5 Verificación de Comprobante de Pago (Opcional)
+                    if ((cita.comprobantePagoUrl != null && cita.comprobantePagoUrl!.trim().isNotEmpty) ||
+                        (cita.referenciaPago != null && cita.referenciaPago!.trim().isNotEmpty) ||
+                        cita.estadoPagoCita == 'por_verificar' ||
+                        cita.estadoPagoCita == 'verificado' ||
+                        cita.estadoPagoCita == 'rechazado') ...[
+                      const SizedBox(height: 12),
+                      const Divider(),
+                      const SizedBox(height: 10),
+                      _PaymentVerificationSection(
+                        cita: cita,
+                        isEs: isEs,
+                        onActualizado: onActualizar,
+                      ),
+                    ],
+
                     const SizedBox(height: 18),
 
                     // 5. Botones de Acción Rápida
@@ -393,6 +412,348 @@ class SecretaryPatientDetailModal extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
       child: Text(text, style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.bold)),
+    );
+  }
+}
+
+class _PaymentVerificationSection extends StatefulWidget {
+  final CitasRow cita;
+  final bool isEs;
+  final VoidCallback? onActualizado;
+
+  const _PaymentVerificationSection({
+    required this.cita,
+    required this.isEs,
+    this.onActualizado,
+  });
+
+  @override
+  State<_PaymentVerificationSection> createState() =>
+      _PaymentVerificationSectionState();
+}
+
+class _PaymentVerificationSectionState
+    extends State<_PaymentVerificationSection> {
+  late String _estadoPago;
+  bool _cargandoUrl = false;
+  bool _procesando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _estadoPago = widget.cita.estadoPagoCita ?? 'sin_comprobante';
+  }
+
+  Future<void> _verComprobante() async {
+    final path = widget.cita.comprobantePagoUrl;
+    if (path == null || path.trim().isEmpty) return;
+    setState(() => _cargandoUrl = true);
+    try {
+      final signedUrl = await PaymentProofService.instance
+          .obtenerUrlFirmadaComprobante(path);
+      if (!mounted) return;
+      if (signedUrl == null || signedUrl.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No se pudo obtener el enlace seguro del comprobante.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
+
+      final isPdf = path.toLowerCase().contains('.pdf');
+      if (isPdf) {
+        final uri = Uri.tryParse(signedUrl);
+        if (uri != null) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+        return;
+      }
+
+      await showDialog(
+        context: context,
+        builder: (ctx) => Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 520, maxHeight: 620),
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      widget.isEs ? 'Comprobante de Pago' : 'Payment Receipt',
+                      style: GoogleFonts.mooli(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Flexible(
+                  child: InteractiveViewer(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        signedUrl,
+                        fit: BoxFit.contain,
+                        loadingBuilder: (context, child, progress) {
+                          if (progress == null) return child;
+                          return const SizedBox(
+                            height: 240,
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        },
+                        errorBuilder: (_, __, ___) => const Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'No se pudo renderizar la vista previa. Usa "Abrir enlace" para verlo.',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final uri = Uri.tryParse(signedUrl);
+                      if (uri != null) {
+                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      }
+                    },
+                    icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                    label: const Text('Abrir en nueva pestaña'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _cargandoUrl = false);
+    }
+  }
+
+  Future<void> _cambiarEstadoPago(bool aprobar) async {
+    if (DoctorSubscriptionService.instance.isReadOnly) {
+      DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context);
+      return;
+    }
+
+    String? motivoRechazo;
+    if (!aprobar) {
+      final ctrl = TextEditingController();
+      final confirmar = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          title: const Text('Rechazar Comprobante'),
+          content: TextField(
+            controller: ctrl,
+            maxLines: 2,
+            decoration: const InputDecoration(
+              labelText: 'Motivo (opcional)',
+              hintText: 'Ej. Referencia no localizada o monto incompleto',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE11D48),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Rechazar'),
+            ),
+          ],
+        ),
+      );
+      if (confirmar != true) return;
+      motivoRechazo = ctrl.text.trim();
+    }
+
+    setState(() => _procesando = true);
+    try {
+      final ok = await PaymentProofService.instance.verificarComprobanteCita(
+        idCita: widget.cita.id,
+        idPaciente: widget.cita.idPaciente,
+        aprobar: aprobar,
+        motivoRechazo: motivoRechazo,
+      );
+      if (!mounted) return;
+      if (ok) {
+        setState(() => _estadoPago = aprobar ? 'verificado' : 'rechazado');
+        widget.onActualizado?.call();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              aprobar
+                  ? '✅ Comprobante verificado y paciente notificado.'
+                  : '⚠️ Comprobante marcado como observado/rechazado.',
+            ),
+            backgroundColor:
+                aprobar ? const Color(0xFF059669) : const Color(0xFFD97706),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No se pudo actualizar el estado del comprobante.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _procesando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorEstado = _estadoPago == 'verificado'
+        ? const Color(0xFF059669)
+        : (_estadoPago == 'rechazado'
+            ? const Color(0xFFE11D48)
+            : const Color(0xFFD97706));
+    final textoEstado = _estadoPago == 'verificado'
+        ? (widget.isEs ? 'PAGO VERIFICADO' : 'PAYMENT VERIFIED')
+        : (_estadoPago == 'rechazado'
+            ? (widget.isEs ? 'COMPROBANTE RECHAZADO' : 'RECEIPT REJECTED')
+            : (widget.isEs ? 'POR VERIFICAR' : 'PENDING REVIEW'));
+
+    final tieneArchivo = widget.cita.comprobantePagoUrl != null &&
+        widget.cita.comprobantePagoUrl!.trim().isNotEmpty;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colorEstado.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colorEstado.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.receipt_long_rounded, size: 18, color: colorEstado),
+                  const SizedBox(width: 6),
+                  Text(
+                    widget.isEs ? 'Comprobante de Pago' : 'Payment Proof',
+                    style: GoogleFonts.mooli(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: colorEstado.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  textoEstado,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: colorEstado,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (widget.cita.metodoPago != null && widget.cita.metodoPago!.trim().isNotEmpty)
+            Text(
+              'Método: ${widget.cita.metodoPago}',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+            ),
+          if (widget.cita.referenciaPago != null && widget.cita.referenciaPago!.trim().isNotEmpty)
+            Text(
+              'Referencia: ${widget.cita.referenciaPago}',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+            ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (tieneArchivo)
+                OutlinedButton.icon(
+                  onPressed: _cargandoUrl ? null : _verComprobante,
+                  icon: _cargandoUrl
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.visibility_outlined, size: 16),
+                  label: Text(
+                    widget.isEs ? 'Ver Captura' : 'View Receipt',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF0284C7),
+                    side: const BorderSide(color: Color(0xFFBAE6FD)),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  ),
+                ),
+              if (_estadoPago != 'verificado')
+                ElevatedButton.icon(
+                  onPressed: _procesando ? null : () => _cambiarEstadoPago(true),
+                  icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
+                  label: Text(
+                    widget.isEs ? 'Verificar Pago' : 'Verify Payment',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF059669),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                ),
+              if (_estadoPago != 'rechazado')
+                OutlinedButton.icon(
+                  onPressed: _procesando ? null : () => _cambiarEstadoPago(false),
+                  icon: const Icon(Icons.cancel_outlined, size: 16),
+                  label: Text(
+                    widget.isEs ? 'Rechazar' : 'Reject',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFE11D48),
+                    side: const BorderSide(color: Color(0xFFFECDD3)),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

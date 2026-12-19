@@ -451,6 +451,10 @@ class _DoctorConsultasRealizadasWidgetState
     final medsHistoria = datosExtra['medicamentos']?.toString().trim();
     final tiempoTrat = datosExtra['tiempo_tratamiento']?.toString().trim();
     final diasReposo = datosExtra['dias_reposo']?.toString().trim();
+    final validoHastaRaw = datosExtra['valido_hasta']?.toString().trim();
+    final fechaValidez = (validoHastaRaw != null && validoHastaRaw.isNotEmpty)
+        ? DateTime.tryParse(validoHastaRaw)?.toLocal()
+        : null;
     final notasLimpias = (c.notasMedicas != null && !c.notasMedicas!.trim().startsWith('{'))
         ? c.notasMedicas!.trim()
         : null;
@@ -479,6 +483,7 @@ class _DoctorConsultasRealizadasWidgetState
       tiempoTratamiento: (tiempoTrat != null && tiempoTrat.isNotEmpty) ? tiempoTrat : null,
       diasReposo: (diasReposo != null && diasReposo.isNotEmpty) ? diasReposo : null,
       fecha: c.fechaHora ?? DateTime.now(),
+      fechaValidez: fechaValidez,
     );
   }
 

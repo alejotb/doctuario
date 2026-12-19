@@ -12,6 +12,10 @@ class _VitalRecord {
   final String fc;
   final String temp;
   final String spo2;
+  final String fr;
+  final String peso;
+  final String talla;
+  final String imc;
 
   const _VitalRecord({
     required this.fecha,
@@ -20,10 +24,24 @@ class _VitalRecord {
     required this.fc,
     required this.temp,
     required this.spo2,
+    this.fr = '',
+    this.peso = '',
+    this.talla = '',
+    this.imc = '',
   });
 
   bool get tieneDatos =>
-      pa.isNotEmpty || fc.isNotEmpty || temp.isNotEmpty || spo2.isNotEmpty;
+      pa.isNotEmpty ||
+      fc.isNotEmpty ||
+      temp.isNotEmpty ||
+      spo2.isNotEmpty ||
+      fr.isNotEmpty ||
+      peso.isNotEmpty ||
+      talla.isNotEmpty ||
+      imc.isNotEmpty;
+
+  bool get tieneAntropometria =>
+      fr.isNotEmpty || peso.isNotEmpty || talla.isNotEmpty || imc.isNotEmpty;
 }
 
 /// Componente modular: Pestaña de Signos Vitales de Consulta, Historial Cronológico y Triaje Preconsulta.
@@ -65,6 +83,10 @@ class PatientVitalsTab extends StatelessWidget {
       fc: (m['fc']?.toString() ?? '').trim(),
       temp: (m['temp']?.toString() ?? '').trim(),
       spo2: (m['spo2']?.toString() ?? '').trim(),
+      fr: (m['fr']?.toString() ?? '').trim(),
+      peso: (m['peso']?.toString() ?? '').trim(),
+      talla: (m['talla']?.toString() ?? '').trim(),
+      imc: (m['imc']?.toString() ?? '').trim(),
     );
     return rec.tieneDatos ? rec : null;
   }
@@ -75,17 +97,26 @@ class PatientVitalsTab extends StatelessWidget {
     String origen,
   ) {
     if (examenFisico == null || examenFisico.trim().isEmpty) return null;
-    String pa = '', fc = '', temp = '', spo2 = '';
+    String pa = '', fc = '', temp = '', spo2 = '', fr = '', peso = '', talla = '', imc = '';
     for (final part in examenFisico.split('|')) {
       final p = part.trim();
-      if (p.toUpperCase().startsWith('PA:')) {
+      final up = p.toUpperCase();
+      if (up.startsWith('PA:')) {
         pa = p.substring(3).trim();
-      } else if (p.toUpperCase().startsWith('FC:')) {
+      } else if (up.startsWith('FC:')) {
         fc = p.substring(3).trim();
-      } else if (p.toUpperCase().startsWith('T:')) {
+      } else if (up.startsWith('T:')) {
         temp = p.substring(2).trim();
-      } else if (p.toUpperCase().startsWith('SPO2:')) {
+      } else if (up.startsWith('SPO2:')) {
         spo2 = p.substring(5).trim();
+      } else if (up.startsWith('FR:')) {
+        fr = p.substring(3).trim();
+      } else if (up.startsWith('PESO:')) {
+        peso = p.substring(5).trim();
+      } else if (up.startsWith('TALLA:')) {
+        talla = p.substring(6).trim();
+      } else if (up.startsWith('IMC:')) {
+        imc = p.substring(4).trim();
       }
     }
     final rec = _VitalRecord(
@@ -95,6 +126,10 @@ class PatientVitalsTab extends StatelessWidget {
       fc: fc,
       temp: temp,
       spo2: spo2,
+      fr: fr,
+      peso: peso,
+      talla: talla,
+      imc: imc,
     );
     return rec.tieneDatos ? rec : null;
   }
@@ -298,6 +333,39 @@ class PatientVitalsTab extends StatelessWidget {
                   Icons.air_rounded,
                   const Color(0xFF0284C7),
                 ),
+                if (ultimoSigno.tieneAntropometria) ...[
+                  _buildVitalCard(
+                    'Frec. Respiratoria',
+                    ultimoSigno.fr,
+                    ultimoSigno.fr.toLowerCase().contains('rpm') ? '' : 'rpm',
+                    Icons.wind_power_rounded,
+                    const Color(0xFF0D9488),
+                  ),
+                  _buildVitalCard(
+                    'Peso',
+                    ultimoSigno.peso,
+                    ultimoSigno.peso.toLowerCase().contains('kg') ? '' : 'kg',
+                    Icons.monitor_weight_outlined,
+                    const Color(0xFF4F46E5),
+                  ),
+                  _buildVitalCard(
+                    'Talla',
+                    ultimoSigno.talla,
+                    ultimoSigno.talla.toLowerCase().contains('cm') ||
+                            ultimoSigno.talla.toLowerCase().contains('m')
+                        ? ''
+                        : 'cm',
+                    Icons.height_rounded,
+                    const Color(0xFF7C3AED),
+                  ),
+                  _buildVitalCard(
+                    'IMC',
+                    ultimoSigno.imc,
+                    '',
+                    Icons.calculate_outlined,
+                    const Color(0xFF059669),
+                  ),
+                ],
               ],
             ),
             if (historialSignos.length > 1) ...[
@@ -318,6 +386,10 @@ class PatientVitalsTab extends StatelessWidget {
                   if (r.fc.isNotEmpty) 'FC: ${r.fc}',
                   if (r.temp.isNotEmpty) 'T: ${r.temp}',
                   if (r.spo2.isNotEmpty) 'SpO2: ${r.spo2}',
+                  if (r.fr.isNotEmpty) 'FR: ${r.fr}',
+                  if (r.peso.isNotEmpty) 'Peso: ${r.peso}',
+                  if (r.talla.isNotEmpty) 'Talla: ${r.talla}',
+                  if (r.imc.isNotEmpty) 'IMC: ${r.imc}',
                 ].join('  •  ');
                 return Container(
                   margin: const EdgeInsets.only(bottom: 6),

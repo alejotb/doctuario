@@ -475,6 +475,7 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
                     doctoresInfoMap: _doctoresInfoMap,
                     idDoctorActual: widget.idDoctor,
                     onNuevaHistoria: _abrirDialogoNuevaHistoria,
+                    onActualizado: _cargarDetalles,
                   ),
                   PatientStudiesTab(
                     examenes: _examenesMedicos,

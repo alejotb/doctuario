@@ -6,6 +6,7 @@ import '/backend/supabase/supabase.dart';
 import '/components/change_password_dialog.dart';
 import '/doctors/components/doctor_gemini_config_dialog.dart';
 import '/doctors/components/doctor_logo_config_dialog.dart';
+import '/doctors/components/doctor_payment_config_dialog.dart';
 import '/doctors/components/doctor_solo_mode_dialog.dart';
 import '/doctors/components/doctor_studies_config_dialog.dart';
 import '/doctors/components/doctor_support_dialog.dart';
@@ -426,6 +427,14 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
             title: isEs ? 'Estudios y Procedimientos en Consulta' : 'In-Office Studies & Procedures',
             subtitle: isEs ? 'Configura qué estudios realizas y el tiempo que suman' : 'Configure procedures & additional time',
             onTap: () { if (uid.isNotEmpty) DoctorStudiesConfigDialog.show(context, idDoctor: uid); },
+          ),
+          const Divider(height: 1.0, indent: 56.0),
+          _buildTile(
+            icon: Icons.account_balance_wallet_rounded,
+            iconColor: const Color(0xFF0D9488),
+            title: isEs ? 'Datos de Pago (Pago Móvil / Transferencia / Zelle)' : 'Clinic Payment Methods',
+            subtitle: isEs ? 'Opcional: cuentas para que el paciente adjunte comprobante' : 'Optional: payment details for patient receipts',
+            onTap: () { if (uid.isNotEmpty) DoctorPaymentConfigDialog.show(context, idDoctor: uid); },
           ),
           const Divider(height: 1.0, indent: 56.0),
           _buildTile(

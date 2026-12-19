@@ -424,8 +424,34 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                                   Text(horaStr, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0284C7))),
-                                  if (c.llegadaConfirmada == true) const Icon(Icons.check_circle, size: 11, color: Color(0xFF10B981))
-                                  else if (esSobrecita) const Icon(Icons.hourglass_top_rounded, size: 11, color: Color(0xFFD97706)),
+                                  Row(mainAxisSize: MainAxisSize.min, children: [
+                                    if (c.estadoPagoCita == 'por_verificar')
+                                      const Tooltip(
+                                        message: 'Comprobante de pago por verificar',
+                                        child: Padding(
+                                          padding: EdgeInsets.only(right: 4),
+                                          child: Icon(Icons.receipt_long_rounded, size: 12, color: Color(0xFFD97706)),
+                                        ),
+                                      )
+                                    else if (c.estadoPagoCita == 'verificado')
+                                      const Tooltip(
+                                        message: 'Pago verificado',
+                                        child: Padding(
+                                          padding: EdgeInsets.only(right: 4),
+                                          child: Icon(Icons.verified_rounded, size: 12, color: Color(0xFF059669)),
+                                        ),
+                                      )
+                                    else if (c.estadoPagoCita == 'rechazado')
+                                      const Tooltip(
+                                        message: 'Comprobante rechazado',
+                                        child: Padding(
+                                          padding: EdgeInsets.only(right: 4),
+                                          child: Icon(Icons.report_problem_rounded, size: 12, color: Color(0xFFE11D48)),
+                                        ),
+                                      ),
+                                    if (c.llegadaConfirmada == true) const Icon(Icons.check_circle, size: 11, color: Color(0xFF10B981))
+                                    else if (esSobrecita) const Icon(Icons.hourglass_top_rounded, size: 11, color: Color(0xFFD97706)),
+                                  ]),
                                 ]),
                                 const SizedBox(height: 2),
                                 Text(pac?.nombre ?? 'Paciente', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),

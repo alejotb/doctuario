@@ -22,6 +22,7 @@ class MedicalPrintPreviewDialog extends StatefulWidget {
   final String? indicacionesAdicionales;
   final String? diasReposo;
   final DateTime fecha;
+  final DateTime? fechaValidez;
 
   const MedicalPrintPreviewDialog({
     super.key,
@@ -40,6 +41,7 @@ class MedicalPrintPreviewDialog extends StatefulWidget {
     this.indicacionesAdicionales,
     this.diasReposo,
     required this.fecha,
+    this.fechaValidez,
   });
 
   static Future<void> show(
@@ -59,6 +61,7 @@ class MedicalPrintPreviewDialog extends StatefulWidget {
     String? indicacionesAdicionales,
     String? diasReposo,
     DateTime? fecha,
+    DateTime? fechaValidez,
   }) {
     return showDialog(
       context: context,
@@ -79,6 +82,7 @@ class MedicalPrintPreviewDialog extends StatefulWidget {
         indicacionesAdicionales: indicacionesAdicionales,
         diasReposo: diasReposo,
         fecha: fecha ?? DateTime.now(),
+        fechaValidez: fechaValidez,
       ),
     );
   }
@@ -228,6 +232,9 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
 
   Future<void> _ejecutarImpresion(BuildContext context) async {
     final fechaStr = DateFormat('dd/MM/yyyy HH:mm', 'es').format(widget.fecha);
+    final validoHastaStr = widget.fechaValidez != null
+        ? DateFormat('dd/MM/yyyy', 'es').format(widget.fechaValidez!)
+        : null;
     final folioStr =
         'DOC-${widget.fecha.millisecondsSinceEpoch.toString().substring(7)}';
 
@@ -241,6 +248,7 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
       pacienteNombre: widget.pacienteNombre,
       pacienteIdentificacion: widget.pacienteIdentificacion,
       fechaStr: fechaStr,
+      validoHastaStr: validoHastaStr,
       folioStr: folioStr,
       cuerpoTexto: _construirCuerpoTexto(),
       esMediaHoja: _esMediaHoja,
@@ -265,6 +273,9 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
   @override
   Widget build(BuildContext context) {
     final fechaStr = DateFormat('dd/MM/yyyy HH:mm', 'es').format(widget.fecha);
+    final validoHastaStr = widget.fechaValidez != null
+        ? DateFormat('dd/MM/yyyy', 'es').format(widget.fechaValidez!)
+        : null;
     final folioStr =
         'DOC-${widget.fecha.millisecondsSinceEpoch.toString().substring(7)}';
 
@@ -450,10 +461,31 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
                                   ),
                                 ),
                                 Text(
-                                  'Fecha: $fechaStr',
+                                  'Emisión: $fechaStr',
                                   style: const TextStyle(
                                       fontSize: 11, color: Color(0xFF64748B)),
                                 ),
+                                if (validoHastaStr != null) ...[
+                                  const SizedBox(height: 4),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFEF3C7),
+                                      borderRadius: BorderRadius.circular(5),
+                                      border: Border.all(
+                                          color: const Color(0xFFFCD34D)),
+                                    ),
+                                    child: Text(
+                                      'Válido hasta: $validoHastaStr',
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF92400E),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ],

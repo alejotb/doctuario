@@ -67,6 +67,9 @@ class AppointmentSyncService {
     String? motivo,
     int duracionMinutos = 30,
     bool tratoEspecial = false,
+    String? comprobantePagoUrl,
+    String? referenciaPago,
+    String? metodoPago,
   }) async {
     final fechaHoraIso = fechaHora.toUtc().toIso8601String();
     final motivoFinal = (motivo != null && motivo.trim().isNotEmpty)
@@ -88,6 +91,12 @@ class AppointmentSyncService {
           'p_motivo': motivoFinal,
           'p_duracion_minutos': duracionMinutos,
           'p_trato_especial': tratoEspecial,
+          if (comprobantePagoUrl != null && comprobantePagoUrl.trim().isNotEmpty)
+            'p_comprobante_pago_url': comprobantePagoUrl.trim(),
+          if (referenciaPago != null && referenciaPago.trim().isNotEmpty)
+            'p_referencia_pago': referenciaPago.trim(),
+          if (metodoPago != null && metodoPago.trim().isNotEmpty)
+            'p_metodo_pago': metodoPago.trim(),
         },
       );
 

@@ -72,4 +72,7 @@ class DoctoresRow extends SupabaseDataRow {
   dynamic get estudiosConfigurados => getField<dynamic>('estudios_configurados');
   set estudiosConfigurados(dynamic value) =>
       setField<dynamic>('estudios_configurados', value);
+
+  dynamic get datosPago => getField<dynamic>('datos_pago');
+  set datosPago(dynamic value) => setField<dynamic>('datos_pago', value);
 }
