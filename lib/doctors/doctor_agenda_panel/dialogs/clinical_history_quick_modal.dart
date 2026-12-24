@@ -578,7 +578,15 @@ class _ClinicalHistoryQuickModalState
     final diag = _diagCtrl.text.trim().isNotEmpty ? _diagCtrl.text.trim() : (widget.cita.motivo ?? 'Consulta Médica');
     final sint = _sintomasCtrl.text.trim().isNotEmpty ? _sintomasCtrl.text.trim() : 'Paciente en consulta';
     setState(() => _isSaving = true);
-    final res = await GeminiAiService.instance.generateClinicalSummary(sintomas: sint, diagnostico: diag, examen: _examenCtrl.text.trim());
+    final res = await GeminiAiService.instance.generateClinicalSummary(
+      sintomas: sint,
+      diagnostico: diag,
+      examen: _examenCtrl.text.trim(),
+      patientName: widget.paciente?.nombre,
+      patientCedula: widget.paciente?.cedula,
+      patientPhone: widget.paciente?.telefono,
+      patientEmail: widget.paciente?.email,
+    );
     if (mounted) {
       setState(() => _isSaving = false);
       if (res != null && res.isNotEmpty) {
@@ -604,7 +612,14 @@ class _ClinicalHistoryQuickModalState
     final diag = _diagCtrl.text.trim().isNotEmpty ? _diagCtrl.text.trim() : (widget.cita.motivo ?? 'Consulta Médica');
     final sint = _sintomasCtrl.text.trim().isNotEmpty ? _sintomasCtrl.text.trim() : 'Malestar general';
     setState(() => _isSaving = true);
-    final sug = await GeminiAiService.instance.suggestPrescription(diagnostico: diag, sintomas: sint);
+    final sug = await GeminiAiService.instance.suggestPrescription(
+      diagnostico: diag,
+      sintomas: sint,
+      patientName: widget.paciente?.nombre,
+      patientCedula: widget.paciente?.cedula,
+      patientPhone: widget.paciente?.telefono,
+      patientEmail: widget.paciente?.email,
+    );
     if (mounted) {
       setState(() => _isSaving = false);
       if (sug != null) {

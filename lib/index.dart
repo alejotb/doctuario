@@ -14,7 +14,6 @@ export '/singup_login_screens/login1/login1_widget.dart' show Login1Widget;
 export '/singup_login_screens/forgot_password/forgot_password_widget.dart'
     show ForgotPasswordWidget;
 export '/doctors/doctors_list/doctors_list_widget.dart' show DoctorsListWidget;
-export '/doctors/item/item_widget.dart' show ItemWidget;
 export '/my_account/my_appointment/my_appointment_widget.dart'
     show MyAppointmentWidget;
 export '/doctors/doctor_specialities/doctor_specialities_widget.dart'
@@ -32,36 +31,13 @@ export '/my_account/request_support/request_support_widget.dart'
 export '/my_account/help/help_widget.dart' show HelpWidget;
 export '/my_account/frequently_asked_questions/frequently_asked_questions_widget.dart'
     show FrequentlyAskedQuestionsWidget;
-export '/my_account/invite_friends/invite_friends_widget.dart'
-    show InviteFriendsWidget;
 export '/my_account/logout/logout_widget.dart' show LogoutWidget;
-export '/my_account/other_notifications/other_notifications_widget.dart'
-    show OtherNotificationsWidget;
 export '/my_account/favorite_doctor/favorite_doctor_widget.dart'
     show FavoriteDoctorWidget;
-export '/appointments/book_appointment/book_appointment_widget.dart'
-    show BookAppointmentWidget;
-export '/appointments/patient_details/patient_details_widget.dart'
-    show PatientDetailsWidget;
-export '/appointments/profile_summary/profile_summary_widget.dart'
-    show ProfileSummaryWidget;
-export '/appointments/payment_successful/payment_successful_widget.dart'
-    show PaymentSuccessfulWidget;
-export '/appointments/view_details/view_details_widget.dart'
-    show ViewDetailsWidget;
-export '/appointments/cancel_booking/cancel_booking_widget.dart'
-    show CancelBookingWidget;
-export '/appointments/cancelappointment/cancelappointment_widget.dart'
-    show CancelappointmentWidget;
-export '/appointments/review/review_widget.dart' show ReviewWidget;
-export '/appointments/session/session_widget.dart' show SessionWidget;
 export '/doctors/category_list/category_list_widget.dart'
     show CategoryListWidget;
 export '/my_account/create_profile/create_profile_widget.dart'
     show CreateProfileWidget;
-export '/new_pages/my_results/my_results_widget.dart' show MyResultsWidget;
-export '/new_pages/patient_profile/patient_profile_widget.dart'
-    show PatientProfileWidget;
 
 // New Medical System Pages
 export '/doctors/doctor_agenda_panel/doctor_agenda_panel_widget.dart'

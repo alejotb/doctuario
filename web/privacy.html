@@ -174,7 +174,7 @@
   <header>
     <div class="header-container">
       <a href="/" class="brand">
-        <img src="assets/images/Doctuario_logo.png" alt="Doctuario Logo">
+        <img src="icons/Icon-192.png" alt="Doctuario Logo">
         <span>Doctuario</span>
       </a>
       <div class="header-links">
@@ -189,20 +189,20 @@
       <div class="doc-header">
         <div class="badge-updated">Documento Legal Oficial</div>
         <h1>Política de Privacidad</h1>
-        <div class="doc-meta">Última actualización: 15 de Octubre de 2026 &bull; Versión 1.0 &bull; Ámbito: Doctuario.com</div>
+        <div class="doc-meta">Última actualización: Diciembre de 2026 &bull; Versión 2.1 &bull; Ámbito: doctuario.com / prontudoc.com</div>
       </div>
 
-      <p>Bienvenido a <strong>Doctuario</strong> (accesible en <a href="https://Doctuario.com" style="color: var(--primary);">Doctuario.com</a> y en sus aplicaciones móviles). Nos tomamos muy en serio la confidencialidad, la seguridad y la protección de los datos personales y de salud de nuestros pacientes y profesionales de la medicina.</p>
+      <p>Bienvenido a <strong>Doctuario</strong> (accesible en <a href="https://doctuario.com" style="color: var(--primary);">doctuario.com</a> y en sus aplicaciones móviles). Nos tomamos muy en serio la confidencialidad, la seguridad y la protección de los datos personales y de salud de nuestros pacientes y profesionales de la medicina.</p>
 
       <h2>1. Responsable del Tratamiento de Datos</h2>
-      <p>El responsable del tratamiento de los datos es la plataforma tecnológica <strong>Doctuario</strong>, dedicada a la administración de expedientes clínicos, teleconsulta, gestión de agendas y citas de salud.</p>
-      <p>Correo de contacto oficial de privacidad: <strong>soporte@Doctuario.com</strong>.</p>
+      <p>El responsable del tratamiento de los datos es la plataforma tecnológica <strong>Doctuario</strong>, dedicada a la administración de expedientes clínicos, gestión de agendas, estudios médicos y citas de salud presenciales.</p>
+      <p>Correo de contacto oficial de privacidad: <strong>soporte@doctuario.com</strong>.</p>
 
       <h2>2. Información que Recopilamos</h2>
       <p>Recopilamos únicamente los datos necesarios para brindar y mantener seguros nuestros servicios de atención sanitaria:</p>
       <ul>
         <li><strong>Datos de Identificación y Contacto:</strong> Nombre y apellidos, dirección de correo electrónico, número de teléfono, documento de identificación o cédula profesional.</li>
-        <li><strong>Datos Clínicos y de Consulta:</strong> Motivo de consulta médica, antecedentes clínicos proporcionados voluntariamente, fechas y registros de citas médicas, notas y evoluciones clínicas cargadas por el médico tratante.</li>
+        <li><strong>Datos Sensibles de Salud y Consulta:</strong> Motivo de consulta médica, alergias, antecedentes clínicos, signos vitales, resultados de exámenes médicos, diagnósticos, récipes y evoluciones clínicas registradas por el médico tratante o proporcionadas voluntariamente por el paciente.</li>
         <li><strong>Información Técnica y de Seguridad:</strong> Dirección IP anonimizada, identificadores de sesión, tipo de navegador y registros de auditoría de inicio de sesión para prevenir accesos no autorizados.</li>
       </ul>
 
@@ -214,7 +214,7 @@
       <h2>3. Finalidad del Tratamiento de Datos</h2>
       <p>Sus datos se utilizan estrictamente para las siguientes finalidades operativas:</p>
       <ul>
-        <li>Permitir la reserva, confirmación, recordatorio y reprogramación de citas médicas.</li>
+        <li>Permitir la reserva, confirmación, recordatorio por correo electrónico y reprogramación de citas médicas.</li>
         <li>Permitir a los médicos tratantes llevar un expediente clínico digital seguro, confidencial y accesible en tiempo real.</li>
         <li>Facilitar el envío de comunicaciones de seguridad de la cuenta (como restablecimiento de contraseñas y avisos de acceso).</li>
         <li>Garantizar el cumplimiento de las normativas de confidencialidad y ética médica.</li>
@@ -224,11 +224,19 @@
       <p>Doctuario implementa estándares de seguridad de grado médico:</p>
       <ul>
         <li><strong>Cifrado en tránsito:</strong> Todas las conexiones utilizan HTTPS con certificados SSL/TLS de 256 bits.</li>
-        <li><strong>Cifrado en reposo:</strong> La base de datos y archivos adjuntos se almacenan cifrados.</li>
-        <li><strong>Aislamiento de historias clínicas:</strong> Cada consultorio o médico opera con aislamiento estricto de base de datos (tenancy multi-inquilino) impidiendo el acceso cruzado entre profesionales no autorizados.</li>
+        <li><strong>Cifrado en reposo:</strong> La base de datos y los archivos clínicos adjuntos se almacenan en contenedores privados con enlaces firmados temporales.</li>
+        <li><strong>Aislamiento de historias clínicas:</strong> Políticas de seguridad a nivel de fila (RLS) impiden el acceso cruzado entre consultorios y profesionales no autorizados.</li>
       </ul>
 
-      <h2>5. Derechos del Usuario (ARCO / GDPR)</h2>
+      <h2>5. Consentimiento para Datos Sensibles de Salud y Uso Opcional de Inteligencia Artificial</h2>
+      <p>El tratamiento de datos sensibles de salud requiere su consentimiento expreso e informado al momento de crear su cuenta. Asimismo, informamos de forma transparente sobre las herramientas opcionales de apoyo documental con IA:</p>
+      <ul>
+        <li><strong>Uso Opcional por el Médico (BYOK):</strong> El médico tratante puede activar opcionalmente herramientas de asistencia de redacción basadas en Google Gemini mediante su propia clave API.</li>
+        <li><strong>Anonimización Automática Previa:</strong> Antes de enviar notas o resúmenes clínicos a proveedores externos de IA, Doctuario elimina automáticamente datos de identificación directa del paciente (nombre completo, cédula/DNI, teléfono y correo electrónico).</li>
+        <li><strong>Criterio Médico Humano:</strong> La inteligencia artificial nunca diagnostica ni prescribe de forma autónoma; el profesional tratante revisa, valida y firma bajo su exclusiva responsabilidad todo acto médico.</li>
+      </ul>
+
+      <h2>6. Derechos del Usuario (ARCO / GDPR)</h2>
       <p>Usted tiene derecho a:</p>
       <ul>
         <li><strong>Acceder</strong> a los datos personales que conservamos sobre usted.</li>
@@ -237,12 +245,12 @@
         <li><strong>Revocar</strong> el consentimiento de acceso otorgado a través de servicios de terceros (como Google).</li>
       </ul>
 
-      <h2>6. Contacto y Consultas</h2>
+      <h2>7. Contacto y Consultas</h2>
       <p>Si tiene cualquier duda sobre esta Política de Privacidad o desea ejercer alguno de sus derechos, comuníquese directamente con nuestro equipo de soporte:</p>
       <div class="callout">
         <strong>Atención de Privacidad Doctuario</strong><br>
-        Correo electrónico: <a href="mailto:soporte@Doctuario.com" style="color: #166534; font-weight: bold;">soporte@Doctuario.com</a><br>
-        Sitio Web: <a href="https://Doctuario.com" style="color: #166534;">https://Doctuario.com</a>
+        Correo electrónico: <a href="mailto:soporte@doctuario.com" style="color: #166534; font-weight: bold;">soporte@doctuario.com</a><br>
+        Sitio Web: <a href="https://doctuario.com" style="color: #166534;">https://doctuario.com</a>
       </div>
     </div>
   </main>

@@ -33,6 +33,7 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
   final scaffoldKey = GlobalKey<ScaffoldState>();
   bool _isGoogleLoading = false;
   bool _isLoading = false;
+  bool _acceptedHealthConsent = false;
   late String _selectedRol;
   StreamSubscription<AuthState>? _authSub;
 
@@ -101,8 +102,25 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
     );
   }
 
+  bool _validarConsentimientoSalud() {
+    if (_acceptedHealthConsent) return true;
+    final isEs = I18nService.instance.isSpanish;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: FlutterFlowTheme.of(context).error,
+        content: Text(
+          isEs
+              ? 'Debes aceptar el consentimiento de tratamiento de datos de salud y la Política de Privacidad para continuar.'
+              : 'You must accept the sensitive health data consent and Privacy Policy to continue.',
+        ),
+      ),
+    );
+    return false;
+  }
+
   Future<void> _crearCuenta() async {
     final i18n = I18nService.instance;
+    if (!_validarConsentimientoSalud()) return;
     final fullName = _model.phoneNumberTextController.text.trim();
     if (fullName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: FlutterFlowTheme.of(context).error, content: Text(i18n.isSpanish ? 'Por favor ingresa tu nombre completo.' : 'Please enter your full name.')));
@@ -150,7 +168,13 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
         context,
         emailText,
         password,
-        data: {'rol': rolNormalizado, 'nombre': fullName, 'full_name': fullName},
+        data: {
+          'rol': rolNormalizado,
+          'nombre': fullName,
+          'full_name': fullName,
+          'consentimiento_salud_aceptado': true,
+          'consentimiento_salud_fecha': DateTime.now().toUtc().toIso8601String(),
+        },
         emailRedirectTo: redirectUrl,
       );
       if (user == null) return;
@@ -232,6 +256,7 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
   }
 
   Future<void> _crearCuentaConGoogle() async {
+    if (!_validarConsentimientoSalud()) return;
     setState(() => _isGoogleLoading = true);
     final isDoc = _selectedRol == 'Doctor';
     final isSec = _selectedRol == 'Secretaria';
@@ -266,24 +291,26 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
     final i18n = I18nService.instance;
+    final isEs = context.isEs;
     final isDoc = _selectedRol == 'Doctor';
     final isSec = _selectedRol == 'Secretaria';
     final isDesktop = MediaQuery.of(context).size.width >= 900.0;
-    final themeColor = isDoc ? FlutterFlowTheme.of(context).secondary : (isSec ? const Color(0xFF0284C7) : FlutterFlowTheme.of(context).primary);
+    final themeColor = isDoc ? theme.secondary : (isSec ? const Color(0xFF0284C7) : theme.primary);
     final roleIcon = isDoc ? Icons.medical_services_outlined : (isSec ? Icons.support_agent_rounded : Icons.person_outline);
-    final titleText = isDoc ? (i18n.isSpanish ? 'Registro de Médico / Especialista' : 'Doctor Registration') : (isSec ? (i18n.isSpanish ? 'Registro de Asistente' : 'Assistant Registration') : (i18n.isSpanish ? 'Crear Cuenta en Doctuario' : 'Create Account'));
-    final subtitleText = isDoc ? (i18n.isSpanish ? 'Crea tu cuenta profesional para gestionar tu consultorio y agenda.' : 'Create clinical account.') : (isSec ? (i18n.isSpanish ? 'Crea tu cuenta para vincularte con los consultorios.' : 'Create office account.') : (i18n.isSpanish ? 'Regístrate para agendar consultas y ver expedientes clínicos.' : 'Sign up for appointments.'));
+    final titleText = isDoc ? (isEs ? 'Registro de Médico / Especialista' : 'Doctor Registration') : (isSec ? (isEs ? 'Registro de Asistente' : 'Assistant Registration') : (isEs ? 'Crear Cuenta en Doctuario' : 'Create Account'));
+    final subtitleText = isDoc ? (isEs ? 'Crea tu cuenta profesional para gestionar tu consultorio y agenda.' : 'Create clinical account.') : (isSec ? (isEs ? 'Crea tu cuenta para vincularte con los consultorios.' : 'Create office account.') : (isEs ? 'Regístrate para agendar consultas y ver expedientes clínicos.' : 'Sign up for appointments.'));
     final passText = _model.passwordTextController.text;
     final confirmText = _model.confirmPasswordTextController.text;
     final hasConfirmInput = confirmText.isNotEmpty;
     final passwordsMatch = hasConfirmInput && passText == confirmText;
-    final confirmBorderColor = !hasConfirmInput ? null : (passwordsMatch ? const Color(0xFF249689) : FlutterFlowTheme.of(context).error);
-    final confirmHelper = !hasConfirmInput ? null : (passwordsMatch ? (i18n.isSpanish ? '✓ Las contraseñas coinciden' : '✓ Passwords match') : (i18n.isSpanish ? '✗ Las contraseñas no coinciden' : '✗ Passwords do not match'));
+    final confirmBorderColor = !hasConfirmInput ? null : (passwordsMatch ? const Color(0xFF249689) : theme.error);
+    final confirmHelper = !hasConfirmInput ? null : (passwordsMatch ? (isEs ? '✓ Las contraseñas coinciden' : '✓ Passwords match') : (isEs ? '✗ Las contraseñas no coinciden' : '✗ Passwords do not match'));
 
     Widget formCard = Container(
       padding: const EdgeInsets.all(28.0),
-      decoration: BoxDecoration(color: FlutterFlowTheme.of(context).secondaryBackground, borderRadius: BorderRadius.circular(20.0), border: Border.all(color: FlutterFlowTheme.of(context).alternate, width: 1.0), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16.0, offset: const Offset(0, 4))]),
+      decoration: BoxDecoration(color: theme.secondaryBackground, borderRadius: BorderRadius.circular(20.0), border: Border.all(color: theme.alternate, width: 1.0), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16.0, offset: const Offset(0, 4))]),
       child: Column(
         mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -297,23 +324,23 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
                   borderRadius: BorderRadius.circular(20.0),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
-                    decoration: BoxDecoration(color: FlutterFlowTheme.of(context).primaryBackground, borderRadius: BorderRadius.circular(20.0), border: Border.all(color: FlutterFlowTheme.of(context).primary.withValues(alpha: 0.3))),
+                    decoration: BoxDecoration(color: theme.primaryBackground, borderRadius: BorderRadius.circular(20.0), border: Border.all(color: theme.primary.withValues(alpha: 0.3))),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(i18n.isSpanish ? '🇪🇸 ES' : '🇺🇸 EN', style: FlutterFlowTheme.of(context).bodySmall.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w600))),
-                      const SizedBox(width: 4.0), Icon(Icons.arrow_drop_down, size: 18.0, color: FlutterFlowTheme.of(context).secondaryText),
+                      Text(isEs ? '🇪🇸 ES' : '🇺🇸 EN', style: theme.bodySmall.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w600))),
+                      const SizedBox(width: 4.0), Icon(Icons.arrow_drop_down, size: 18.0, color: theme.secondaryText),
                     ]),
                   ),
                 ),
                 const SizedBox(width: 8.0),
                 Tooltip(
-                  message: i18n.isSpanish ? 'Cerrar e ir a Inicio' : 'Close and explore Home',
+                  message: isEs ? 'Cerrar e ir a Inicio' : 'Close and explore Home',
                   child: InkWell(
                     onTap: () => Navigator.of(context).canPop() ? Navigator.of(context).pop() : context.goNamed('Home'),
                     borderRadius: BorderRadius.circular(20.0),
                     child: Container(
                       width: 32.0, height: 32.0,
-                      decoration: BoxDecoration(color: FlutterFlowTheme.of(context).primaryBackground, shape: BoxShape.circle, border: Border.all(color: FlutterFlowTheme.of(context).alternate)),
-                      child: Icon(Icons.close_rounded, size: 18.0, color: FlutterFlowTheme.of(context).secondaryText),
+                      decoration: BoxDecoration(color: theme.primaryBackground, shape: BoxShape.circle, border: Border.all(color: theme.alternate)),
+                      child: Icon(Icons.close_rounded, size: 18.0, color: theme.secondaryText),
                     ),
                   ),
                 ),
@@ -325,26 +352,26 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
             children: [
               Container(padding: const EdgeInsets.all(8.0), decoration: BoxDecoration(color: themeColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10.0)), child: Icon(roleIcon, color: themeColor, size: 22.0)),
               const SizedBox(width: 10.0),
-              Expanded(child: Text(titleText, style: FlutterFlowTheme.of(context).titleLarge.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), fontSize: 18.0))),
+              Expanded(child: Text(titleText, style: theme.titleLarge.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), fontSize: 18.0))),
             ],
           ),
           const SizedBox(height: 6.0),
-          Text(subtitleText, style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(), color: FlutterFlowTheme.of(context).secondaryText, fontSize: 13.0)),
+          Text(subtitleText, style: theme.bodyMedium.override(font: GoogleFonts.mooli(), color: theme.secondaryText, fontSize: 13.0)),
           if (isDoc) ...[
             const SizedBox(height: 10.0),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 7.0),
-              decoration: BoxDecoration(color: FlutterFlowTheme.of(context).secondary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10.0), border: Border.all(color: FlutterFlowTheme.of(context).secondary.withValues(alpha: 0.3))),
+              decoration: BoxDecoration(color: theme.secondary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10.0), border: Border.all(color: theme.secondary.withValues(alpha: 0.3))),
               child: Row(children: [
-                Icon(Icons.verified_user_outlined, size: 16.0, color: FlutterFlowTheme.of(context).secondary),
+                Icon(Icons.verified_user_outlined, size: 16.0, color: theme.secondary),
                 const SizedBox(width: 8.0),
-                Expanded(child: Text(i18n.isSpanish ? 'Registro reservado para profesionales. Se requerirá verificación médica.' : 'Reserved for medical professionals. Verification required.', style: const TextStyle(fontSize: 11.0))),
+                Expanded(child: Text(isEs ? 'Registro reservado para profesionales. Se requerirá verificación médica.' : 'Reserved for medical professionals. Verification required.', style: const TextStyle(fontSize: 11.0))),
               ]),
             ),
             const SizedBox(height: 6.0),
             InkWell(
               onTap: () => setState(() => _selectedRol = 'Paciente'),
-              child: Text(i18n.isSpanish ? '¿Eres paciente? Regístrate aquí' : 'Are you a patient? Sign up here', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: FlutterFlowTheme.of(context).primary, decoration: TextDecoration.underline)),
+              child: Text(isEs ? '¿Eres paciente? Regístrate aquí' : 'Are you a patient? Sign up here', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: theme.primary, decoration: TextDecoration.underline)),
             ),
           ] else if (isSec) ...[
             const SizedBox(height: 10.0),
@@ -354,43 +381,43 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
               child: Row(children: [
                 const Icon(Icons.support_agent_rounded, size: 16.0, color: Color(0xFF0284C7)),
                 const SizedBox(width: 8.0),
-                Expanded(child: Text(i18n.isSpanish ? 'Podrás vincularte a los consultorios de tus doctores una vez registrado.' : 'You can link to doctor offices once registered.', style: const TextStyle(fontSize: 11.0))),
+                Expanded(child: Text(isEs ? 'Podrás vincularte a los consultorios de tus doctores una vez registrado.' : 'You can link to doctor offices once registered.', style: const TextStyle(fontSize: 11.0))),
               ]),
             ),
             const SizedBox(height: 6.0),
             InkWell(
               onTap: () => setState(() => _selectedRol = 'Paciente'),
-              child: Text(i18n.isSpanish ? '¿Eres paciente? Regístrate aquí' : 'Are you a patient? Sign up here', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: FlutterFlowTheme.of(context).primary, decoration: TextDecoration.underline)),
+              child: Text(isEs ? '¿Eres paciente? Regístrate aquí' : 'Are you a patient? Sign up here', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: theme.primary, decoration: TextDecoration.underline)),
             ),
           ],
           const SizedBox(height: 16.0),
           TextFormField(
             controller: _model.phoneNumberTextController, focusNode: _model.phoneNumberFocusNode, keyboardType: TextInputType.name, textCapitalization: TextCapitalization.words, textInputAction: TextInputAction.next,
-            onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.emailFocusNode), decoration: _fieldDeco(context, label: i18n.isSpanish ? 'Nombre Completo' : 'Full Name', icon: Icons.person_outline),
-            style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli()), validator: _model.phoneNumberTextControllerValidator.asValidator(context),
+            onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.emailFocusNode), decoration: _fieldDeco(context, label: isEs ? 'Nombre Completo' : 'Full Name', icon: Icons.person_outline),
+            style: theme.bodyMedium.override(font: GoogleFonts.mooli()), validator: _model.phoneNumberTextControllerValidator.asValidator(context),
           ),
           const SizedBox(height: 14.0),
           TextFormField(
             controller: _model.emailTextController, focusNode: _model.emailFocusNode, keyboardType: TextInputType.emailAddress, textInputAction: TextInputAction.next,
             onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.passwordFocusNode), decoration: _fieldDeco(context, label: i18n.tr('email_label', defaultText: 'Correo electrónico'), icon: Icons.email_outlined),
-            style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli()), validator: _model.emailTextControllerValidator.asValidator(context),
+            style: theme.bodyMedium.override(font: GoogleFonts.mooli()), validator: _model.emailTextControllerValidator.asValidator(context),
           ),
           const SizedBox(height: 14.0),
           TextFormField(
             controller: _model.passwordTextController, focusNode: _model.passwordFocusNode, obscureText: !_model.passwordVisibility, textInputAction: TextInputAction.next,
             onChanged: (_) => safeSetState(() {}), onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.confirmPasswordFocusNode),
-            decoration: _fieldDeco(context, label: i18n.tr('password_label', defaultText: 'Contraseña'), icon: Icons.lock_outline, suffix: InkWell(onTap: () => safeSetState(() => _model.passwordVisibility = !_model.passwordVisibility), child: Icon(_model.passwordVisibility ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: FlutterFlowTheme.of(context).secondaryText, size: 20.0))),
-            style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli()), validator: _model.passwordTextControllerValidator.asValidator(context),
+            decoration: _fieldDeco(context, label: i18n.tr('password_label', defaultText: 'Contraseña'), icon: Icons.lock_outline, suffix: InkWell(onTap: () => safeSetState(() => _model.passwordVisibility = !_model.passwordVisibility), child: Icon(_model.passwordVisibility ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: theme.secondaryText, size: 20.0))),
+            style: theme.bodyMedium.override(font: GoogleFonts.mooli()), validator: _model.passwordTextControllerValidator.asValidator(context),
           ),
           const SizedBox(height: 8.0),
           Wrap(
             spacing: 8.0, runSpacing: 4.0,
             children: [
-              _buildReqItem('8+ cars', _model.passwordTextController.text.length >= 8),
-              _buildReqItem('Mayús', _model.passwordTextController.text.contains(RegExp(r'[A-Z]'))),
-              _buildReqItem('Minús', _model.passwordTextController.text.contains(RegExp(r'[a-z]'))),
-              _buildReqItem('Número', _model.passwordTextController.text.contains(RegExp(r'[0-9]'))),
-              _buildReqItem('Símbolo', _model.passwordTextController.text.contains(RegExp(r'[!@#\$&*~%^()_\-+=\[\]{}|;:,.<>?/\\`"]'))),
+              _buildReqItem(isEs ? '8+ cars' : '8+ chars', _model.passwordTextController.text.length >= 8),
+              _buildReqItem(isEs ? 'Mayús' : 'Upper', _model.passwordTextController.text.contains(RegExp(r'[A-Z]'))),
+              _buildReqItem(isEs ? 'Minús' : 'Lower', _model.passwordTextController.text.contains(RegExp(r'[a-z]'))),
+              _buildReqItem(isEs ? 'Número' : 'Number', _model.passwordTextController.text.contains(RegExp(r'[0-9]'))),
+              _buildReqItem(isEs ? 'Símbolo' : 'Symbol', _model.passwordTextController.text.contains(RegExp(r'[!@#\$&*~%^()_\-+=\[\]{}|;:,.<>?/\\`"]'))),
             ],
           ),
           const SizedBox(height: 12.0),
@@ -406,63 +433,109 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
                 children: [
                   if (hasConfirmInput) Icon(passwordsMatch ? Icons.check_circle_rounded : Icons.cancel_rounded, color: confirmBorderColor, size: 18.0),
                   const SizedBox(width: 4.0),
-                  InkWell(onTap: () => safeSetState(() => _model.confirmPasswordVisibility = !_model.confirmPasswordVisibility), child: Icon(_model.confirmPasswordVisibility ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: FlutterFlowTheme.of(context).secondaryText, size: 20.0)),
+                  InkWell(onTap: () => safeSetState(() => _model.confirmPasswordVisibility = !_model.confirmPasswordVisibility), child: Icon(_model.confirmPasswordVisibility ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: theme.secondaryText, size: 20.0)),
                   const SizedBox(width: 8.0),
                 ],
               ),
             ),
-            style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli()), validator: _model.confirmPasswordTextControllerValidator.asValidator(context),
+            style: theme.bodyMedium.override(font: GoogleFonts.mooli()), validator: _model.confirmPasswordTextControllerValidator.asValidator(context),
           ),
-          SizedBox(height: hasConfirmInput ? 14.0 : 22.0),
+          const SizedBox(height: 14.0),
+          // Consentimiento informado de datos sensibles de salud e IA anonimizada
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 8.0),
+            decoration: BoxDecoration(
+              color: theme.surfaceTint,
+              borderRadius: BorderRadius.circular(12.0),
+              border: Border.all(
+                color: _acceptedHealthConsent
+                    ? const Color(0xFF249689).withValues(alpha: 0.55)
+                    : theme.borderColor,
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 24.0,
+                  height: 24.0,
+                  child: Checkbox(
+                    value: _acceptedHealthConsent,
+                    activeColor: const Color(0xFF249689),
+                    onChanged: (v) => setState(() => _acceptedHealthConsent = v ?? false),
+                  ),
+                ),
+                const SizedBox(width: 8.0),
+                Expanded(
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        isEs
+                            ? 'Autorizo el tratamiento confidencial de mis datos sensibles de salud (incluyendo apoyo documental opcional con IA anonimizada por mi médico tratante) y acepto los '
+                            : 'I explicitly consent to the confidential processing of my sensitive health data (including optional anonymized AI drafting assistance by my physician) and agree to the ',
+                        style: TextStyle(fontSize: 11.2, height: 1.35, color: theme.secondaryText),
+                      ),
+                      InkWell(
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsOfServiceWidget())),
+                        child: Text(
+                          isEs ? 'Términos' : 'Terms',
+                          style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.bold, color: theme.primary, decoration: TextDecoration.underline),
+                        ),
+                      ),
+                      Text(isEs ? ' y la ' : ' and ', style: TextStyle(fontSize: 11.2, color: theme.secondaryText)),
+                      InkWell(
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyWidget())),
+                        child: Text(
+                          isEs ? 'Política de Privacidad' : 'Privacy Policy',
+                          style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.bold, color: theme.primary, decoration: TextDecoration.underline),
+                        ),
+                      ),
+                      Text('.', style: TextStyle(fontSize: 11.2, color: theme.secondaryText)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16.0),
           InkWell(
             onTap: _isLoading ? null : _crearCuenta,
             borderRadius: BorderRadius.circular(24.0),
             child: Container(
               height: 48.0,
               decoration: BoxDecoration(
-                gradient: LinearGradient(colors: isDoc ? [FlutterFlowTheme.of(context).secondary, const Color(0xFF0284C7), FlutterFlowTheme.of(context).secondary] : (isSec ? [const Color(0xFF0284C7), const Color(0xFF0D9488), const Color(0xFF0284C7)] : [FlutterFlowTheme.of(context).secondary, FlutterFlowTheme.of(context).primary, FlutterFlowTheme.of(context).secondary]), begin: const AlignmentDirectional(1.0, -0.5), end: const AlignmentDirectional(-1.0, 0.5)),
+                gradient: LinearGradient(colors: isDoc ? [theme.secondary, const Color(0xFF0284C7), theme.secondary] : (isSec ? [const Color(0xFF0284C7), const Color(0xFF0D9488), const Color(0xFF0284C7)] : [theme.secondary, theme.primary, theme.secondary]), begin: const AlignmentDirectional(1.0, -0.5), end: const AlignmentDirectional(-1.0, 0.5)),
                 borderRadius: BorderRadius.circular(24.0),
                 boxShadow: [BoxShadow(color: themeColor.withValues(alpha: 0.3), blurRadius: 10.0, offset: const Offset(0, 4))],
               ),
               child: Center(
                 child: _isLoading
                     ? const SizedBox(width: 22.0, height: 22.0, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white))
-                    : Text(i18n.tr('create_account_title', defaultText: 'Crear Cuenta'), style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), color: Colors.white, fontSize: 15.0)),
+                    : Text(i18n.tr('create_account_title', defaultText: 'Crear Cuenta'), style: theme.bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), color: Colors.white, fontSize: 15.0)),
               ),
             ),
           ),
           const SizedBox(height: 18.0),
           Row(
             children: [
-              Expanded(child: Divider(color: FlutterFlowTheme.of(context).alternate, thickness: 1.0)),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 14.0), child: Text(i18n.isSpanish ? 'o regístrate con' : 'or sign up with', style: FlutterFlowTheme.of(context).labelSmall.override(font: GoogleFonts.mooli(), color: FlutterFlowTheme.of(context).secondaryText))),
-              Expanded(child: Divider(color: FlutterFlowTheme.of(context).alternate, thickness: 1.0)),
+              Expanded(child: Divider(color: theme.alternate, thickness: 1.0)),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 14.0), child: Text(isEs ? 'o regístrate con' : 'or sign up with', style: theme.labelSmall.override(font: GoogleFonts.mooli(), color: theme.secondaryText))),
+              Expanded(child: Divider(color: theme.alternate, thickness: 1.0)),
             ],
           ),
           const SizedBox(height: 16.0),
-          GoogleAuthService.instance.buildGoogleButton(context: context, label: i18n.isSpanish ? 'Registrarse con Google' : 'Sign up with Google', isLoading: _isGoogleLoading, onPressed: _crearCuentaConGoogle),
+          GoogleAuthService.instance.buildGoogleButton(context: context, label: isEs ? 'Registrarse con Google' : 'Sign up with Google', isLoading: _isGoogleLoading, onPressed: _crearCuentaConGoogle),
           const SizedBox(height: 20.0),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(i18n.tr('already_have_account', defaultText: '¿Ya tienes cuenta? '), style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(), color: FlutterFlowTheme.of(context).secondaryText, fontSize: 13.0)),
+              Text(i18n.tr('already_have_account', defaultText: '¿Ya tienes cuenta? '), style: theme.bodyMedium.override(font: GoogleFonts.mooli(), color: theme.secondaryText, fontSize: 13.0)),
               InkWell(
                 onTap: () => context.pushNamed(Login1Widget.routeName),
-                child: GradientText(i18n.tr('login_button', defaultText: 'Iniciar Sesión'), style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), fontSize: 13.0, decoration: TextDecoration.underline), colors: [FlutterFlowTheme.of(context).primary, FlutterFlowTheme.of(context).secondary], gradientDirection: GradientDirection.ltr, gradientType: GradientType.linear),
+                child: GradientText(i18n.tr('login_button', defaultText: 'Iniciar Sesión'), style: theme.bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), fontSize: 13.0, decoration: TextDecoration.underline), colors: [theme.primary, theme.secondary], gradientDirection: GradientDirection.ltr, gradientType: GradientType.linear),
               ),
             ],
-          ),
-          const SizedBox(height: 18.0),
-          Center(
-            child: Wrap(
-              alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(i18n.isSpanish ? 'Al registrarte, aceptas los ' : 'By signing up, you agree to the ', style: TextStyle(fontSize: 11.5, color: FlutterFlowTheme.of(context).secondaryText)),
-                InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsOfServiceWidget())), child: Text(i18n.isSpanish ? 'Términos' : 'Terms', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: FlutterFlowTheme.of(context).primary, decoration: TextDecoration.underline))),
-                Text(i18n.isSpanish ? ' y la ' : ' and ', style: TextStyle(fontSize: 11.5, color: FlutterFlowTheme.of(context).secondaryText)),
-                InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyWidget())), child: Text(i18n.isSpanish ? 'Política de Privacidad' : 'Privacy Policy', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: FlutterFlowTheme.of(context).primary, decoration: TextDecoration.underline))),
-              ],
-            ),
           ),
         ],
       ),

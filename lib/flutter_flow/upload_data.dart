@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mime_type/mime_type.dart';
-import 'package:video_player/video_player.dart';
 
 import '/flutter_flow/flutter_flow_theme.dart';
 import 'flutter_flow_util.dart';
@@ -340,13 +339,8 @@ Future<MediaDimensions> _getImageDimensions(Uint8List mediaBytes) async {
   );
 }
 
-Future<MediaDimensions> _getVideoDimensions(String path) async {
-  final VideoPlayerController videoPlayerController =
-      VideoPlayerController.asset(path);
-  await videoPlayerController.initialize();
-  final size = videoPlayerController.value.size;
-  return MediaDimensions(width: size.width, height: size.height);
-}
+Future<MediaDimensions> _getVideoDimensions(String path) async =>
+    const MediaDimensions();
 
 String _getStoragePath(
   String? pathPrefix,

@@ -88,6 +88,50 @@ class PatientAccountLinkingService {
 
   static const _uuid = Uuid();
 
+  /// Sanitiza cédula y teléfono bloqueando caracteres de inyección PostgREST (`,`, `(`, `)`, `%`, `_`)
+  /// y construye los filtros seguros para búsqueda `.or(...)`.
+  static ({
+    String rawCedula,
+    String cleanCedula,
+    String rawTlf,
+    String cleanTlf,
+    bool cedulaValida,
+    bool tlfValido,
+    List<String> filters,
+  }) sanitizarYConstruirFiltros({
+    required String cedula,
+    String? telefono,
+  }) {
+    final rawCedula = cedula.trim().replaceAll(RegExp(r'[%_,()]'), '');
+    final cleanCedula = rawCedula.replaceAll(RegExp(r'[^\w\d]'), '');
+    final rawTlf = (telefono ?? '').trim().replaceAll(RegExp(r'[%_,()]'), '');
+    final cleanTlf = rawTlf.replaceAll(RegExp(r'[^\d+]'), '');
+    final cedulaValida = cleanCedula.length >= 6;
+    final tlfValido = cleanTlf.replaceAll('+', '').length >= 7;
+
+    final filters = <String>[];
+    if (cedulaValida) {
+      if (rawCedula.isNotEmpty) filters.add('cedula.eq.$rawCedula');
+      if (cleanCedula != rawCedula) filters.add('cedula.eq.$cleanCedula');
+    }
+    if (tlfValido) {
+      if (rawTlf.isNotEmpty) filters.add('telefono.eq.$rawTlf');
+      final digitsOnly = cleanTlf.replaceAll('+', '');
+      final tail = digitsOnly.substring(digitsOnly.length - 7);
+      filters.add('telefono.ilike.%$tail');
+    }
+
+    return (
+      rawCedula: rawCedula,
+      cleanCedula: cleanCedula,
+      rawTlf: rawTlf,
+      cleanTlf: cleanTlf,
+      cedulaValida: cedulaValida,
+      tlfValido: tlfValido,
+      filters: filters,
+    );
+  }
+
   /// Intenta auto-vincular un usuario recién registrado (o ya autenticado)
   /// con un registro previo creado por el doctor/secretaria en consultorio.
   Future<ResultadoVinculacion> vincularCuentaPorCedulaOTelefono({
@@ -97,14 +141,12 @@ class PatientAccountLinkingService {
     String? telefono,
     String? email,
   }) async {
-    final rawCedula = cedula.trim().replaceAll(RegExp(r'[%_,()]'), '');
-    final cleanCedula = rawCedula.replaceAll(RegExp(r'[^\w\d]'), '');
-    final rawTlf = (telefono ?? '').trim().replaceAll(RegExp(r'[%_,()]'), '');
-    final cleanTlf = rawTlf.replaceAll(RegExp(r'[^\d+]'), '');
-    final cedulaValida = cleanCedula.length >= 6;
-    final tlfValido = cleanTlf.replaceAll('+', '').length >= 7;
+    final parsed = sanitizarYConstruirFiltros(
+      cedula: cedula,
+      telefono: telefono,
+    );
 
-    if (!cedulaValida && !tlfValido) {
+    if (!parsed.cedulaValida && !parsed.tlfValido) {
       return const ResultadoVinculacion(
         exitoso: false,
         mensaje: 'Ingresa una cédula (mín. 6 caracteres) o teléfono válido (mín. 7 dígitos).',
@@ -113,17 +155,7 @@ class PatientAccountLinkingService {
 
     try {
       final client = DualDatabaseConfig.instance.patientClient;
-      final filters = <String>[];
-      if (cedulaValida) {
-        if (rawCedula.isNotEmpty) filters.add('cedula.eq.$rawCedula');
-        if (cleanCedula != rawCedula) filters.add('cedula.eq.$cleanCedula');
-      }
-      if (tlfValido) {
-        if (rawTlf.isNotEmpty) filters.add('telefono.eq.$rawTlf');
-        final digitsOnly = cleanTlf.replaceAll('+', '');
-        final tail = digitsOnly.substring(digitsOnly.length - 7);
-        filters.add('telefono.ilike.%$tail');
-      }
+      final filters = parsed.filters;
 
       final pacientesCoincidentes = await client
           .from('pacientes')

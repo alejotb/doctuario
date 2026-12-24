@@ -8,6 +8,93 @@ class AiClinicalSummaryService {
   factory AiClinicalSummaryService() => _instance;
   AiClinicalSummaryService._internal();
 
+  /// Elimina datos de identificación personal directa (nombre, cédula/DNI, teléfono, correo)
+  /// antes de enviar notas o resúmenes clínicos a proveedores externos de IA.
+  static String anonymizeClinicalText(
+    String input, {
+    String? patientName,
+    String? patientCedula,
+    String? patientPhone,
+    String? patientEmail,
+  }) {
+    if (input.trim().isEmpty) return input;
+    String sanitized = input;
+
+    // 1. Remover correo electrónico explícito y cualquier patrón de email
+    if (patientEmail != null && patientEmail.trim().isNotEmpty) {
+      sanitized = sanitized.replaceAll(
+        RegExp(RegExp.escape(patientEmail.trim()), caseSensitive: false),
+        '[EMAIL_ANONIMIZADO]',
+      );
+    }
+    sanitized = sanitized.replaceAll(
+      RegExp(r'\b[\w.+-]+@[\w-]+\.[\w.-]+\b'),
+      '[EMAIL_ANONIMIZADO]',
+    );
+
+    // 2. Remover cédula/DNI explícita y patrones comunes (V-12.345.678, E-..., C.I.: ...)
+    if (patientCedula != null && patientCedula.trim().length >= 4) {
+      final rawCed = patientCedula.trim();
+      final digitsCed = rawCed.replaceAll(RegExp(r'[^\d]'), '');
+      sanitized = sanitized.replaceAll(
+        RegExp(RegExp.escape(rawCed), caseSensitive: false),
+        '[ID_ANONIMIZADO]',
+      );
+      if (digitsCed.length >= 6) {
+        sanitized = sanitized.replaceAll(digitsCed, '[ID_ANONIMIZADO]');
+      }
+    }
+    sanitized = sanitized.replaceAll(
+      RegExp(
+        r'\b(?:c[eé]dula|c\.?i\.?|dni|pasaporte|rif)\s*[:#]?\s*[A-Za-z]?-?[\d.\-]{5,14}\b',
+        caseSensitive: false,
+      ),
+      '[ID_ANONIMIZADO]',
+    );
+    sanitized = sanitized.replaceAll(
+      RegExp(r'\b[VEJPGvejpg]-?\d{1,3}(?:[.\s]?\d{3}){1,2}\b'),
+      '[ID_ANONIMIZADO]',
+    );
+
+    // 3. Remover teléfono explícito y patrones venezolanos / internacionales
+    if (patientPhone != null && patientPhone.trim().length >= 7) {
+      final rawPhone = patientPhone.trim();
+      final digitsPhone = rawPhone.replaceAll(RegExp(r'[^\d]'), '');
+      sanitized = sanitized.replaceAll(rawPhone, '[TEL_ANONIMIZADO]');
+      if (digitsPhone.length >= 7) {
+        sanitized = sanitized.replaceAll(digitsPhone, '[TEL_ANONIMIZADO]');
+        final tail7 = digitsPhone.substring(digitsPhone.length - 7);
+        sanitized = sanitized.replaceAll(tail7, '[TEL_ANONIMIZADO]');
+      }
+    }
+    sanitized = sanitized.replaceAll(
+      RegExp(r'(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3,4}\)?[\s.-]?)\d{3}[\s.-]?\d{4}\b'),
+      '[TEL_ANONIMIZADO]',
+    );
+
+    // 4. Remover nombre completo del paciente y sus tokens significativos (>= 3 caracteres)
+    if (patientName != null && patientName.trim().isNotEmpty) {
+      final fullName = patientName.trim();
+      sanitized = sanitized.replaceAll(
+        RegExp(RegExp.escape(fullName), caseSensitive: false),
+        '[PACIENTE]',
+      );
+      final tokens = fullName
+          .split(RegExp(r'\s+'))
+          .where((t) => t.length >= 3)
+          .toList()
+        ..sort((a, b) => b.length.compareTo(a.length));
+      for (final token in tokens) {
+        sanitized = sanitized.replaceAll(
+          RegExp(r'\b' + RegExp.escape(token) + r'\b', caseSensitive: false),
+          '[PACIENTE]',
+        );
+      }
+    }
+
+    return sanitized;
+  }
+
   /// Genera un resumen clínico estructurado para el doctor
   /// Analiza la última historia clínica, motivo de consulta, diagnósticos y citas.
   String generarResumenClinico({
@@ -16,8 +103,9 @@ class AiClinicalSummaryService {
     List<CitasRow>? citas,
     List<ExamenesMedicosRow>? examenes,
     String? especialidadDoctor,
+    bool anonimizarParaIA = false,
   }) {
-    final nombre = paciente?.nombre ?? 'Paciente';
+    final nombre = anonimizarParaIA ? '[PACIENTE]' : (paciente?.nombre ?? 'Paciente');
     final buffer = StringBuffer();
 
     // Obtener motivo más reciente de citas si existe
@@ -70,8 +158,34 @@ class AiClinicalSummaryService {
       buffer.writeln('• Estudios: $count estudio(s) en historial (Último: $ultEstudio).');
     }
 
-    return buffer.toString().trim();
+    final rawSummary = buffer.toString().trim();
+    if (!anonimizarParaIA) return rawSummary;
+
+    return anonymizeClinicalText(
+      rawSummary,
+      patientName: paciente?.nombre,
+      patientCedula: paciente?.cedula,
+      patientPhone: paciente?.telefono,
+      patientEmail: paciente?.email,
+    );
   }
+
+  /// Conveniencia para generar un resumen clínico estrictamente anonimizado listo para IA externa.
+  String generarResumenClinicoAnonimizado({
+    required UsuariosRow? paciente,
+    required List<HistoriasClinicasRow> historias,
+    List<CitasRow>? citas,
+    List<ExamenesMedicosRow>? examenes,
+    String? especialidadDoctor,
+  }) =>
+      generarResumenClinico(
+        paciente: paciente,
+        historias: historias,
+        citas: citas,
+        examenes: examenes,
+        especialidadDoctor: especialidadDoctor,
+        anonimizarParaIA: true,
+      );
 
   /// Calcula la fecha de entrega de un estudio médico.
   /// Regla: Si el estudio tiene fecha_entrega asignada, se usa.

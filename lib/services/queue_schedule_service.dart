@@ -52,6 +52,55 @@ class QueueScheduleService {
     return DateTime(fecha.year, fecha.month, fecha.day, hour, minute);
   }
 
+  /// Cálculo puro y determinista del siguiente turno y hora estimada a partir
+  /// de las citas existentes del día (útil tanto en producción como en pruebas unitarias).
+  static NextSlotResult calcularSiguienteTurnoEnMemoria({
+    required DateTime inicioJornada,
+    required List<Map<String, dynamic>> citasDelDia,
+  }) {
+    final lista = citasDelDia
+        .map((e) => Map<String, dynamic>.from(e))
+        .where((m) {
+      final est = (m['estado']?.toString() ?? '').toLowerCase().trim();
+      return est != 'cancelada' &&
+          est != 'rechazada' &&
+          est != 'por_confirmar' &&
+          est != 'solicitada';
+    }).toList();
+
+    lista.sort((a, b) {
+      final da = DateTime.tryParse(
+              (a['fecha_hora_estimada_actual'] ?? a['fecha_hora'] ?? '').toString()) ??
+          inicioJornada;
+      final db = DateTime.tryParse(
+              (b['fecha_hora_estimada_actual'] ?? b['fecha_hora'] ?? '').toString()) ??
+          inicioJornada;
+      return da.compareTo(db);
+    });
+
+    DateTime cursor = inicioJornada;
+    for (final m in lista) {
+      final start = DateTime.tryParse(
+              (m['fecha_hora_estimada_actual'] ?? m['fecha_hora'] ?? '').toString())
+          ?.toLocal();
+      final dur = (m['duracion_minutos'] as num?)?.toInt() ?? 30;
+      if (start != null) {
+        final effectiveStart = start.isAfter(cursor) ? start : cursor;
+        final end = effectiveStart.add(Duration(minutes: dur));
+        if (end.isAfter(cursor)) {
+          cursor = end;
+        }
+      } else {
+        cursor = cursor.add(Duration(minutes: dur));
+      }
+    }
+
+    return NextSlotResult(
+      fechaHora: cursor,
+      turnoNumero: lista.length + 1,
+    );
+  }
+
   /// Calcula la siguiente hora disponible y el siguiente número de turno para un día dado,
   /// sumando la duración real (consulta + estudios) de todas las citas activas ya programadas.
   Future<NextSlotResult> calcularSiguienteHoraDisponible({
@@ -68,9 +117,6 @@ class QueueScheduleService {
     final iniDia = DateTime(fecha.year, fecha.month, fecha.day, 0, 0, 0);
     final finDia = DateTime(fecha.year, fecha.month, fecha.day, 23, 59, 59);
 
-    DateTime cursor = inicioJornada;
-    int activosCount = 0;
-
     try {
       final client = DualDatabaseConfig.instance.doctorClient;
       final res = await client
@@ -83,45 +129,19 @@ class QueueScheduleService {
 
       final lista = (res as List)
           .map((e) => Map<String, dynamic>.from(e as Map))
-          .where((m) {
-        final est = (m['estado']?.toString() ?? '').toLowerCase();
-        return est != 'por_confirmar' && est != 'solicitada';
-      }).toList();
+          .toList();
 
-      lista.sort((a, b) {
-        final da = DateTime.tryParse(
-                (a['fecha_hora_estimada_actual'] ?? a['fecha_hora'] ?? '').toString()) ??
-            inicioJornada;
-        final db = DateTime.tryParse(
-                (b['fecha_hora_estimada_actual'] ?? b['fecha_hora'] ?? '').toString()) ??
-            inicioJornada;
-        return da.compareTo(db);
-      });
-
-      activosCount = lista.length;
-      for (final m in lista) {
-        final start = DateTime.tryParse(
-                (m['fecha_hora_estimada_actual'] ?? m['fecha_hora'] ?? '').toString())
-            ?.toLocal();
-        final dur = (m['duracion_minutos'] as num?)?.toInt() ?? 30;
-        if (start != null) {
-          final effectiveStart = start.isAfter(cursor) ? start : cursor;
-          final end = effectiveStart.add(Duration(minutes: dur));
-          if (end.isAfter(cursor)) {
-            cursor = end;
-          }
-        } else {
-          cursor = cursor.add(Duration(minutes: dur));
-        }
-      }
+      return calcularSiguienteTurnoEnMemoria(
+        inicioJornada: inicioJornada,
+        citasDelDia: lista,
+      );
     } catch (e) {
       debugPrint('Error calculando siguiente hora disponible: $e');
+      return NextSlotResult(
+        fechaHora: inicioJornada,
+        turnoNumero: 1,
+      );
     }
-
-    return NextSlotResult(
-      fechaHora: cursor,
-      turnoNumero: activosCount + 1,
-    );
   }
 
   /// Recalcula en cascada `fecha_hora_estimada_actual` de las citas posteriores del día

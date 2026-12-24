@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
+import 'ai_clinical_summary_service.dart';
 
 /// Servicio centralizado de Inteligencia Artificial médica con Google Gemini (Auto-actualizable).
 ///
@@ -479,21 +480,58 @@ Si un dato no está en el documento, usa null. Devuelve ÚNICAMENTE el JSON sin 
     return text.toString().trim();
   }
 
+  /// Helper expuesto para pruebas unitarias de filtrado de modelos Gemini.
+  @visibleForTesting
+  static bool esModeloTextoValido(String id) => _esModeloTextoValido(id);
+
+  /// Helper expuesto para pruebas unitarias de ranking de modelos Gemini.
+  @visibleForTesting
+  static int puntuarModelo(String id) => _puntuarModelo(id);
+
   /// Genera un resumen clínico estructurado a partir del motivo, examen y diagnóstico
+  /// anonimizando automáticamente cualquier identificador personal antes de enviar a IA.
   Future<String?> generateClinicalSummary({
     required String sintomas,
     required String diagnostico,
     String? examen,
+    String? patientName,
+    String? patientCedula,
+    String? patientPhone,
+    String? patientEmail,
   }) async {
     if (!hasKey) return null;
+    final safeSintomas = AiClinicalSummaryService.anonymizeClinicalText(
+      sintomas,
+      patientName: patientName,
+      patientCedula: patientCedula,
+      patientPhone: patientPhone,
+      patientEmail: patientEmail,
+    );
+    final safeDiag = AiClinicalSummaryService.anonymizeClinicalText(
+      diagnostico,
+      patientName: patientName,
+      patientCedula: patientCedula,
+      patientPhone: patientPhone,
+      patientEmail: patientEmail,
+    );
+    final safeExamen = examen == null
+        ? 'Sin observaciones adicionales'
+        : AiClinicalSummaryService.anonymizeClinicalText(
+            examen,
+            patientName: patientName,
+            patientCedula: patientCedula,
+            patientPhone: patientPhone,
+            patientEmail: patientEmail,
+          );
+
     final prompt = '''
 Eres un asistente médico redactando una nota clínica para el doctor en Doctuario.
-Datos de la consulta:
-- Motivo / Síntomas: $sintomas
-- Diagnóstico: $diagnostico
-- Examen / Paraclínicos: ${examen ?? 'Sin observaciones adicionales'}
+Datos anonimizados de la consulta:
+- Motivo / Síntomas: $safeSintomas
+- Diagnóstico: $safeDiag
+- Examen / Paraclínicos: $safeExamen
 
-Redacta un resumen clínico objetivo, profesional y conciso en un párrafo para la ficha médica o receta. Sin introducciones ni saludos.
+Redacta un resumen clínico objetivo, profesional y conciso en un párrafo para la ficha médica o receta. Sin introducciones ni saludos, ni datos personales identificables.
 ''';
     try {
       return await executePrompt(prompt: prompt, temperature: 0.2, maxTokens: 400);
@@ -504,15 +542,34 @@ Redacta un resumen clínico objetivo, profesional y conciso en un párrafo para 
   }
 
   /// Sugiere una pauta de prescripción médica con fármacos y duración
+  /// anonimizando previamente los textos clínicos.
   Future<Map<String, String>?> suggestPrescription({
     required String diagnostico,
     required String sintomas,
+    String? patientName,
+    String? patientCedula,
+    String? patientPhone,
+    String? patientEmail,
   }) async {
     if (!hasKey) return null;
+    final safeDiag = AiClinicalSummaryService.anonymizeClinicalText(
+      diagnostico,
+      patientName: patientName,
+      patientCedula: patientCedula,
+      patientPhone: patientPhone,
+      patientEmail: patientEmail,
+    );
+    final safeSintomas = AiClinicalSummaryService.anonymizeClinicalText(
+      sintomas,
+      patientName: patientName,
+      patientCedula: patientCedula,
+      patientPhone: patientPhone,
+      patientEmail: patientEmail,
+    );
     final prompt = '''
 Eres un asistente médico. Con base en:
-- Diagnóstico: $diagnostico
-- Síntomas: $sintomas
+- Diagnóstico: $safeDiag
+- Síntomas: $safeSintomas
 
 Sugiere una pauta de tratamiento estándar habitual. Devuelve ÚNICAMENTE un JSON estricto con:
 {
@@ -539,17 +596,29 @@ Sugiere una pauta de tratamiento estándar habitual. Devuelve ÚNICAMENTE un JSO
   }
 
   /// Resume en 2 líneas clave el historial de consultas previas de un paciente
+  /// eliminando cualquier identificador personal antes de consultar la IA.
   Future<String?> summarizePatientHistory(
-    List<HistoriasClinicasRow> historias,
-  ) async {
+    List<HistoriasClinicasRow> historias, {
+    String? patientName,
+    String? patientCedula,
+    String? patientPhone,
+    String? patientEmail,
+  }) async {
     if (!hasKey || historias.isEmpty) return null;
     final buffer = StringBuffer();
     for (final h in historias.take(4)) {
       buffer.writeln('- Consulta: Dx: ${h.diagnostico ?? 'N/A'}, Síntomas: ${h.sintomas ?? 'N/A'}, Tto: ${h.tratamiento ?? 'N/A'}');
     }
+    final safeHistory = AiClinicalSummaryService.anonymizeClinicalText(
+      buffer.toString(),
+      patientName: patientName,
+      patientCedula: patientCedula,
+      patientPhone: patientPhone,
+      patientEmail: patientEmail,
+    );
     final prompt = '''
-Eres un asistente médico clínico. A partir del historial de consultas previas de este paciente:
-$buffer
+Eres un asistente médico clínico. A partir del historial anonimizado de consultas previas de este paciente:
+$safeHistory
 
 Genera un resumen evolutivo clave (máximo 2 a 3 líneas) sintetizando antecedentes relevantes y evolución del tratamiento. Sé conciso y directo.
 ''';

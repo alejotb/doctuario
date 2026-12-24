@@ -675,7 +675,13 @@ class PatientInBoxCard extends StatelessWidget {
           builder: (ctx) => AlertDialog(
             title: Row(children: [const Icon(Icons.auto_awesome_rounded, color: Color(0xFF4F46E5), size: 18), const SizedBox(width: 6), Text(isEs ? 'Evolución con IA (Gemini)' : 'AI Clinical Summary (Gemini)', style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold))]),
             content: FutureBuilder<String?>(
-              future: GeminiAiService.instance.summarizePatientHistory(historiasPreviasPaciente),
+              future: GeminiAiService.instance.summarizePatientHistory(
+                historiasPreviasPaciente,
+                patientName: pacienteSeleccionado?.nombre,
+                patientCedula: pacienteSeleccionado?.cedula,
+                patientPhone: pacienteSeleccionado?.telefono,
+                patientEmail: pacienteSeleccionado?.email,
+              ),
               builder: (ctx, snap) => snap.connectionState == ConnectionState.waiting
                   ? const SizedBox(height: 60, child: Center(child: CircularProgressIndicator()))
                   : Text(snap.data ?? (isEs ? 'Sin información suficiente para resumir.' : 'Not enough information to summarize.'), style: const TextStyle(fontSize: 12.5)),

@@ -141,7 +141,17 @@ class _FavoriteDoctorWidgetState extends State<FavoriteDoctorWidget> {
                   const SizedBox(height: 8.0),
                   InkWell(
                     onTap: () {
-                      context.pushNamed(ItemWidget.routeName);
+                      context.pushNamed(
+                        DoctorPublicProfileWidget.routeName,
+                        queryParameters: {
+                          'idDoctor': serializeParam(doctor.id, ParamType.String),
+                          'alias': serializeParam(doctor.alias, ParamType.String),
+                          'nombreDoctor': serializeParam(doctor.name, ParamType.String),
+                          'especialidadDoctor': serializeParam(doctor.specialty, ParamType.String),
+                          if (doctor.photoUrl != null && doctor.photoUrl!.isNotEmpty)
+                            'fotoUrlDoctor': serializeParam(doctor.photoUrl, ParamType.String),
+                        }.withoutNulls,
+                      );
                     },
                     borderRadius: BorderRadius.circular(16.0),
                     child: Container(

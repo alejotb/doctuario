@@ -18,8 +18,7 @@ class PrivacyPolicyWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
-    final i18n = I18nService.instance;
-    final isEs = i18n.isSpanish;
+    final isEs = context.isEs;
 
     return Scaffold(
       backgroundColor: theme.primaryBackground,
@@ -112,8 +111,26 @@ class PrivacyPolicyWidget extends StatelessWidget {
                   _buildSection(
                     context: context,
                     theme: theme,
+                    icon: Icons.auto_awesome_rounded,
+                    title: isEs
+                        ? '6. Datos Sensibles de Salud y Uso Opcional de Inteligencia Artificial'
+                        : '6. Sensitive Health Data & Optional AI Assistance',
+                    body: isEs
+                        ? 'CONSENTIMIENTO INFORMADO: El registro y tratamiento de datos sensibles de salud (historia clínica, alergias, signos vitales, diagnósticos y estudios) se realiza exclusivamente con su consentimiento expreso para fines asistenciales.\n\n'
+                            '• Uso Opcional por el Médico: El médico tratante puede activar opcionalmente herramientas de apoyo documental basadas en Google Gemini bajo su propia clave API (arquitectura BYOK).\n'
+                            '• Anonimización Previa Obligatoria: Antes de enviar resúmenes o evoluciones clínicas a un modelo de IA externo, Doctuario elimina automáticamente identificadores personales (nombre completo, cédula, teléfono y correo electrónico).\n'
+                            '• Supervisión Clínica Humana: La IA nunca sustituye el criterio médico; todo diagnóstico, récipe o indicación es revisado, validado y firmado exclusivamente por el profesional tratante.'
+                        : 'INFORMED CONSENT: Sensitive health data (medical history, allergies, vital signs, diagnoses, and lab studies) is processed exclusively with your explicit consent for healthcare delivery.\n\n'
+                            '• Optional Physician Tooling: Your attending physician may optionally enable Google Gemini drafting support using their own API key (BYOK architecture).\n'
+                            '• Mandatory Pre-Transmission Anonymization: Before sending clinical notes or summaries to any external AI provider, Doctuario automatically strips personally identifiable data (full name, ID number, phone, and email).\n'
+                            '• Human Clinical Oversight: AI never replaces medical judgment; every diagnosis, prescription, and order is reviewed, validated, and signed solely by the attending physician.',
+                  ),
+                  const SizedBox(height: 18.0),
+                  _buildSection(
+                    context: context,
+                    theme: theme,
                     icon: Icons.rule_rounded,
-                    title: isEs ? '6. Derechos del Usuario (ARCO / GDPR)' : '6. User Rights (GDPR / ARCO)',
+                    title: isEs ? '7. Derechos del Usuario (ARCO / GDPR)' : '7. User Rights (GDPR / ARCO)',
                     body: isEs
                         ? 'Todo usuario tiene derecho a acceder a sus datos personales, solicitar su corrección, solicitar la eliminación de su cuenta o revocar el consentimiento previamente otorgado mediante las opciones de su perfil o contactando a nuestro equipo oficial.'
                         : 'Every user is entitled to access their personal records, request corrections, request account removal, or revoke previously granted consent through profile settings or our official support channel.',
@@ -123,7 +140,7 @@ class PrivacyPolicyWidget extends StatelessWidget {
                     context: context,
                     theme: theme,
                     icon: Icons.mail_outline_rounded,
-                    title: isEs ? '7. Contacto de Privacidad y Delegado' : '7. Privacy Contact & Data Protection Officer',
+                    title: isEs ? '8. Contacto de Privacidad y Delegado' : '8. Privacy Contact & Data Protection Officer',
                     body: isEs
                         ? 'Para cualquier consulta o ejercicio de derechos sobre la privacidad de sus datos:\n\n'
                             'soporte@doctuario.com | legal@doctuario.com\n'
