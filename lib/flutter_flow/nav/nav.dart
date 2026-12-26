@@ -233,6 +233,13 @@ GoRouter createRouter(
           path: PrivacyPolicyWidget.routePath,
           builder: (_, __) => const PrivacyPolicyWidget(),
         ),
+        FFRoute(
+          name: SharedExamAccessWidget.routeName,
+          path: SharedExamAccessWidget.routePath,
+          builder: (_, params) => SharedExamAccessWidget(
+            token: params.getParam('token', ParamType.String) ?? '',
+          ),
+        ),
       ].map((r) => r.toRoute(appStateNotifier)).toList(),
     );
 

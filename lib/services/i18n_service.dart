@@ -89,8 +89,8 @@ class I18nService extends ChangeNotifier {
       'en': 'Welcome Back',
     },
     'login_subtitle': {
-      'es': 'Ingresa tus credenciales para acceder al sistema',
-      'en': 'Enter your credentials to access the system',
+      'es': 'Ingresa con tu correo, cédula o teléfono para acceder a Doctuario',
+      'en': 'Sign in with your email, national ID, or phone to access Doctuario',
     },
     'email_label': {
       'es': 'Correo electrónico',
@@ -107,6 +107,10 @@ class I18nService extends ChangeNotifier {
     'login_button': {
       'es': 'Iniciar Sesión',
       'en': 'Log In',
+    },
+    'create_account_button': {
+      'es': 'Crear cuenta',
+      'en': 'Create Account',
     },
     'no_account': {
       'es': '¿No tienes una cuenta? ',
@@ -301,7 +305,7 @@ class I18nService extends ChangeNotifier {
             children: [
               ListTile(
                 leading: const Text('🇪🇸', style: TextStyle(fontSize: 24.0)),
-                title: const Text('Español (Predeterminado)'),
+                title: Text(I18nService.instance.isSpanish ? 'Español (Predeterminado)' : 'Spanish (Español)'),
                 trailing: I18nService.instance.currentLanguage == 'es'
                     ? const Icon(Icons.check_circle, color: Color(0xFF25A7A7))
                     : null,

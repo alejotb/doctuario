@@ -74,4 +74,8 @@ class UsuariosRow extends SupabaseDataRow {
 
   String? get genero => getField<String>('genero');
   set genero(String? value) => setField<String>('genero', value);
+
+  bool? get esMenorSinCedula => getField<bool>('es_menor_sin_cedula');
+  set esMenorSinCedula(bool? value) =>
+      setField<bool>('es_menor_sin_cedula', value);
 }

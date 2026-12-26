@@ -226,15 +226,35 @@ class SecretaryPatientDetailModal extends StatelessWidget {
                       style: theme.titleMd,
                     ),
                     const SizedBox(height: 12),
-                    if (paciente?.cedula != null && paciente!.cedula!.trim().isNotEmpty)
-                      _buildInfoTile(theme, Icons.badge_outlined, isEs ? 'Cédula / Documento' : 'National ID', paciente!.cedula!.trim()),
+                    _buildInfoTile(
+                      theme,
+                      Icons.badge_outlined,
+                      isEs ? 'Cédula / Documento' : 'National ID',
+                      (paciente?.cedula != null && paciente!.cedula!.trim().isNotEmpty)
+                          ? paciente!.cedula!.trim()
+                          : ((paciente?.esMenorSinCedula == true)
+                              ? (isEs ? 'Menor de edad sin C.I.' : 'Minor without ID')
+                              : (isEs ? 'Pendiente por registrar' : 'Pending registration')),
+                    ),
                     _buildPhoneTile(context, theme, paciente?.telefono, isEs, sedeNombre, hora),
-                    if (paciente?.email != null && paciente!.email!.trim().isNotEmpty)
-                      _buildInfoTile(theme, Icons.email_outlined, isEs ? 'Correo electrónico' : 'Email', paciente!.email!.trim()),
+                    _buildInfoTile(
+                      theme,
+                      Icons.email_outlined,
+                      isEs ? 'Correo electrónico' : 'Email',
+                      (paciente?.email != null && paciente!.email!.trim().isNotEmpty)
+                          ? paciente!.email!.trim()
+                          : (isEs ? 'Pendiente por registrar' : 'Pending registration'),
+                    ),
                     if (paciente?.fechaNacimiento != null)
                       _buildInfoTile(theme, Icons.cake_outlined, isEs ? 'Fecha de nacimiento' : 'Birth date', _formatFechaNacimiento(paciente?.fechaNacimiento, isEs)),
-                    if (paciente?.ciudadOrigen != null && paciente!.ciudadOrigen!.trim().isNotEmpty)
-                      _buildInfoTile(theme, Icons.location_on_outlined, isEs ? 'Ciudad de origen' : 'City', paciente!.ciudadOrigen!.trim()),
+                    _buildInfoTile(
+                      theme,
+                      Icons.location_on_outlined,
+                      isEs ? 'Ciudad de origen' : 'City',
+                      (paciente?.ciudadOrigen != null && paciente!.ciudadOrigen!.trim().isNotEmpty)
+                          ? paciente!.ciudadOrigen!.trim()
+                          : (isEs ? 'Pendiente por registrar' : 'Pending registration'),
+                    ),
 
                     const SizedBox(height: 14),
                     Divider(color: theme.borderColor),

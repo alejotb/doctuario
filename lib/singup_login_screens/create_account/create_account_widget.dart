@@ -3,9 +3,11 @@ import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
+import '/my_account/create_profile/create_profile_location_modals.dart';
 import '/services/doctor_patient_sync_service.dart';
 import '/services/google_auth_service.dart';
 import '/services/i18n_service.dart';
+import '/services/identifier_auth_service.dart';
 import '/legal/privacy_policy_widget.dart';
 import '/legal/terms_of_service_widget.dart';
 import '../components/auth_benefits_carousel.dart';
@@ -29,6 +31,12 @@ class CreateAccountWidget extends StatefulWidget {
 class _CreateAccountWidgetState extends State<CreateAccountWidget> {
   late CreateAccountModel _model;
   final scaffoldKey = GlobalKey<ScaffoldState>();
+  final TextEditingController _cedulaCtrl = TextEditingController();
+  final TextEditingController _telefonoCtrl = TextEditingController();
+  bool _esMenorSinCedula = false;
+  String? _estadoOrigen;
+  String? _ciudadActual;
+  String? _ciudadOrigenCompleta;
   bool _isGoogleLoading = false;
   bool _isLoading = false;
   bool _acceptedHealthConsent = false;
@@ -39,16 +47,24 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
   void initState() {
     super.initState();
     _model = createModel(context, () => CreateAccountModel());
-    _model.emailTextController ??= TextEditingController(); _model.emailFocusNode ??= FocusNode();
-    _model.phoneNumberTextController ??= TextEditingController(); _model.phoneNumberFocusNode ??= FocusNode();
-    _model.passwordTextController ??= TextEditingController(); _model.passwordFocusNode ??= FocusNode();
-    _model.confirmPasswordTextController ??= TextEditingController(); _model.confirmPasswordFocusNode ??= FocusNode();
+    _model.emailTextController ??= TextEditingController();
+    _model.emailFocusNode ??= FocusNode();
+    _model.phoneNumberTextController ??= TextEditingController();
+    _model.phoneNumberFocusNode ??= FocusNode();
+    _model.passwordTextController ??= TextEditingController();
+    _model.passwordFocusNode ??= FocusNode();
+    _model.confirmPasswordTextController ??= TextEditingController();
+    _model.confirmPasswordFocusNode ??= FocusNode();
     final initial = (widget.rol ?? '').toLowerCase().trim();
     _selectedRol = initial == 'doctor' ? 'Doctor' : (initial == 'secretaria' ? 'Secretaria' : 'Paciente');
     _authSub = SupaFlow.client.auth.onAuthStateChange.listen((data) {
       if (_isLoading) return;
       if ((data.event == AuthChangeEvent.signedIn || data.event == AuthChangeEvent.userUpdated) && mounted && SupaFlow.client.auth.currentUser != null) {
-        if (Navigator.of(context).canPop()) { Navigator.of(context).pop(); } else { context.goNamed('Home'); }
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else {
+          context.goNamed('Home');
+        }
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -63,6 +79,8 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
   @override
   void dispose() {
     _authSub?.cancel();
+    _cedulaCtrl.dispose();
+    _telefonoCtrl.dispose();
     _model.dispose();
     super.dispose();
   }
@@ -94,7 +112,7 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
         action: SnackBarAction(
           label: i18n.isSpanish ? 'INICIAR SESIÓN' : 'LOG IN',
           textColor: Colors.white,
-          onPressed: () => context.pushNamed(Login1Widget.routeName),
+          onPressed: () => context.goNamed(Login1Widget.routeName),
         ),
       ),
     );
@@ -116,32 +134,82 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
     return false;
   }
 
+  void _showFormError(String msg) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: FlutterFlowTheme.of(context).error,
+        content: Text(msg, style: const TextStyle(color: Colors.white)),
+      ),
+    );
+  }
+
   Future<void> _crearCuenta() async {
     final i18n = I18nService.instance;
     if (!_validarConsentimientoSalud()) return;
     final fullName = _model.phoneNumberTextController.text.trim();
     if (fullName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: FlutterFlowTheme.of(context).error, content: Text(i18n.isSpanish ? 'Por favor ingresa tu nombre completo.' : 'Please enter your full name.')));
+      _showFormError(i18n.isSpanish ? 'Por favor ingresa tu nombre completo.' : 'Please enter your full name.');
+      return;
+    }
+
+    final isPatientRole = _selectedRol == 'Paciente';
+    final esMenorSinCi = isPatientRole && _esMenorSinCedula;
+    final rawCedula = _cedulaCtrl.text.trim();
+    if (!esMenorSinCi && !IdentifierAuthService.isValidCedula(rawCedula)) {
+      _showFormError(
+        i18n.isSpanish
+            ? 'La cédula de identidad es obligatoria (ej. V-20123456). Solo los menores de edad sin cédula pueden omitirla.'
+            : 'National ID is required (e.g. V-20123456). Only minors without an ID may skip it.',
+      );
+      return;
+    }
+    final cedulaNorm = esMenorSinCi ? '' : IdentifierAuthService.normalizeCedula(rawCedula);
+
+    final telefonoText = _telefonoCtrl.text.trim();
+    if (!IdentifierAuthService.isValidPhone(telefonoText)) {
+      _showFormError(
+        i18n.isSpanish
+            ? 'Ingresa un número de teléfono válido (ej. 0414-1234567 o +58 414 1234567).'
+            : 'Please enter a valid phone number.',
+      );
+      return;
+    }
+
+    if (_ciudadOrigenCompleta == null || _ciudadOrigenCompleta!.trim().isEmpty) {
+      _showFormError(
+        i18n.isSpanish
+            ? 'Por favor selecciona tu Estado y Ciudad de residencia.'
+            : 'Please select your State and City.',
+      );
       return;
     }
 
     final password = _model.passwordTextController.text;
     final confirmPassword = _model.confirmPasswordTextController.text;
-    final hasValidFormat = password.length >= 8 && password.contains(RegExp(r'[A-Z]')) && password.contains(RegExp(r'[a-z]')) && password.contains(RegExp(r'[0-9]')) && password.contains(RegExp(r'[!@#\$&*~%^()_\-+=\[\]{}|;:,.<>?/\\`"]'));
+    final hasValidFormat = password.length >= 8 &&
+        password.contains(RegExp(r'[A-Z]')) &&
+        password.contains(RegExp(r'[a-z]')) &&
+        password.contains(RegExp(r'[0-9]')) &&
+        password.contains(RegExp(r'[!@#\$&*~%^()_\-+=\[\]{}|;:,.<>?/\\`"]'));
 
     if (!hasValidFormat) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: FlutterFlowTheme.of(context).error, content: Text(i18n.isSpanish ? 'La contraseña debe tener al menos 8 caracteres, mayúscula, minúscula, número y símbolo.' : 'Password must have at least 8 characters, upper, lower, number, and special character.'), duration: const Duration(seconds: 4)));
+      _showFormError(
+        i18n.isSpanish
+            ? 'La contraseña debe tener al menos 8 caracteres, mayúscula, minúscula, número y símbolo.'
+            : 'Password must have at least 8 characters, upper, lower, number, and special character.',
+      );
       return;
     }
 
     if (password != confirmPassword) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: FlutterFlowTheme.of(context).error, content: Text(i18n.isSpanish ? '¡Las contraseñas no coinciden!' : "Passwords don't match!")));
+      _showFormError(i18n.isSpanish ? '¡Las contraseñas no coinciden!' : "Passwords don't match!");
       return;
     }
 
     final emailText = _model.emailTextController.text.trim();
     if (emailText.isEmpty || !emailText.contains('@')) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: FlutterFlowTheme.of(context).error, content: Text(i18n.isSpanish ? 'Por favor ingresa un correo válido.' : 'Please enter a valid email.')));
+      _showFormError(i18n.isSpanish ? 'Por favor ingresa un correo válido.' : 'Please enter a valid email.');
       return;
     }
 
@@ -170,6 +238,10 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
           'rol': rolNormalizado,
           'nombre': fullName,
           'full_name': fullName,
+          if (cedulaNorm.isNotEmpty) 'cedula': cedulaNorm,
+          'es_menor_sin_cedula': esMenorSinCi,
+          'telefono': telefonoText,
+          'ciudad_origen': _ciudadOrigenCompleta,
           'consentimiento_salud_aceptado': true,
           'consentimiento_salud_fecha': DateTime.now().toUtc().toIso8601String(),
         },
@@ -193,11 +265,24 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
           : (currentUserUid.isNotEmpty ? currentUserUid : (SupaFlow.client.auth.currentUser?.id ?? ''));
 
       if (userId.isNotEmpty) {
+        final userPayload = <String, dynamic>{
+          'rol': rolNormalizado,
+          'nombre': fullName,
+          if (cedulaNorm.isNotEmpty) 'cedula': cedulaNorm,
+          'es_menor_sin_cedula': esMenorSinCi,
+          'telefono': telefonoText,
+          'ciudad_origen': _ciudadOrigenCompleta,
+        };
         try {
-          await SupaFlow.client.from('usuarios').update({'rol': rolNormalizado, 'nombre': fullName}).eq('id', userId);
+          await SupaFlow.client.from('usuarios').update(userPayload).eq('id', userId);
         } catch (_) {
           try {
-            await UsuariosTable().upsert({'id': userId, 'email': emailText, 'nombre': fullName, 'rol': rolNormalizado, 'created_at': supaSerialize<DateTime>(getCurrentTimestamp)});
+            await UsuariosTable().upsert({
+              'id': userId,
+              'email': emailText,
+              ...userPayload,
+              'created_at': supaSerialize<DateTime>(getCurrentTimestamp),
+            });
           } catch (_) {}
         }
         if (isDoctorRole) {
@@ -206,13 +291,28 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
             await SupaFlow.client.from('doctores').upsert({'id': userId, 'esta_aprobado': false, 'estado_verificacion': 'pendiente', 'created_at': supaSerialize<DateTime>(getCurrentTimestamp)});
           } catch (_) {}
           try {
-            await DoctorPatientSyncService().asegurarDoctorEnBaseClinica(idDoctor: userId, nombre: fullName, email: emailText);
+            await DoctorPatientSyncService().asegurarDoctorEnBaseClinica(
+              idDoctor: userId,
+              nombre: fullName,
+              email: emailText,
+              telefono: telefonoText,
+            );
           } catch (_) {}
         } else {
           await DualDatabaseConfig.instance.persistActiveViewMode('paciente');
           if (!isSecretaryRole) {
             try {
-              await PacientesTable().upsert({'id': userId, 'created_at': supaSerialize<DateTime>(getCurrentTimestamp)});
+              await PacientesTable().upsert({
+                'id': userId,
+                'id_usuario': userId,
+                'nombre': fullName,
+                if (cedulaNorm.isNotEmpty) 'cedula': cedulaNorm,
+                'es_menor_sin_cedula': esMenorSinCi,
+                'telefono': telefonoText,
+                'email': emailText,
+                'ciudad_origen': _ciudadOrigenCompleta,
+                'created_at': supaSerialize<DateTime>(getCurrentTimestamp),
+              });
             } catch (_) {}
           }
         }
@@ -469,12 +569,98 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
             keyboardType: TextInputType.name,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
-            onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.emailFocusNode),
-            decoration: _fieldDeco(context, label: isEs ? 'Nombre Completo' : 'Full Name', icon: Icons.person_outline),
+            decoration: _fieldDeco(context, label: isEs ? 'Nombre completo *' : 'Full name *', icon: Icons.person_outline),
             style: theme.bodyMd,
             validator: _model.phoneNumberTextControllerValidator.asValidator(context),
           ),
-          const SizedBox(height: 14.0),
+          const SizedBox(height: 12.0),
+
+          // Cédula de identidad (obligatoria salvo menor de edad sin C.I.)
+          TextFormField(
+            controller: _cedulaCtrl,
+            enabled: !(!isDoc && !isSec && _esMenorSinCedula),
+            keyboardType: TextInputType.text,
+            textInputAction: TextInputAction.next,
+            decoration: _fieldDeco(
+              context,
+              label: isEs
+                  ? (!isDoc && !isSec && _esMenorSinCedula ? 'Cédula (Omitida — Menor sin C.I.)' : 'Cédula de identidad *')
+                  : (!isDoc && !isSec && _esMenorSinCedula ? 'ID (Skipped — Minor)' : 'National ID *'),
+              icon: Icons.badge_outlined,
+              helperText: isEs ? 'Ej: V-20123456 · Podrás usarla para iniciar sesión' : 'Ex: V-20123456 · Can be used to sign in',
+            ),
+            style: theme.bodyMd.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+          if (!isDoc && !isSec) ...[
+            const SizedBox(height: 4.0),
+            InkWell(
+              onTap: () => setState(() {
+                _esMenorSinCedula = !_esMenorSinCedula;
+                if (_esMenorSinCedula) _cedulaCtrl.clear();
+              }),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4.0),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: Checkbox(
+                        value: _esMenorSinCedula,
+                        activeColor: theme.primary,
+                        onChanged: (v) => setState(() {
+                          _esMenorSinCedula = v ?? false;
+                          if (_esMenorSinCedula) _cedulaCtrl.clear();
+                        }),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        isEs ? 'Es un niño / menor de edad sin cédula' : 'Minor / child without national ID',
+                        style: theme.bodySm.copyWith(color: theme.secondaryText),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12.0),
+
+          // Teléfono / WhatsApp obligatorio
+          TextFormField(
+            controller: _telefonoCtrl,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+            decoration: _fieldDeco(
+              context,
+              label: isEs ? 'Teléfono / WhatsApp *' : 'Phone / WhatsApp *',
+              icon: Icons.phone_outlined,
+              helperText: isEs ? 'Ej: 0414-1234567 · También sirve para iniciar sesión' : 'Ex: +58 414-1234567 · Can be used to sign in',
+            ),
+            style: theme.bodyMd.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+          const SizedBox(height: 12.0),
+
+          // Estado y Ciudad obligatorios
+          CreateProfileLocationSelector(
+            estadoOrigen: _estadoOrigen,
+            ciudadActual: _ciudadActual,
+            ciudadOrigenCompleta: _ciudadOrigenCompleta,
+            onEstadoSelected: (est) => setState(() {
+              _estadoOrigen = est;
+              _ciudadActual = null;
+              _ciudadOrigenCompleta = null;
+            }),
+            onCiudadSelected: (ciu, formatted) => setState(() {
+              _ciudadActual = ciu;
+              _ciudadOrigenCompleta = formatted;
+            }),
+          ),
+          const SizedBox(height: 12.0),
+
           TextFormField(
             controller: _model.emailTextController,
             focusNode: _model.emailFocusNode,
@@ -483,7 +669,7 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
             onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.passwordFocusNode),
             decoration: _fieldDeco(
               context,
-              label: i18n.tr('email_label', defaultText: 'Correo electrónico'),
+              label: isEs ? 'Correo electrónico *' : 'Email address *',
               icon: Icons.email_outlined,
             ),
             style: theme.bodyMd,
@@ -675,13 +861,13 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                i18n.tr('already_have_account', defaultText: '¿Ya tienes cuenta? '),
+                context.tr('already_have_account', defaultText: '¿Ya tienes cuenta? '),
                 style: theme.bodySm,
               ),
               InkWell(
-                onTap: () => context.pushNamed(Login1Widget.routeName),
+                onTap: () => context.goNamed(Login1Widget.routeName),
                 child: Text(
-                  i18n.tr('login_button', defaultText: 'Iniciar Sesión'),
+                  context.tr('login_button', defaultText: 'Iniciar Sesión'),
                   style: theme.labelMd.copyWith(
                     color: theme.primary,
                     decoration: TextDecoration.underline,
@@ -689,6 +875,20 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 8.0),
+          Center(
+            child: TextButton.icon(
+              onPressed: () {
+                AppStateNotifier.instance.clearRedirectLocation();
+                context.goNamed(HomeWidget.routeName);
+              },
+              icon: Icon(Icons.arrow_back_rounded, size: 16, color: theme.primary),
+              label: Text(
+                isEs ? 'Volver a la página de inicio' : 'Back to home page',
+                style: theme.labelMd.copyWith(color: theme.primary),
+              ),
+            ),
           ),
         ],
       ),
@@ -720,24 +920,52 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
                       children: [
-                        IconButton(
-                          icon: Icon(Icons.arrow_back_rounded, color: theme.primaryText),
-                          onPressed: () => Navigator.of(context).canPop()
-                              ? Navigator.of(context).pop()
-                              : context.goNamed(Login1Widget.routeName),
-                        ),
-                        ClipRRect(
+                        InkWell(
+                          onTap: () {
+                            AppStateNotifier.instance.clearRedirectLocation();
+                            context.goNamed(HomeWidget.routeName);
+                          },
                           borderRadius: BorderRadius.circular(8),
-                          child: Image.asset('assets/images/doctuario_logo.png', width: 30, height: 30, fit: BoxFit.cover),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.asset('assets/images/doctuario_logo.png', width: 32, height: 32, fit: BoxFit.cover),
+                                ),
+                                const SizedBox(width: 10),
+                                Text('Doctuario', style: theme.headlineMd),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            AppStateNotifier.instance.clearRedirectLocation();
+                            context.goNamed(HomeWidget.routeName);
+                          },
+                          icon: Icon(Icons.home_outlined, size: 16, color: theme.primary),
+                          label: Text(
+                            isEs ? (isDesktop ? 'Volver al inicio' : 'Inicio') : (isDesktop ? 'Back to Home' : 'Home'),
+                            style: theme.labelMd.copyWith(color: theme.primary),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: theme.primary.withValues(alpha: 0.4)),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            minimumSize: const Size(0, 34),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
                         ),
                         const SizedBox(width: 8),
-                        Text('Doctuario', style: theme.headlineMd),
-                        const Spacer(),
                         InkWell(
-                          onTap: () => I18nService.showLanguageDialog(context),
+                          onTap: () => I18nService.instance.setLanguage(isEs ? 'en' : 'es'),
                           borderRadius: BorderRadius.circular(9999),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            height: 34,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
                               color: theme.cardSurface,
                               borderRadius: BorderRadius.circular(9999),

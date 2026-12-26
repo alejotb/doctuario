@@ -18,7 +18,7 @@ class MedicalSpecialtiesService {
   static const List<MedicalSpecialty> list = [
     MedicalSpecialty(
       id: 'cardiologist',
-      nameEn: 'Cardiologist',
+      nameEn: 'Cardiology',
       nameEs: 'Cardiología',
       assetImage: 'assets/images/heart.png',
     ),
@@ -30,7 +30,7 @@ class MedicalSpecialtiesService {
     ),
     MedicalSpecialty(
       id: 'pediatrician',
-      nameEn: 'Pediatrician',
+      nameEn: 'Pediatrics',
       nameEs: 'Pediatría',
       assetImage: 'assets/images/baby-boy_(1).png',
     ),
@@ -125,4 +125,59 @@ class MedicalSpecialtiesService {
       assetImage: 'assets/images/Untitled_design_(19).png',
     ),
   ];
+
+  static const Map<String, String> _extraEsToEn = {
+    'medicina general': 'General Medicine',
+    'medicina interna': 'Internal Medicine',
+    'cirugia general': 'General Surgery',
+    'ginecologia y obstetricia': 'Gynecology & Obstetrics',
+    'obstetricia': 'Obstetrics',
+    'psicologia': 'Psychology',
+    'psiquiatria': 'Psychiatry',
+    'otorrinolaringologia': 'Otolaryngology (ENT)',
+    'nutricion': 'Nutrition',
+    'nutricion y dietetica': 'Nutrition & Dietetics',
+    'fisioterapia': 'Physiotherapy',
+    'anestesiologia': 'Anesthesiology',
+    'radiologia': 'Radiology',
+    'medicina familiar': 'Family Medicine',
+    'geriatria': 'Geriatrics',
+    'infectologia': 'Infectious Disease',
+    'alergologia': 'Allergology',
+    'cirugia plastica': 'Plastic Surgery',
+    'neurocirugia': 'Neurosurgery',
+    'neumologia': 'Pulmonology',
+    'traumatologia y ortopedia': 'Traumatology & Orthopedics',
+    'cardiologia clinica': 'Clinical Cardiology',
+    'medicina estetica': 'Aesthetic Medicine',
+  };
+
+  static String _fold(String s) => s
+      .trim()
+      .toLowerCase()
+      .replaceAll('á', 'a')
+      .replaceAll('é', 'e')
+      .replaceAll('í', 'i')
+      .replaceAll('ó', 'o')
+      .replaceAll('ú', 'u')
+      .replaceAll('ü', 'u')
+      .replaceAll('ñ', 'n');
+
+  /// Traduce una especialidad (o lista separada por ' · ' / ',') al idioma activo.
+  static String localizeSpecialtyName(String raw, bool isSpanish) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || isSpanish) return trimmed;
+    final parts = trimmed.split(RegExp(r'\s*(?:·|,|/|\|)\s*'));
+    final mapped = parts.map((part) {
+      final norm = _fold(part);
+      for (final sp in list) {
+        if (_fold(sp.nameEs) == norm || _fold(sp.nameEn) == norm) {
+          return sp.nameEn;
+        }
+      }
+      if (_extraEsToEn.containsKey(norm)) return _extraEsToEn[norm]!;
+      return part;
+    }).toList();
+    return mapped.join(' · ');
+  }
 }

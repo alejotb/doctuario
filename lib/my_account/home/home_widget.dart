@@ -24,7 +24,6 @@ class _HomeWidgetState extends State<HomeWidget> {
   late HomeModel _model;
   final scaffoldKey = GlobalKey<ScaffoldState>();
   final TextEditingController _heroSearchController = TextEditingController();
-  final ScrollController _specialtiesScrollController = ScrollController();
 
   @override
   void initState() {
@@ -42,7 +41,6 @@ class _HomeWidgetState extends State<HomeWidget> {
   void dispose() {
     PatientLocationService.instance.currentLocationNotifier.removeListener(_onLocationChanged);
     _heroSearchController.dispose();
-    _specialtiesScrollController.dispose();
     _model.dispose();
     super.dispose();
   }
@@ -82,7 +80,10 @@ class _HomeWidgetState extends State<HomeWidget> {
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(isDesktop ? 24.0 : 18.0),
+      padding: EdgeInsets.symmetric(
+        horizontal: isDesktop ? 22.0 : 16.0,
+        vertical: isDesktop ? 16.0 : 16.0,
+      ),
       decoration: BoxDecoration(
         color: theme.cardSurface,
         borderRadius: BorderRadius.circular(16.0),
@@ -116,9 +117,11 @@ class _HomeWidgetState extends State<HomeWidget> {
             isEs
                 ? 'Encuentra especialistas verificados cerca de ti'
                 : 'Find verified specialists near you',
-            style: isDesktop ? theme.displayLg : theme.displayLgMobile,
+            style: isDesktop
+                ? theme.headlineLg.copyWith(fontSize: 26.0, height: 1.2)
+                : theme.displayLgMobile,
           ),
-          const SizedBox(height: 16.0),
+          const SizedBox(height: 12.0),
           if (isDesktop)
             Row(
               children: [
@@ -263,7 +266,7 @@ class _HomeWidgetState extends State<HomeWidget> {
   }
 
   /// Mantiene los iconos originales de especialidades (MedicalSpecialtiesService.list)
-  /// envueltos en la estética circular plana del sistema de diseño Stitch.
+  /// ajustados al ancho disponible sin scroll horizontal.
   Widget _buildSpecialtiesSection(BuildContext context, bool isDesktop, bool isEs) {
     final theme = FlutterFlowTheme.of(context);
 
@@ -290,108 +293,93 @@ class _HomeWidgetState extends State<HomeWidget> {
             ),
           ],
         ),
-        const SizedBox(height: 16.0),
-        Stack(
-          alignment: Alignment.centerRight,
-          children: [
-            SingleChildScrollView(
-              controller: _specialtiesScrollController,
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.only(right: 40.0, bottom: 4.0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: MedicalSpecialtiesService.list.map((specialty) {
-                  return Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 20.0),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12.0),
-                      onTap: () {
-                        context.pushNamed(
-                          CategoryListWidget.routeName,
-                          queryParameters: {
-                            'specialty': serializeParam(specialty.nameEs, ParamType.String),
-                          }.withoutNulls,
-                        );
-                      },
-                      child: SizedBox(
-                        width: 82.0,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 56.0,
-                              height: 56.0,
-                              decoration: BoxDecoration(
-                                color: theme.primary,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: theme.primaryContainer,
-                                  width: 2.0,
-                                ),
-                              ),
-                              child: Center(
-                                child: Container(
-                                  width: 36.0,
-                                  height: 36.0,
-                                  clipBehavior: Clip.antiAlias,
-                                  decoration: const BoxDecoration(shape: BoxShape.circle),
-                                  child: Image.asset(
-                                    specialty.assetImage,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Icon(
-                                      Icons.medical_services_outlined,
-                                      color: theme.onPrimary,
-                                      size: 22.0,
-                                    ),
-                                  ),
-                                ),
+        const SizedBox(height: 12.0),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final maxW = constraints.maxWidth;
+            final int crossAxisCount = maxW >= 1020
+                ? 9
+                : (maxW >= 640 ? 6 : 4);
+            final visibleList = maxW < 640
+                ? MedicalSpecialtiesService.list.take(8).toList()
+                : MedicalSpecialtiesService.list;
+            final double circleSize = maxW >= 1020 ? 48.0 : 50.0;
+            final double iconImgSize = maxW >= 1020 ? 30.0 : 32.0;
+
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: visibleList.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                crossAxisSpacing: maxW >= 1020 ? 10.0 : 8.0,
+                mainAxisSpacing: maxW >= 1020 ? 10.0 : 12.0,
+                mainAxisExtent: maxW >= 1020 ? 80.0 : 84.0,
+              ),
+              itemBuilder: (context, index) {
+                final specialty = visibleList[index];
+                return InkWell(
+                  borderRadius: BorderRadius.circular(10.0),
+                  onTap: () {
+                    context.pushNamed(
+                      CategoryListWidget.routeName,
+                      queryParameters: {
+                        'specialty': serializeParam(specialty.nameEs, ParamType.String),
+                      }.withoutNulls,
+                    );
+                  },
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: circleSize,
+                        height: circleSize,
+                        decoration: BoxDecoration(
+                          color: theme.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: theme.primaryContainer,
+                            width: 2.0,
+                          ),
+                        ),
+                        child: Center(
+                          child: Container(
+                            width: iconImgSize,
+                            height: iconImgSize,
+                            clipBehavior: Clip.antiAlias,
+                            decoration: const BoxDecoration(shape: BoxShape.circle),
+                            child: Image.asset(
+                              specialty.assetImage,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Icon(
+                                Icons.medical_services_outlined,
+                                color: theme.onPrimary,
+                                size: 20.0,
                               ),
                             ),
-                            const SizedBox(height: 8.0),
-                            Text(
-                              specialty.getLocalizedName(isEs),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.labelMd.copyWith(color: theme.primaryText),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-            Positioned(
-              right: 0,
-              top: 12,
-              child: Material(
-                color: theme.cardSurface,
-                shape: CircleBorder(side: BorderSide(color: theme.borderColor)),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () {
-                    if (_specialtiesScrollController.hasClients) {
-                      final next = (_specialtiesScrollController.offset + 280.0)
-                          .clamp(0.0, _specialtiesScrollController.position.maxScrollExtent);
-                      _specialtiesScrollController.animateTo(
-                        next,
-                        duration: const Duration(milliseconds: 260),
-                        curve: Curves.easeOut,
-                      );
-                    }
-                  },
-                  child: SizedBox(
-                    width: 32.0,
-                    height: 32.0,
-                    child: Icon(Icons.chevron_right_rounded, size: 20.0, color: theme.primaryText),
+                      const SizedBox(height: 6.0),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2.0),
+                        child: Text(
+                          specialty.getLocalizedName(isEs),
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.labelSm.copyWith(
+                            color: theme.primaryText,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ),
-            ),
-          ],
+                );
+              },
+            );
+          },
         ),
       ],
     );
@@ -399,6 +387,7 @@ class _HomeWidgetState extends State<HomeWidget> {
 
   Widget _buildDesktopDoctorGridCard(BuildContext context, DoctorItem doctor, bool isEs) {
     final theme = FlutterFlowTheme.of(context);
+    final localizedSpecialty = MedicalSpecialtiesService.localizeSpecialtyName(doctor.specialty, isEs);
     final locationLabel = [
       if (doctor.clinics != null && doctor.clinics!.trim().isNotEmpty) doctor.clinics!.trim(),
       if (doctor.city != null && doctor.city!.trim().isNotEmpty) doctor.city!.trim(),
@@ -416,8 +405,9 @@ class _HomeWidgetState extends State<HomeWidget> {
         children: [
           InkWell(
             onTap: () => _openDoctorProfile(doctor),
-            child: AspectRatio(
-              aspectRatio: 4 / 5,
+            child: SizedBox(
+              height: 144.0,
+              width: double.infinity,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -429,18 +419,18 @@ class _HomeWidgetState extends State<HomeWidget> {
                             fit: BoxFit.cover,
                             alignment: Alignment.topCenter,
                             errorBuilder: (_, __, ___) => Center(
-                              child: Icon(Icons.person_outline_rounded, size: 56.0, color: theme.secondaryText),
+                              child: Icon(Icons.person_outline_rounded, size: 48.0, color: theme.secondaryText),
                             ),
                           )
                         : Center(
-                            child: Icon(Icons.person_outline_rounded, size: 56.0, color: theme.secondaryText),
+                            child: Icon(Icons.person_outline_rounded, size: 48.0, color: theme.secondaryText),
                           ),
                   ),
                   Positioned(
-                    top: 10.0,
-                    left: 10.0,
+                    top: 8.0,
+                    left: 8.0,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+                      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
                       decoration: BoxDecoration(
                         color: theme.successContainer,
                         borderRadius: BorderRadius.circular(9999.0),
@@ -448,12 +438,12 @@ class _HomeWidgetState extends State<HomeWidget> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.verified_rounded, size: 13.0, color: theme.onSuccessContainer),
+                          Icon(Icons.verified_rounded, size: 12.5, color: theme.onSuccessContainer),
                           const SizedBox(width: 4.0),
                           Text(
                             isEs ? (doctor.gender == 'Femenino' ? 'Verificada' : 'Verificado') : 'Verified',
                             style: theme.labelSm.copyWith(
-                              fontSize: 11.0,
+                              fontSize: 10.5,
                               color: theme.onSuccessContainer,
                             ),
                           ),
@@ -467,7 +457,7 @@ class _HomeWidgetState extends State<HomeWidget> {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(14.0),
+              padding: const EdgeInsets.all(12.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -480,30 +470,30 @@ class _HomeWidgetState extends State<HomeWidget> {
                           doctor.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.titleMd,
+                          style: theme.titleMd.copyWith(fontSize: 15.0),
                         ),
                         const SizedBox(height: 2.0),
                         Text(
-                          doctor.specialty,
+                          localizedSpecialty,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.labelLg.copyWith(
-                            fontSize: 13.0,
+                            fontSize: 12.5,
                             color: theme.primary,
                           ),
                         ),
                         if (locationLabel.isNotEmpty) ...[
-                          const SizedBox(height: 6.0),
+                          const SizedBox(height: 4.0),
                           Row(
                             children: [
-                              Icon(Icons.apartment_rounded, size: 14.0, color: theme.secondaryText),
-                              const SizedBox(width: 5.0),
+                              Icon(Icons.apartment_rounded, size: 13.0, color: theme.secondaryText),
+                              const SizedBox(width: 4.0),
                               Expanded(
                                 child: Text(
                                   locationLabel,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: theme.bodySm,
+                                  style: theme.bodySm.copyWith(fontSize: 12.0),
                                 ),
                               ),
                             ],
@@ -513,10 +503,10 @@ class _HomeWidgetState extends State<HomeWidget> {
                     ),
                   ),
                   const Spacer(),
-                  Divider(height: 18.0, color: theme.borderColor),
+                  const SizedBox(height: 6.0),
                   SizedBox(
                     width: double.infinity,
-                    height: 38.0,
+                    height: 36.0,
                     child: ElevatedButton(
                       onPressed: () => _openBookAppointment(doctor),
                       style: ElevatedButton.styleFrom(
@@ -527,7 +517,7 @@ class _HomeWidgetState extends State<HomeWidget> {
                       ),
                       child: Text(
                         isEs ? 'Agendar cita' : 'Book appointment',
-                        style: theme.labelLg.copyWith(color: theme.onPrimary, fontSize: 13.0),
+                        style: theme.labelLg.copyWith(color: theme.onPrimary, fontSize: 12.5),
                       ),
                     ),
                   ),
@@ -542,6 +532,7 @@ class _HomeWidgetState extends State<HomeWidget> {
 
   Widget _buildMobileDoctorCard(BuildContext context, DoctorItem doctor, bool isEs) {
     final theme = FlutterFlowTheme.of(context);
+    final localizedSpecialty = MedicalSpecialtiesService.localizeSpecialtyName(doctor.specialty, isEs);
     final locationLabel = [
       if (doctor.clinics != null && doctor.clinics!.trim().isNotEmpty) doctor.clinics!.trim(),
       if (doctor.city != null && doctor.city!.trim().isNotEmpty) doctor.city!.trim(),
@@ -615,7 +606,7 @@ class _HomeWidgetState extends State<HomeWidget> {
                       ),
                       const SizedBox(height: 2.0),
                       Text(
-                        doctor.specialty,
+                        localizedSpecialty,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.labelLg.copyWith(fontSize: 13.0, color: theme.primary),
@@ -927,7 +918,7 @@ class _HomeWidgetState extends State<HomeWidget> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth >= 900;
-    final isEs = I18nService.instance.isSpanish;
+    final isEs = context.isEs;
     final theme = FlutterFlowTheme.of(context);
     final cityOnly = PatientLocationService.instance.currentCityOnly;
 
@@ -944,21 +935,21 @@ class _HomeWidgetState extends State<HomeWidget> {
           child: SingleChildScrollView(
             padding: EdgeInsets.symmetric(
               horizontal: isDesktop ? 24.0 : 16.0,
-              vertical: isDesktop ? 32.0 : 20.0,
+              vertical: isDesktop ? 20.0 : 16.0,
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1200.0),
+                constraints: const BoxConstraints(maxWidth: 1320.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // 1. Hero Search Card
                     _buildHeroSearchCard(context, isDesktop, isEs),
-                    SizedBox(height: isDesktop ? 40.0 : 28.0),
+                    SizedBox(height: isDesktop ? 22.0 : 20.0),
 
-                    // 2. Medical Specialties (preserving original icons!)
+                    // 2. Medical Specialties (ajustado al ancho disponible sin scroll horizontal)
                     _buildSpecialtiesSection(context, isDesktop, isEs),
-                    SizedBox(height: isDesktop ? 40.0 : 28.0),
+                    SizedBox(height: isDesktop ? 22.0 : 20.0),
 
                     // 3. Doctors Near You
                     Row(
@@ -973,7 +964,7 @@ class _HomeWidgetState extends State<HomeWidget> {
                                 isEs ? 'Doctores cerca de ti' : 'Doctors near you',
                                 style: theme.headlineMd,
                               ),
-                              const SizedBox(height: 3.0),
+                              const SizedBox(height: 2.0),
                               Text(
                                 isEs
                                     ? 'Especialistas disponibles en $cityOnly y localidades cercanas'
@@ -997,18 +988,18 @@ class _HomeWidgetState extends State<HomeWidget> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16.0),
+                    const SizedBox(height: 12.0),
                     FutureBuilder<List<DoctorItem>>(
                       future: DoctorsService.instance.getDoctors(
                         filterCity: PatientLocationService.instance.currentLocation,
-                        maxSameCity: 8,
+                        maxSameCity: 4,
                         randomizeRotation: true,
-                        limit: 8,
+                        limit: 4,
                       ),
                       builder: (context, snapshot) {
                         if (snapshot.connectionState == ConnectionState.waiting) {
                           return Container(
-                            height: 240.0,
+                            height: 180.0,
                             alignment: Alignment.center,
                             child: CircularProgressIndicator(color: theme.primary),
                           );
@@ -1018,7 +1009,7 @@ class _HomeWidgetState extends State<HomeWidget> {
                         if (doctors.isEmpty) {
                           return Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.symmetric(vertical: 32.0, horizontal: 20.0),
+                            padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 20.0),
                             decoration: BoxDecoration(
                               color: theme.cardSurface,
                               borderRadius: BorderRadius.circular(12.0),
@@ -1028,15 +1019,15 @@ class _HomeWidgetState extends State<HomeWidget> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
-                                  width: 48.0,
-                                  height: 48.0,
+                                  width: 44.0,
+                                  height: 44.0,
                                   decoration: BoxDecoration(
                                     color: theme.primaryContainer,
                                     shape: BoxShape.circle,
                                   ),
-                                  child: Icon(Icons.medical_services_outlined, size: 24.0, color: theme.onPrimaryContainer),
+                                  child: Icon(Icons.medical_services_outlined, size: 22.0, color: theme.onPrimaryContainer),
                                 ),
-                                const SizedBox(height: 12.0),
+                                const SizedBox(height: 10.0),
                                 Text(
                                   isEs
                                       ? 'No se ha registrado ningún doctor en la aplicación'
@@ -1051,30 +1042,30 @@ class _HomeWidgetState extends State<HomeWidget> {
 
                         if (screenWidth < 600) {
                           return Column(
-                            children: doctors.take(6).map((d) => _buildMobileDoctorCard(context, d, isEs)).toList(),
+                            children: doctors.take(4).map((d) => _buildMobileDoctorCard(context, d, isEs)).toList(),
                           );
                         }
 
-                        final crossAxisCount = screenWidth >= 1024 ? 4 : 2;
+                        final crossAxisCount = screenWidth >= 1024 ? 4 : (screenWidth >= 720 ? 3 : 2);
                         return GridView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: doctors.length,
                           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: crossAxisCount,
-                            crossAxisSpacing: 20.0,
-                            mainAxisSpacing: 20.0,
-                            childAspectRatio: 0.57,
+                            crossAxisSpacing: 16.0,
+                            mainAxisSpacing: 16.0,
+                            mainAxisExtent: 288.0,
                           ),
                           itemBuilder: (context, index) => _buildDesktopDoctorGridCard(context, doctors[index], isEs),
                         );
                       },
                     ),
-                    SizedBox(height: isDesktop ? 40.0 : 28.0),
+                    SizedBox(height: isDesktop ? 22.0 : 20.0),
 
                     // 4. Upcoming Appointment
                     _buildUpcomingScheduleSection(context, isDesktop, isEs),
-                    const SizedBox(height: 24.0),
+                    const SizedBox(height: 12.0),
                   ],
                 ),
               ),

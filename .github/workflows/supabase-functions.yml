@@ -32,3 +32,23 @@ jobs:
             --remote="$PROJECT_REF" \
             --no-verify-jwt \
             --yes
+
+      - name: Deploy login-identifier
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF || 'zrvpssjlxhumgldltsbq' }}
+        run: |
+          supabase functions deploy login-identifier \
+            --remote="$PROJECT_REF" \
+            --no-verify-jwt \
+            --yes
+
+      - name: Deploy access-shared-exam
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF || 'zrvpssjlxhumgldltsbq' }}
+        run: |
+          supabase functions deploy access-shared-exam \
+            --remote="$PROJECT_REF" \
+            --no-verify-jwt \
+            --yes

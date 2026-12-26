@@ -4,8 +4,13 @@ import 'package:medi_connect_healthcare_app/services/ai_clinical_summary_service
 import 'package:medi_connect_healthcare_app/services/citas_service.dart';
 import 'package:medi_connect_healthcare_app/services/doctors_service.dart';
 import 'package:medi_connect_healthcare_app/services/gemini_ai_service.dart';
+import 'package:medi_connect_healthcare_app/services/i18n_service.dart';
+import 'package:medi_connect_healthcare_app/services/identifier_auth_service.dart';
+import 'package:medi_connect_healthcare_app/services/medical_specialties_service.dart';
+import 'package:medi_connect_healthcare_app/services/mfa_security_service.dart';
 import 'package:medi_connect_healthcare_app/services/patient_account_linking_service.dart';
 import 'package:medi_connect_healthcare_app/services/queue_schedule_service.dart';
+import 'package:medi_connect_healthcare_app/services/shared_exam_link_service.dart';
 import 'package:medi_connect_healthcare_app/services/symptom_triage_service.dart';
 import 'package:medi_connect_healthcare_app/services/venezuela_locations.dart';
 
@@ -301,6 +306,110 @@ void main() {
       );
       expect(slug, 'dra-maria-jose-perez-550e');
       expect(slug, isNot(contains(fullUuid)));
+    });
+  });
+
+  group('Phase 6 Security: IdentifierAuthService, MfaSecurityService & SharedExamLinkService', () {
+    test('normalizes Venezuelan cedulas and detects login identifier types accurately', () {
+      expect(IdentifierAuthService.normalizeCedula('v 20.123.456'), 'V-20123456');
+      expect(IdentifierAuthService.normalizeCedula('20123456'), 'V-20123456');
+      expect(IdentifierAuthService.normalizeCedula('e-81234567'), 'E-81234567');
+      expect(IdentifierAuthService.isValidCedula('V-20.123.456'), isTrue);
+      expect(IdentifierAuthService.isValidCedula('123'), isFalse);
+
+      expect(IdentifierAuthService.normalizePhoneDigits('+58 416-772-3234'), '4167723234');
+      expect(IdentifierAuthService.normalizePhoneDigits('04167723234'), '4167723234');
+      expect(IdentifierAuthService.isValidPhone('+584167723234'), isTrue);
+      expect(IdentifierAuthService.isValidPhone('0414123'), isFalse);
+
+      expect(
+        IdentifierAuthService.detectIdentifierType('doc@doctuario.com'),
+        LoginIdentifierType.email,
+      );
+      expect(
+        IdentifierAuthService.detectIdentifierType('+58 414-1234567'),
+        LoginIdentifierType.phone,
+      );
+      expect(
+        IdentifierAuthService.detectIdentifierType('V-20123456'),
+        LoginIdentifierType.cedula,
+      );
+    });
+
+    test('formats TOTP secret key in readable 4-character blocks', () {
+      expect(
+        MfaSecurityService.formatSecretForDisplay('jbswy3dpehpk3pxp'),
+        'JBSW Y3DP EHPK 3PXP',
+      );
+    });
+
+    test('generates secure tokens, PINs, deterministic salted SHA-256 hashes, and evaluates link lifecycle states', () {
+      final t1 = SharedExamLinkService.generateSecureToken();
+      final t2 = SharedExamLinkService.generateSecureToken();
+      expect(t1.length, 36);
+      expect(t1, isNot(equals(t2)));
+
+      final pin = SharedExamLinkService.generateRandomPin(digits: 4);
+      expect(RegExp(r'^[0-9]{4}$').hasMatch(pin), isTrue);
+
+      final h1 = SharedExamLinkService.hashPin('salt123', '4829');
+      final h2 = SharedExamLinkService.hashPin('salt123', '4829');
+      final h3 = SharedExamLinkService.hashPin('salt123', '0000');
+      expect(h1, equals(h2));
+      expect(h1.length, 64);
+      expect(h1, isNot(equals(h3)));
+
+      final future = DateTime.now().toUtc().add(const Duration(hours: 24));
+      final past = DateTime.now().toUtc().subtract(const Duration(hours: 1));
+
+      final active = SharedExamLink(
+        id: '1', idExamen: 'e1', idPaciente: 'p1', creadoPor: 'u1',
+        token: 'tok123', hasPin: true, maxAperturas: 3, aperturasActuales: 1,
+        intentosPinFallidos: 0, expiraEn: future, revocado: false, createdAt: past,
+      );
+      expect(active.estadoCalculado, 'activo');
+      expect(active.estaActivo, isTrue);
+      expect(active.buildShareUrl(customOrigin: 'https://doctuario.com'),
+          'https://doctuario.com/examen-compartido?token=tok123');
+
+      final revoked = SharedExamLink(
+        id: '2', idExamen: 'e1', idPaciente: 'p1', creadoPor: 'u1',
+        token: 'tok', hasPin: false, maxAperturas: 3, aperturasActuales: 0,
+        intentosPinFallidos: 0, expiraEn: future, revocado: true, createdAt: past,
+      );
+      expect(revoked.estadoCalculado, 'revocado');
+
+      final expired = SharedExamLink(
+        id: '3', idExamen: 'e1', idPaciente: 'p1', creadoPor: 'u1',
+        token: 'tok', hasPin: false, maxAperturas: 3, aperturasActuales: 0,
+        intentosPinFallidos: 0, expiraEn: past, revocado: false, createdAt: past,
+      );
+      expect(expired.estadoCalculado, 'expirado');
+
+      final exhausted = SharedExamLink(
+        id: '4', idExamen: 'e1', idPaciente: 'p1', creadoPor: 'u1',
+        token: 'tok', hasPin: false, maxAperturas: 3, aperturasActuales: 3,
+        intentosPinFallidos: 0, expiraEn: future, revocado: false, createdAt: past,
+      );
+      expect(exhausted.estadoCalculado, 'agotado');
+
+      final pinLocked = SharedExamLink(
+        id: '5', idExamen: 'e1', idPaciente: 'p1', creadoPor: 'u1',
+        token: 'tok', hasPin: true, maxAperturas: 3, aperturasActuales: 0,
+        intentosPinFallidos: 5, expiraEn: future, revocado: false, createdAt: past,
+      );
+      expect(pinLocked.estadoCalculado, 'bloqueado_pin');
+    });
+
+    test('translates auth keys and medical specialty names cleanly to English', () async {
+      await I18nService.instance.setLanguage('en');
+      expect(I18nService.instance.tr('create_account_button'), 'Create Account');
+      expect(I18nService.instance.tr('login_button'), 'Log In');
+      expect(MedicalSpecialtiesService.localizeSpecialtyName('Cardiología', false), 'Cardiology');
+      expect(MedicalSpecialtiesService.localizeSpecialtyName('Pediatría · Medicina Interna', false), 'Pediatrics · Internal Medicine');
+      expect(MedicalSpecialtiesService.localizeSpecialtyName('Cardiología', true), 'Cardiología');
+      await I18nService.instance.setLanguage('es');
+      expect(I18nService.instance.tr('create_account_button'), 'Crear cuenta');
     });
   });
 }

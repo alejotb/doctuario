@@ -70,3 +70,5 @@ export '/admin/admin_accounts_dashboard_widget.dart'
     show AdminAccountsDashboardWidget;
 export '/singup_login_screens/email_confirmation_pending/email_confirmation_pending_widget.dart'
     show EmailConfirmationPendingWidget;
+export '/medical_records/shared_exam_access_widget.dart'
+    show SharedExamAccessWidget;

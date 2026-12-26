@@ -120,15 +120,21 @@ class _FamilyLinkingModalState extends State<FamilyLinkingModal> {
     setState(() => _procesando = true);
     if (_modoCrearNuevo) {
       final nom = _famNombreCtrl.text.trim();
+      final ced = _famCedulaCtrl.text.trim();
       if (nom.isEmpty) {
         setState(() => _procesando = false);
         _mostrarMensaje('El nombre del familiar es obligatorio.', false);
         return;
       }
+      if (!_esMenorEdad && ced.replaceAll(RegExp(r'[^0-9]'), '').length < 5) {
+        setState(() => _procesando = false);
+        _mostrarMensaje('La cédula es obligatoria salvo que marques que es menor de edad sin cédula.', false);
+        return;
+      }
       final creado = await _svc.crearDependienteFamiliar(
         idRepresentante: widget.idUsuario,
         nombre: nom,
-        cedula: _famCedulaCtrl.text.trim(),
+        cedula: _esMenorEdad ? '' : ced,
         telefono: _famTelCtrl.text.trim(),
         parentesco: _parentesco,
         esMenorEdad: _esMenorEdad,

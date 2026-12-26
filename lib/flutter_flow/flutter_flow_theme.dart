@@ -27,6 +27,8 @@ abstract class FlutterFlowTheme {
       : _prefs?.setBool(kThemeModeKey, mode == ThemeMode.dark);
 
   static FlutterFlowTheme of(BuildContext context) {
+    // Suscribe todas las vistas a cambios de idioma (ES/EN) automáticamente.
+    Localizations.maybeLocaleOf(context);
     return Theme.of(context).brightness == Brightness.dark
         ? DarkModeTheme()
         : LightModeTheme();

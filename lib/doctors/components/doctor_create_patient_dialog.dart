@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
+import '../../services/identifier_auth_service.dart';
 
 /// Modal interactivo para que el médico o secretaria registre manualmente
 /// a un nuevo paciente en la base de datos privada del consultorio.
@@ -44,6 +45,7 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
 
   DateTime? _fechaNacimiento;
   String? _tipoSangre;
+  bool _esMenorSinCedula = false;
   bool _esForaneo = false;
   bool _isSaving = false;
 
@@ -76,7 +78,8 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
     if (!_formKey.currentState!.validate()) return;
 
     final nombre = _nombreCtrl.text.trim();
-    final cedula = _cedulaCtrl.text.trim();
+    final rawCedula = _cedulaCtrl.text.trim();
+    final cedula = _esMenorSinCedula ? '' : IdentifierAuthService.normalizeCedula(rawCedula);
     final telefono = _telefonoCtrl.text.trim();
     final email = _emailCtrl.text.trim();
     final ciudad = _ciudadCtrl.text.trim();
@@ -121,6 +124,7 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
         'id_doctor': widget.idDoctor,
         'nombre': nombre,
         if (cedula.isNotEmpty) 'cedula': cedula,
+        'es_menor_sin_cedula': _esMenorSinCedula,
         if (telefono.isNotEmpty) 'telefono': telefono,
         if (email.isNotEmpty) 'email': email,
         if (ciudad.isNotEmpty) 'ciudad_origen': ciudad,
@@ -150,7 +154,7 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
       if (mounted) {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('✅ Paciente $nombre registrado con éxito.'), backgroundColor: const Color(0xFF059669)),
+          SnackBar(content: Text('Paciente $nombre registrado con éxito.'), backgroundColor: const Color(0xFF059669)),
         );
         Navigator.of(context).pop(true);
       }
@@ -185,8 +189,8 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                   children: [
                     Container(
                       padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(color: const Color(0xFFE0F2FE), borderRadius: BorderRadius.circular(10)),
-                      child: const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF0284C7), size: 22),
+                      decoration: BoxDecoration(color: theme.primaryContainer, borderRadius: BorderRadius.circular(10)),
+                      child: Icon(Icons.person_add_alt_1_rounded, color: theme.onPrimaryContainer, size: 22),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -214,14 +218,30 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                 const SizedBox(height: 10),
 
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Cédula / Identificación', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text(
+                            _esMenorSinCedula ? 'Cédula (Menor sin C.I.)' : 'Cédula / Identificación *',
+                            style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold),
+                          ),
                           const SizedBox(height: 4),
-                          TextFormField(controller: _cedulaCtrl, style: GoogleFonts.plusJakartaSans(fontSize: 13), decoration: _buildInputDeco('V-12.345.678', Icons.badge_outlined, theme)),
+                          TextFormField(
+                            controller: _cedulaCtrl,
+                            enabled: !_esMenorSinCedula,
+                            validator: (v) {
+                              if (_esMenorSinCedula) return null;
+                              if (v == null || !IdentifierAuthService.isValidCedula(v)) {
+                                return 'Cédula obligatoria';
+                              }
+                              return null;
+                            },
+                            style: GoogleFonts.plusJakartaSans(fontSize: 13),
+                            decoration: _buildInputDeco('V-12.345.678', Icons.badge_outlined, theme),
+                          ),
                         ],
                       ),
                     ),
@@ -238,7 +258,19 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text('Es un niño / menor de edad sin cédula', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w500)),
+                  value: _esMenorSinCedula,
+                  activeColor: theme.primary,
+                  onChanged: (val) => setState(() {
+                    _esMenorSinCedula = val ?? false;
+                    if (_esMenorSinCedula) _cedulaCtrl.clear();
+                  }),
+                ),
+                const SizedBox(height: 6),
 
                 Row(
                   children: [
@@ -292,14 +324,26 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                 const SizedBox(height: 10),
 
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Correo Electrónico', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text('Correo Electrónico *', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 4),
-                          TextFormField(controller: _emailCtrl, keyboardType: TextInputType.emailAddress, style: GoogleFonts.plusJakartaSans(fontSize: 13), decoration: _buildInputDeco('paciente@correo.com', Icons.email_outlined, theme)),
+                          TextFormField(
+                            controller: _emailCtrl,
+                            keyboardType: TextInputType.emailAddress,
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty || !v.contains('@')) {
+                                return 'Correo válido requerido';
+                              }
+                              return null;
+                            },
+                            style: GoogleFonts.plusJakartaSans(fontSize: 13),
+                            decoration: _buildInputDeco('paciente@correo.com', Icons.email_outlined, theme),
+                          ),
                         ],
                       ),
                     ),
@@ -308,9 +352,14 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Ciudad de Origen', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text('Ciudad de Origen *', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 4),
-                          TextFormField(controller: _ciudadCtrl, style: GoogleFonts.plusJakartaSans(fontSize: 13), decoration: _buildInputDeco('Ej: Valencia, Caracas', Icons.location_city_outlined, theme)),
+                          TextFormField(
+                            controller: _ciudadCtrl,
+                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Ciudad requerida' : null,
+                            style: GoogleFonts.plusJakartaSans(fontSize: 13),
+                            decoration: _buildInputDeco('Ej: Valencia, Caracas', Icons.location_city_outlined, theme),
+                          ),
                         ],
                       ),
                     ),

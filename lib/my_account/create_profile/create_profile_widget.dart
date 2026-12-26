@@ -6,6 +6,7 @@ import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/form_field_controller.dart';
 import '/flutter_flow/upload_data.dart';
 import '/services/i18n_service.dart';
+import '/services/identifier_auth_service.dart';
 import '/services/specialties_service.dart';
 import '/services/doctor_patient_sync_service.dart';
 import '/services/patient_account_linking_service.dart';
@@ -38,6 +39,7 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
   late CreateProfileModel _model;
   final scaffoldKey = GlobalKey<ScaffoldState>();
   String _localPhotoUrl = '';
+  bool _esMenorSinCedula = false;
   DateTime? _fechaNacimiento;
   List<String> _selectedSpecialties = [];
   Map<String, List<String>> _subspecialtiesBySpecialty = {};
@@ -80,6 +82,7 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
       final foto = (u?.fotoUrl?.trim().isNotEmpty ?? false) ? u!.fotoUrl!.trim() : (meta['foto_url']?.toString().trim() ?? '');
       final nombre = (u?.nombre?.trim().isNotEmpty ?? false) ? u!.nombre!.trim() : (meta['nombre']?.toString().trim() ?? '');
       final cedula = (u?.cedula?.trim().isNotEmpty ?? false) ? u!.cedula!.trim() : (meta['cedula']?.toString().trim() ?? '');
+      final esMenor = (u?.esMenorSinCedula == true) || (meta['es_menor_sin_cedula'] == true);
       final tel = (u?.telefono?.trim().isNotEmpty ?? false) ? u!.telefono!.trim() : (meta['telefono']?.toString().trim() ?? '');
       final ciudad = (u?.ciudadOrigen?.trim().isNotEmpty ?? false) ? u!.ciudadOrigen!.trim() : (meta['ciudad_origen']?.toString().trim() ?? '');
       if (mounted) {
@@ -87,6 +90,7 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
           if (foto.isNotEmpty) { _localPhotoUrl = foto; _model.uploadedFileUrl_uploadData317 = foto; }
           if (nombre.isNotEmpty) _model.firstNameTextController?.text = nombre;
           if (cedula.isNotEmpty) _model.idTextController?.text = cedula;
+          _esMenorSinCedula = esMenor && cedula.isEmpty;
           if (tel.isNotEmpty) _model.phoneNumberInputTextController?.text = tel;
           if (u?.fechaNacimiento != null) _fechaNacimiento = u!.fechaNacimiento;
           if (ciudad.isNotEmpty) {
@@ -130,7 +134,7 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
             return;
           }
         }
-      } else if (!widget.esEdicion && ciudad.isNotEmpty && mounted) {
+      } else if (!widget.esEdicion && ciudad.isNotEmpty && (cedula.isNotEmpty || esMenor) && mounted) {
         context.goNamed(HomeWidget.routeName);
       }
     } catch (e) {
@@ -225,20 +229,53 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
         ? _model.emailInputTextController.text.trim()
         : (currentUserEmail.isNotEmpty ? currentUserEmail : (SupaFlow.client.auth.currentUser?.email ?? ''));
 
-    if (_model.ciudadOrigen == null || _model.ciudadOrigen!.trim().isEmpty) {
+    final nombre = _model.firstNameTextController.text.trim();
+    final rawCedula = _model.idTextController.text.trim();
+    final telefono = _model.phoneNumberInputTextController.text.trim();
+    final esMenorSinCi = selectedRole == 'paciente' && _esMenorSinCedula;
+
+    void showErr(String msg) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(i18n.isSpanish ? 'Por favor selecciona tu ciudad o la más cercana a tu ubicación.' : 'Please select your city or the nearest one to your location.'),
-          backgroundColor: Colors.redAccent,
-        ),
+        SnackBar(content: Text(msg), backgroundColor: FlutterFlowTheme.of(context).error),
+      );
+    }
+
+    if (nombre.isEmpty) {
+      showErr(i18n.isSpanish ? 'Por favor ingresa tu nombre completo.' : 'Please enter your full name.');
+      return;
+    }
+
+    if (!esMenorSinCi && !IdentifierAuthService.isValidCedula(rawCedula)) {
+      showErr(
+        i18n.isSpanish
+            ? 'La cédula de identidad es obligatoria (ej. V-20123456). Solo menores sin cédula pueden omitirla.'
+            : 'National ID is required. Only minors without an ID may skip it.',
       );
       return;
     }
 
+    if (!IdentifierAuthService.isValidPhone(telefono)) {
+      showErr(
+        i18n.isSpanish
+            ? 'Por favor ingresa un número de teléfono válido.'
+            : 'Please enter a valid phone number.',
+      );
+      return;
+    }
+
+    if (userEmail.isEmpty || !userEmail.contains('@')) {
+      showErr(i18n.isSpanish ? 'El correo electrónico es obligatorio.' : 'Email address is required.');
+      return;
+    }
+
+    if (_model.ciudadOrigen == null || _model.ciudadOrigen!.trim().isEmpty) {
+      showErr(i18n.isSpanish ? 'Por favor selecciona tu Estado y Ciudad.' : 'Please select your State and City.');
+      return;
+    }
+
+    final cedula = esMenorSinCi ? '' : IdentifierAuthService.normalizeCedula(rawCedula);
+
     if (userId.isNotEmpty) {
-      final nombre = _model.firstNameTextController.text.trim();
-      final cedula = _model.idTextController.text.trim();
-      final telefono = _model.phoneNumberInputTextController.text.trim();
       final especialidadFinal = selectedRole == 'doctor'
           ? SpecialtiesService.formatEspecialidadesCompuestas(_selectedSpecialties, _subspecialtiesBySpecialty)
           : '';
@@ -254,6 +291,7 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
           'nombre': nombre,
           'full_name': nombre,
           'cedula': cedula,
+          'es_menor_sin_cedula': esMenorSinCi,
           'telefono': telefono,
           'ciudad_origen': _model.ciudadOrigen,
           'rol': selectedRole,
@@ -270,6 +308,7 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
           'id': userId,
           'nombre': nombre,
           'cedula': cedula,
+          'es_menor_sin_cedula': esMenorSinCi,
           'telefono': telefono,
           'email': userEmail,
           'rol': selectedRole,
@@ -308,8 +347,16 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
       } else if (selectedRole == 'paciente') {
         try {
           await PacientesTable().upsert({
-            'id': userId, 'id_usuario': userId, 'nombre': nombre, 'cedula': cedula, 'telefono': telefono,
-            'email': userEmail, 'ciudad_origen': _model.ciudadOrigen, 'fecha_nacimiento': _fechaNacimiento?.toIso8601String(), 'cuenta_vinculada': true,
+            'id': userId,
+            'id_usuario': userId,
+            'nombre': nombre,
+            'cedula': cedula,
+            'es_menor_sin_cedula': esMenorSinCi,
+            'telefono': telefono,
+            'email': userEmail,
+            'ciudad_origen': _model.ciudadOrigen,
+            'fecha_nacimiento': _fechaNacimiento?.toIso8601String(),
+            'cuenta_vinculada': true,
           });
           final linkRes = await PatientAccountLinkingService.instance.vincularCuentaPorCedulaOTelefono(
             idUsuarioAuth: userId, nombreUsuario: nombre, cedula: cedula, telefono: telefono, email: userEmail,
@@ -354,11 +401,13 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
     TextInputType? keyboardType,
     TextInputAction textInputAction = TextInputAction.next,
     int maxLines = 1,
+    bool enabled = true,
     ValueChanged<String>? onSubmitted,
   }) {
     return TextFormField(
       controller: controller,
       focusNode: focusNode,
+      enabled: enabled,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       maxLines: maxLines,
@@ -382,6 +431,7 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
     final i18n = I18nService.instance;
     final theme = FlutterFlowTheme.of(context);
     final isDoctor = (widget.rol ?? '').toLowerCase() == 'doctor';
+    final isPatient = (widget.rol ?? 'paciente').toLowerCase() == 'paciente';
     final userRole = widget.rol ?? (i18n.isSpanish ? 'Paciente' : 'Patient');
     final isDesktop = MediaQuery.of(context).size.width >= 900.0;
 
@@ -410,11 +460,38 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
             onDeletePressed: () => _eliminarFotoActual(context),
           ),
           const SizedBox(height: 20.0),
-          _buildInput(theme: theme, controller: _model.firstNameTextController, focusNode: _model.firstNameFocusNode, label: i18n.isSpanish ? 'Nombre Completo' : 'Full Name', icon: Icons.person_outline),
+          _buildInput(theme: theme, controller: _model.firstNameTextController, focusNode: _model.firstNameFocusNode, label: i18n.isSpanish ? 'Nombre Completo *' : 'Full Name *', icon: Icons.person_outline),
           const SizedBox(height: 14.0),
-          _buildInput(theme: theme, controller: _model.idTextController, focusNode: _model.idFocusNode, label: i18n.isSpanish ? 'Cédula / Documento de Identidad' : 'ID / Identification', icon: Icons.badge_outlined),
+          _buildInput(
+            theme: theme,
+            controller: _model.idTextController,
+            focusNode: _model.idFocusNode,
+            enabled: !(isPatient && _esMenorSinCedula),
+            label: i18n.isSpanish
+                ? (isPatient && _esMenorSinCedula ? 'Cédula (Omitida — Menor sin C.I.)' : 'Cédula / Documento de Identidad *')
+                : (isPatient && _esMenorSinCedula ? 'ID (Skipped — Minor)' : 'ID / Identification *'),
+            icon: Icons.badge_outlined,
+          ),
+          if (isPatient) ...[
+            const SizedBox(height: 4.0),
+            CheckboxListTile(
+              value: _esMenorSinCedula,
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              activeColor: theme.primary,
+              title: Text(
+                i18n.isSpanish ? 'Es menor de edad sin cédula' : 'Minor without national ID',
+                style: theme.bodySm.copyWith(color: theme.secondaryText),
+              ),
+              onChanged: (v) => safeSetState(() {
+                _esMenorSinCedula = v ?? false;
+                if (_esMenorSinCedula) _model.idTextController?.clear();
+              }),
+            ),
+          ],
           const SizedBox(height: 14.0),
-          _buildInput(theme: theme, controller: _model.phoneNumberInputTextController, focusNode: _model.phoneNumberInputFocusNode, label: i18n.isSpanish ? 'Teléfono / WhatsApp (Opcional)' : 'Phone / WhatsApp (Optional)', icon: Icons.phone_outlined, keyboardType: TextInputType.phone),
+          _buildInput(theme: theme, controller: _model.phoneNumberInputTextController, focusNode: _model.phoneNumberInputFocusNode, label: i18n.isSpanish ? 'Teléfono / WhatsApp *' : 'Phone / WhatsApp *', icon: Icons.phone_outlined, keyboardType: TextInputType.phone),
           const SizedBox(height: 14.0),
           CreateProfileLocationSelector(
             estadoOrigen: _model.estadoOrigen,

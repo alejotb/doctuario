@@ -253,12 +253,12 @@ class AppNavigationShell extends StatelessWidget {
   }
 
   Widget _buildUserAvatar(BuildContext context, {bool showNamePill = false, bool compact = false}) {
-    final isEs = I18nService.instance.isSpanish;
+    final isEs = context.isEs;
     final theme = FlutterFlowTheme.of(context);
     final currentUserId = SupaFlow.client.auth.currentUser?.id ?? '';
     if (currentUserId.isEmpty) {
       return OutlinedButton.icon(
-        onPressed: () => context.pushNamed(Login1Widget.routeName),
+        onPressed: () => context.goNamed(Login1Widget.routeName),
         icon: Icon(Icons.login_rounded, size: compact ? 15 : 17, color: theme.primary),
         label: Text(
           isEs ? 'Entrar' : 'Sign In',
@@ -415,7 +415,7 @@ class AppNavigationShell extends StatelessWidget {
             ),
             onPressed: () {
               Navigator.pop(ctx);
-              context.pushNamed(Login1Widget.routeName);
+              context.goNamed(Login1Widget.routeName);
             },
             child: Text(isEs ? 'Iniciar Sesión' : 'Sign In', style: theme.labelLg.copyWith(color: theme.onPrimary)),
           ),

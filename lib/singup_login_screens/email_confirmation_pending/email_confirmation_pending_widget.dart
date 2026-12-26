@@ -247,18 +247,52 @@ class _EmailConfirmationPendingWidgetState
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
-    final isEs = I18nService.instance.isSpanish;
+    final isEs = context.isEs;
     final esDoctor = widget.rol.toLowerCase() == 'doctor';
 
     return Scaffold(
       backgroundColor: theme.primaryBackground,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: theme.cardSurface,
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_rounded, color: theme.primaryText),
           onPressed: () => context.goNamed(Login1Widget.routeName),
         ),
+        title: InkWell(
+          onTap: () {
+            AppStateNotifier.instance.clearRedirectLocation();
+            context.goNamed(HomeWidget.routeName);
+          },
+          borderRadius: BorderRadius.circular(8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: Image.asset('assets/images/doctuario_logo.png', width: 26, height: 26, fit: BoxFit.cover),
+              ),
+              const SizedBox(width: 8),
+              Text('Doctuario', style: theme.titleMd),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: () {
+              AppStateNotifier.instance.clearRedirectLocation();
+              context.goNamed(HomeWidget.routeName);
+            },
+            icon: Icon(Icons.home_outlined, size: 17, color: theme.primary),
+            label: Text(isEs ? 'Inicio' : 'Home', style: theme.labelMd.copyWith(color: theme.primary)),
+          ),
+          IconButton(
+            tooltip: isEs ? 'English' : 'Español',
+            icon: Icon(Icons.language_rounded, size: 19, color: theme.secondaryText),
+            onPressed: () => I18nService.instance.setLanguage(isEs ? 'en' : 'es'),
+          ),
+          const SizedBox(width: 6),
+        ],
       ),
       body: SafeArea(
         child: Center(

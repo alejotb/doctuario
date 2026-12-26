@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
 import '/components/change_password_dialog.dart';
+import '/components/mfa_setup_dialog.dart';
 import '/doctors/components/doctor_gemini_config_dialog.dart';
 import '/doctors/components/doctor_logo_config_dialog.dart';
 import '/doctors/components/doctor_payment_config_dialog.dart';
@@ -16,6 +17,7 @@ import '/main.dart';
 import '/services/admin_tenant_service.dart';
 import '/services/gemini_ai_service.dart';
 import '/services/i18n_service.dart';
+import '/services/mfa_security_service.dart';
 import '/services/secretary_management_service.dart';
 import '../dialogs/notification_preferences_dialog.dart';
 import 'family_linking_modal.dart';
@@ -37,6 +39,7 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
   late MyAccountModel _model;
   UsuariosRow? _usuario;
   DoctoresRow? _doctorData;
+  MfaAccountStatus _mfaStatus = MfaAccountStatus.empty;
   int _conteoPendientesAdmin = 0;
   bool _isLoading = true;
 
@@ -76,10 +79,13 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
         if (docRows.isNotEmpty) doc = docRows.first;
       }
 
+      final mfa = await MfaSecurityService.instance.getStatus();
+
       if (mounted) {
         setState(() {
           _usuario = user;
           _doctorData = doc;
+          _mfaStatus = mfa;
           _conteoPendientesAdmin = pendientes;
           _isLoading = false;
         });
@@ -139,6 +145,9 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
     final theme = FlutterFlowTheme.of(context);
     final nombre = _usuario?.nombre ?? (currentUserDisplayName.isNotEmpty ? currentUserDisplayName : (isEs ? 'Usuario' : 'User'));
     final email = _usuario?.email ?? currentUserEmail;
+    final cedula = (_usuario?.cedula ?? '').trim();
+    final esMenorSinCi = _usuario?.esMenorSinCedula == true;
+    final ciudad = (_usuario?.ciudadOrigen ?? '').trim();
     final telefono = (_usuario?.telefono ?? '').trim();
     final fotoUrl = (_usuario?.fotoUrl ?? '').trim();
     final rol = (_usuario?.rol ?? '').trim().toLowerCase();
@@ -166,6 +175,9 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
                     isEs: isEs,
                     nombre: nombre,
                     email: email,
+                    cedula: cedula,
+                    esMenorSinCedula: esMenorSinCi,
+                    ciudad: ciudad,
                     telefono: telefono,
                     fotoUrl: fotoUrl,
                     isDoctor: isDoctor,
@@ -339,6 +351,9 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
     required bool isEs,
     required String nombre,
     required String email,
+    required String cedula,
+    required bool esMenorSinCedula,
+    required String ciudad,
     required String telefono,
     required String fotoUrl,
     required bool isDoctor,
@@ -394,6 +409,42 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
         ? (isEs ? 'Médico' : 'Doctor')
         : (isSec ? (isEs ? 'Secretaria' : 'Secretary') : (isEs ? 'Paciente' : 'Patient'));
 
+    Widget metaRow(IconData icon, String text, {bool isWarning = false}) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 4.0),
+        child: Row(
+          mainAxisAlignment: isDesktop ? MainAxisAlignment.center : MainAxisAlignment.start,
+          children: [
+            Icon(icon, size: 13.5, color: isWarning ? theme.warning : theme.secondaryText),
+            const SizedBox(width: 5.0),
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.bodySm.copyWith(
+                  color: isWarning ? theme.warning : theme.secondaryText,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final cedulaTexto = cedula.isNotEmpty
+        ? '${isEs ? "C.I." : "ID"}: $cedula'
+        : (esMenorSinCedula
+            ? (isEs ? 'Menor de edad sin C.I.' : 'Minor without ID')
+            : (isEs ? 'C.I.: Pendiente por registrar' : 'ID: Pending'));
+    final emailTexto = email.isNotEmpty
+        ? email
+        : (isEs ? 'Correo: Pendiente por registrar' : 'Email: Pending');
+    final ciudadTexto = ciudad.isNotEmpty
+        ? ciudad
+        : (isEs ? 'Ciudad: Pendiente por registrar' : 'City: Pending');
+
     final details = [
       Wrap(
         alignment: isDesktop ? WrapAlignment.center : WrapAlignment.start,
@@ -426,6 +477,25 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
                 style: theme.labelSm.copyWith(fontSize: 11, color: theme.onSuccessContainer),
               ),
             ),
+          if (_mfaStatus.isEnabled)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: theme.successContainer,
+                borderRadius: BorderRadius.circular(9999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.shield_outlined, size: 11, color: theme.onSuccessContainer),
+                  const SizedBox(width: 3),
+                  Text(
+                    '2FA',
+                    style: theme.labelSm.copyWith(fontSize: 10.5, color: theme.onSuccessContainer),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
       const SizedBox(height: 8.0),
@@ -453,27 +523,10 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
         ),
       ],
       const SizedBox(height: 6.0),
-      Text(
-        email,
-        style: theme.bodySm,
-        textAlign: isDesktop ? TextAlign.center : TextAlign.start,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      if (telefono.isNotEmpty) ...[
-        const SizedBox(height: 3.0),
-        Row(
-          mainAxisAlignment: isDesktop ? MainAxisAlignment.center : MainAxisAlignment.start,
-          children: [
-            Icon(Icons.phone_outlined, size: 13.0, color: theme.secondaryText),
-            const SizedBox(width: 4.0),
-            Text(
-              telefono,
-              style: theme.bodySm.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-            ),
-          ],
-        ),
-      ],
+      metaRow(Icons.badge_outlined, cedulaTexto, isWarning: cedula.isEmpty && !esMenorSinCedula),
+      metaRow(Icons.email_outlined, emailTexto, isWarning: email.isEmpty),
+      metaRow(Icons.location_on_outlined, ciudadTexto, isWarning: ciudad.isEmpty),
+      if (telefono.isNotEmpty) metaRow(Icons.phone_outlined, telefono),
     ];
 
     return Container(
@@ -684,7 +737,7 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
               DoctorSupportDialog.show(
                 context,
                 idDoctor: uid,
-                doctorNombre: _usuario?.nombre ?? 'Doctor/a',
+                doctorNombre: _usuario?.nombre ?? (isEs ? 'Doctor/a' : 'Doctor'),
               );
             },
           ),
@@ -837,6 +890,69 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
             title: isEs ? 'Cambiar contraseña' : 'Change password',
             subtitle: isEs ? 'Actualizar contraseña de acceso' : 'Update account password',
             onTap: () => ChangePasswordDialog.show(context),
+          ),
+          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
+          _buildTile(
+            theme: theme,
+            icon: _mfaStatus.isEnabled ? Icons.verified_user_rounded : Icons.security_outlined,
+            iconBg: _mfaStatus.isEnabled ? theme.successContainer : theme.surfaceVariant,
+            iconFg: _mfaStatus.isEnabled ? theme.onSuccessContainer : theme.primaryText,
+            title: isEs ? 'Verificación en dos pasos (2FA)' : 'Two-factor authentication (2FA)',
+            subtitle: _mfaStatus.isEnabled
+                ? (isEs
+                    ? 'Protección activa con app autenticadora (TOTP)'
+                    : 'Active protection with authenticator app (TOTP)')
+                : (isEs
+                    ? 'Añade un código temporal de 6 dígitos al iniciar sesión'
+                    : 'Add a 6-digit temporary code when signing in'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: _mfaStatus.isEnabled ? theme.successContainer : theme.surfaceVariant,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    _mfaStatus.isEnabled
+                        ? (isEs ? 'Activo' : 'Active')
+                        : (isEs ? 'Desactivado' : 'Off'),
+                    style: theme.labelSm.copyWith(
+                      fontSize: 11,
+                      color: _mfaStatus.isEnabled ? theme.onSuccessContainer : theme.secondaryText,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.chevron_right_rounded, size: 18.0, color: theme.secondaryText),
+              ],
+            ),
+            onTap: () async {
+              final changed = await MfaSetupDialog.show(
+                context,
+                initialStatus: _mfaStatus,
+              );
+              if (changed == true && mounted) {
+                await _cargarDatos();
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: _mfaStatus.isEnabled ? theme.success : theme.secondary,
+                      content: Text(
+                        _mfaStatus.isEnabled
+                            ? (isEs
+                                ? 'Verificación en dos pasos (2FA) activada correctamente.'
+                                : 'Two-factor authentication enabled.')
+                            : (isEs
+                                ? 'Verificación en dos pasos (2FA) desactivada.'
+                                : 'Two-factor authentication disabled.'),
+                      ),
+                    ),
+                  );
+                }
+              }
+            },
           ),
           Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
           _buildTile(

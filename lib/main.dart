@@ -12,11 +12,13 @@ import 'flutter_flow/flutter_flow_util.dart';
 import 'services/doctor_subscription_service.dart';
 import 'services/google_auth_service.dart';
 import 'services/i18n_service.dart';
+import 'services/mfa_security_service.dart';
 import 'services/notifications_service.dart';
 import 'services/patient_location_service.dart';
 import 'admin/admin_doctor_tenants_modal_widget.dart';
 import 'admin/admin_support_tickets_modal.dart';
 import 'components/app_navigation_shell.dart';
+import 'components/mfa_verify_dialog.dart';
 import 'components/skeleton_shimmer.dart';
 import 'doctors/doctor_secretaries/doctor_secretaries_widget.dart';
 import 'patient/patient_my_appointments/patient_my_appointments_widget.dart';
@@ -411,6 +413,13 @@ class _NavBarPageState extends State<NavBarPage> {
         setState(() => _isResolvingInitialRole = false);
       }
       return;
+    }
+    if (MfaSecurityService.instance.needsMfaChallengeSync() && mounted) {
+      final verified = await MfaVerifyDialog.requireVerification(context);
+      if (!verified || !mounted) {
+        if (mounted) context.goNamed(Login1Widget.routeName);
+        return;
+      }
     }
     try {
       final alreadyCached = _cachedUserId == currentUserId && _cachedRol != null;

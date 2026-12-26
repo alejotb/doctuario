@@ -29,4 +29,8 @@ class PacientesRow extends SupabaseDataRow {
 
   String? get idDoctor => getField<String>('id_doctor');
   set idDoctor(String? value) => setField<String>('id_doctor', value);
+
+  bool? get esMenorSinCedula => getField<bool>('es_menor_sin_cedula');
+  set esMenorSinCedula(bool? value) =>
+      setField<bool>('es_menor_sin_cedula', value);
 }

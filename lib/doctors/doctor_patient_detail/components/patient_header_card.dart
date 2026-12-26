@@ -59,14 +59,27 @@ class PatientHeaderCard extends StatelessWidget {
     final p = paciente;
     final nombre = p?.nombre ?? (isEs ? 'Paciente' : 'Patient');
     final cedula = (p?.cedula ?? '').trim();
+    final esMenorSinCi = p?.esMenorSinCedula == true;
+    final email = (p?.email ?? '').trim();
     final telefono = (p?.telefono ?? '').trim();
     final ciudad = (p?.ciudadOrigen ?? '').trim();
     final esFamiliar = p?.esFamiliarMedico ?? false;
     final edadStr = _calcularEdad(p?.fechaNacimiento, isEs);
+    final cedulaLabel = cedula.isNotEmpty
+        ? '${isEs ? "C.I." : "ID"}: $cedula'
+        : (esMenorSinCi
+            ? (isEs ? 'Menor sin C.I.' : 'Minor without ID')
+            : (isEs ? 'C.I.: Pendiente' : 'ID: Pending'));
+    final ciudadLabel = ciudad.isNotEmpty
+        ? ciudad
+        : (isEs ? 'Ciudad: Pendiente' : 'City: Pending');
+    final emailLabel = email.isNotEmpty
+        ? email
+        : (isEs ? 'Correo: Pendiente' : 'Email: Pending');
     final metaParts = <String>[
-      if (cedula.isNotEmpty) '${isEs ? "C.I." : "ID"}: $cedula',
+      cedulaLabel,
       if (edadStr.isNotEmpty) edadStr,
-      if (ciudad.isNotEmpty) ciudad,
+      ciudadLabel,
     ];
 
     return Container(
@@ -119,17 +132,24 @@ class PatientHeaderCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        if (metaParts.isNotEmpty) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            metaParts.join(' · '),
-                            style: theme.bodySm.copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures()
-                              ],
-                            ),
+                        const SizedBox(height: 3),
+                        Text(
+                          metaParts.join(' · '),
+                          style: theme.bodySm.copyWith(
+                            fontFeatures: const [
+                              FontFeature.tabularFigures()
+                            ],
                           ),
-                        ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          emailLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.bodySm.copyWith(
+                            color: email.isNotEmpty ? theme.secondaryText : theme.warning,
+                          ),
+                        ),
                       ],
                     ),
                   ),

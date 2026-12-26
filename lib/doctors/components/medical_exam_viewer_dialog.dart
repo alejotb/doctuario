@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,6 +7,7 @@ import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../services/i18n_service.dart';
 import '../../services/medical_exam_service.dart';
 import '../../services/medical_report_printer_service.dart';
+import 'shared_exam_links_dialog.dart';
 import 'pdf_embed_stub.dart' if (dart.library.html) 'pdf_embed_web.dart';
 
 /// Visor completo e integrado dentro de la aplicación para estudios y exámenes médicos.
@@ -201,164 +201,9 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
     final rawUrl = widget.examen.archivoUrl;
     if (rawUrl == null || rawUrl.trim().isEmpty) return;
 
-    int duracionSegundos = 7 * 24 * 3600; // 7 días por defecto
-    String? enlaceGenerado;
-    bool generando = false;
-
-    final opcionesDuracion = <Map<String, dynamic>>[
-      {'label': '24 Horas', 'seconds': 24 * 3600},
-      {'label': '3 Días', 'seconds': 3 * 24 * 3600},
-      {'label': '7 Días (Recomendado)', 'seconds': 7 * 24 * 3600},
-      {'label': '30 Días (1 Mes)', 'seconds': 30 * 24 * 3600},
-      {'label': '90 Días (3 Meses)', 'seconds': 90 * 24 * 3600},
-    ];
-
-    final theme = FlutterFlowTheme.of(context);
     if (mounted) setState(() => _ocultarPdfTemporal = true);
     try {
-      await showDialog(
-        context: context,
-        barrierDismissible: true,
-        builder: (ctx) => StatefulBuilder(
-          builder: (context, setModalState) => AlertDialog(
-            backgroundColor: theme.cardSurface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: theme.borderColor),
-            ),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: theme.primaryContainer,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(Icons.share_rounded, color: theme.onPrimaryContainer, size: 20),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Compartir examen médico',
-                    style: theme.titleMd,
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(Icons.close_rounded, size: 20, color: theme.secondaryText),
-                  tooltip: 'Cerrar',
-                  onPressed: () => Navigator.of(ctx).pop(),
-                ),
-              ],
-            ),
-            content: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Si deseas enviar este examen a un médico externo o familiar, elige la vigencia del enlace:',
-                    style: theme.bodySm.copyWith(color: theme.secondaryText),
-                  ),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<int>(
-                    initialValue: duracionSegundos,
-                    dropdownColor: theme.cardSurface,
-                    style: theme.bodyMd,
-                    decoration: InputDecoration(
-                      labelText: 'Vigencia del enlace compartido',
-                      filled: true,
-                      fillColor: theme.primaryBackground,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: theme.borderColor),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: theme.borderColor),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
-                    items: opcionesDuracion
-                        .map((o) => DropdownMenuItem<int>(
-                              value: o['seconds'] as int,
-                              child: Text(o['label'] as String, style: theme.bodyMd),
-                            ))
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setModalState(() {
-                          duracionSegundos = val;
-                          enlaceGenerado = null;
-                        });
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: theme.primary,
-                        foregroundColor: theme.onPrimary,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                      onPressed: generando
-                          ? null
-                          : () async {
-                              setModalState(() => generando = true);
-                              final link = await MedicalExamService.getSecureExamUrl(
-                                rawUrl,
-                                expiresIn: duracionSegundos,
-                              );
-                              await Clipboard.setData(ClipboardData(text: link));
-                              setModalState(() {
-                                enlaceGenerado = link;
-                                generando = false;
-                              });
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: const Text('Enlace seguro copiado al portapapeles.'),
-                                    backgroundColor: theme.secondary,
-                                  ),
-                                );
-                              }
-                            },
-                      icon: generando
-                          ? SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: theme.onPrimary),
-                            )
-                          : const Icon(Icons.copy_rounded, size: 17),
-                      label: Text(
-                        enlaceGenerado == null
-                            ? 'Generar y copiar enlace seguro'
-                            : 'Enlace copiado (clic para copiar de nuevo)',
-                        style: theme.labelLg.copyWith(color: theme.onPrimary),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Nota: El paciente y su médico asignado siempre tendrán acceso seguro dentro de Doctuario.',
-                    style: theme.labelSm.copyWith(color: theme.primary),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text('Cerrar', style: theme.labelLg),
-              ),
-            ],
-          ),
-        ),
-      );
+      await SharedExamLinksDialog.show(context, examen: widget.examen);
     } finally {
       if (mounted) setState(() => _ocultarPdfTemporal = false);
     }

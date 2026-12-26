@@ -2,10 +2,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
+import '/components/mfa_verify_dialog.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/services/google_auth_service.dart';
 import '/services/i18n_service.dart';
+import '/services/identifier_auth_service.dart';
 import '/legal/privacy_policy_widget.dart';
 import '/legal/terms_of_service_widget.dart';
 import '/index.dart';
@@ -28,16 +30,25 @@ class _Login1WidgetState extends State<Login1Widget> {
   late Login1Model _model;
   final scaffoldKey = GlobalKey<ScaffoldState>();
   bool _isGoogleLoading = false;
+  bool _isSigningIn = false;
+  bool _mfaCheckInProgress = false;
   StreamSubscription<AuthState>? _authSub;
 
   @override
   void initState() {
     super.initState();
     _model = createModel(context, () => Login1Model());
-    _model.emailAddressTextController ??= TextEditingController(); _model.emailAddressFocusNode ??= FocusNode();
-    _model.passwordTextController ??= TextEditingController(); _model.passwordFocusNode ??= FocusNode();
+    _model.emailAddressTextController ??= TextEditingController();
+    _model.emailAddressFocusNode ??= FocusNode();
+    _model.passwordTextController ??= TextEditingController();
+    _model.passwordFocusNode ??= FocusNode();
     _authSub = SupaFlow.client.auth.onAuthStateChange.listen((data) {
-      if ((data.event == AuthChangeEvent.signedIn || data.event == AuthChangeEvent.userUpdated) && mounted && SupaFlow.client.auth.currentUser != null) {
+      if ((data.event == AuthChangeEvent.signedIn ||
+              data.event == AuthChangeEvent.userUpdated) &&
+          mounted &&
+          SupaFlow.client.auth.currentUser != null &&
+          !_mfaCheckInProgress &&
+          !_isSigningIn) {
         _redireccionarUsuarioAutenticado();
       }
     });
@@ -72,27 +83,46 @@ class _Login1WidgetState extends State<Login1Widget> {
   }
 
   Future<void> _iniciarSesion() async {
-    GoRouter.of(context).prepareAuthEvent();
-
-    final user = await authManager.signInWithEmail(
-      context,
-      _model.emailAddressTextController.text.trim(),
-      _model.passwordTextController.text,
-    );
-    if (user == null) return;
-    await _redireccionarUsuarioAutenticado();
+    if (_isSigningIn) return;
+    setState(() => _isSigningIn = true);
+    try {
+      GoRouter.of(context).prepareAuthEvent();
+      final user = await IdentifierAuthService.instance.signInWithIdentifier(
+        context: context,
+        rawIdentifier: _model.emailAddressTextController.text.trim(),
+        password: _model.passwordTextController.text,
+      );
+      if (user == null || !mounted) return;
+      await _redireccionarUsuarioAutenticado();
+    } finally {
+      if (mounted) setState(() => _isSigningIn = false);
+    }
   }
 
   Future<void> _redireccionarUsuarioAutenticado() async {
-    final currentUser = SupaFlow.client.auth.currentUser;
-    final meta = currentUser?.userMetadata ?? const <String, dynamic>{};
-    String userRole = await DualDatabaseConfig.instance.resolveUserRole(currentUser);
+    if (_mfaCheckInProgress || !mounted) return;
+    _mfaCheckInProgress = true;
     try {
-      final existing = await UsuariosTable().querySingleRow(queryFn: (q) => q.eq('id', currentUserUid));
+      final mfaOk = await MfaVerifyDialog.requireVerification(context);
+      if (!mfaOk || !mounted) return;
+    } finally {
+      _mfaCheckInProgress = false;
+    }
+
+    final currentUser = SupaFlow.client.auth.currentUser;
+    if (currentUser == null || !mounted) return;
+    final meta = currentUser.userMetadata ?? const <String, dynamic>{};
+    String userRole = await DualDatabaseConfig.instance.resolveUserRole(currentUser);
+    final resolvedEmail = currentUser.email ??
+        (_model.emailAddressTextController.text.contains('@')
+            ? _model.emailAddressTextController.text.trim()
+            : '');
+    try {
+      final existing = await UsuariosTable().querySingleRow(queryFn: (q) => q.eq('id', currentUser.id));
       if (existing.isEmpty) {
         await UsuariosTable().upsert({
-          'id': currentUserUid,
-          'email': _model.emailAddressTextController.text.trim(),
+          'id': currentUser.id,
+          if (resolvedEmail.isNotEmpty) 'email': resolvedEmail,
           'rol': userRole,
           'created_at': supaSerialize<DateTime>(getCurrentTimestamp),
         });
@@ -105,25 +135,26 @@ class _Login1WidgetState extends State<Login1Widget> {
     }
 
     if (!mounted) return;
+    final uid = currentUser.id;
     if (userRole == 'doctor') {
       await DualDatabaseConfig.instance.persistActiveViewMode('doctor');
       bool perfilCompleto = false;
       bool setupCompleto = false;
       try {
         final prefs = await SharedPreferences.getInstance();
-        final uRows = await UsuariosTable().querySingleRow(queryFn: (q) => q.eq('id', currentUserUid));
-        final dRows = await DoctoresTable().querySingleRow(queryFn: (q) => q.eq('id', currentUserUid));
-        final sedes = await DoctorSedesTable().queryRows(queryFn: (q) => q.eq('id_doctor', currentUserUid).limit(1));
+        final uRows = await UsuariosTable().querySingleRow(queryFn: (q) => q.eq('id', uid));
+        final dRows = await DoctoresTable().querySingleRow(queryFn: (q) => q.eq('id', uid));
+        final sedes = await DoctorSedesTable().queryRows(queryFn: (q) => q.eq('id_doctor', uid).limit(1));
         final tieneCiudad = (uRows.isNotEmpty && (uRows.first.ciudadOrigen?.trim().isNotEmpty ?? false)) || (meta['ciudad_origen']?.toString().trim().isNotEmpty ?? false);
         final tieneEspecialidad = (dRows.isNotEmpty && (dRows.first.especialidad?.trim().isNotEmpty ?? false)) || (meta['especialidad']?.toString().trim().isNotEmpty ?? false);
-        setupCompleto = (prefs.getBool('prontudoc_setup_completo_$currentUserUid') ?? false) || meta['setup_completo'] == true || sedes.isNotEmpty;
-        perfilCompleto = setupCompleto || (prefs.getBool('prontudoc_perfil_completo_$currentUserUid') ?? false) || meta['perfil_completo'] == true || (tieneCiudad && tieneEspecialidad);
+        setupCompleto = (prefs.getBool('prontudoc_setup_completo_$uid') ?? false) || meta['setup_completo'] == true || sedes.isNotEmpty;
+        perfilCompleto = setupCompleto || (prefs.getBool('prontudoc_perfil_completo_$uid') ?? false) || meta['perfil_completo'] == true || (tieneCiudad && tieneEspecialidad);
       } catch (_) {}
       if (!mounted) return;
       final targetRoute = !perfilCompleto ? CreateProfileWidget.routeName : (setupCompleto ? DoctorAgendaPanelWidget.routeName : DoctorSetupWidget.routeName);
       final params = !perfilCompleto
           ? {'rol': serializeParam('Doctor', ParamType.String)}.withoutNulls
-          : {'idDoctor': serializeParam(currentUserUid, ParamType.String)}.withoutNulls;
+          : {'idDoctor': serializeParam(uid, ParamType.String)}.withoutNulls;
       context.goNamedAuth(targetRoute, mounted, queryParameters: params);
     } else if (userRole == 'administrador' || userRole == 'admin') {
       await DualDatabaseConfig.instance.persistActiveViewMode('administrador');
@@ -132,7 +163,7 @@ class _Login1WidgetState extends State<Login1Widget> {
     } else if (userRole == 'secretaria') {
       await DualDatabaseConfig.instance.persistActiveViewMode('secretaria');
       if (!mounted) return;
-      context.goNamedAuth(SecretaryDashboardWidget.routeName, mounted, queryParameters: {'idSecretaria': serializeParam(currentUserUid, ParamType.String)}.withoutNulls);
+      context.goNamedAuth(SecretaryDashboardWidget.routeName, mounted, queryParameters: {'idSecretaria': serializeParam(uid, ParamType.String)}.withoutNulls);
     } else {
       await DualDatabaseConfig.instance.persistActiveViewMode('paciente');
       if (!mounted) return;
@@ -236,10 +267,14 @@ class _Login1WidgetState extends State<Login1Widget> {
     );
   }
 
+  void _goHome(BuildContext context) {
+    AppStateNotifier.instance.clearRedirectLocation();
+    context.goNamed(HomeWidget.routeName);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final i18n = I18nService.instance;
-    final isEs = i18n.isSpanish;
+    final isEs = context.isEs;
     final theme = FlutterFlowTheme.of(context);
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth >= 860.0;
@@ -269,7 +304,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      i18n.tr('login_button', defaultText: 'Iniciar sesión'),
+                      context.tr('login_button', defaultText: 'Iniciar sesión'),
                       style: theme.labelLg.copyWith(color: theme.primaryText),
                     ),
                   ),
@@ -277,12 +312,12 @@ class _Login1WidgetState extends State<Login1Widget> {
                 Expanded(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(8),
-                    onTap: () => context.pushNamed(CreateAccountWidget.routeName),
+                    onTap: () => context.goNamed(CreateAccountWidget.routeName),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 9),
                       child: Center(
                         child: Text(
-                          i18n.tr('create_account_button', defaultText: 'Crear cuenta'),
+                          context.tr('create_account_button', defaultText: 'Crear cuenta'),
                           style: theme.labelLg.copyWith(color: theme.secondaryText),
                         ),
                       ),
@@ -295,29 +330,31 @@ class _Login1WidgetState extends State<Login1Widget> {
           const SizedBox(height: 22.0),
 
           Text(
-            i18n.tr('welcome_back', defaultText: 'Bienvenido de nuevo'),
+            context.tr('welcome_back', defaultText: 'Bienvenido de nuevo'),
             style: theme.headlineLg,
           ),
           const SizedBox(height: 4.0),
           Text(
-            i18n.tr('login_subtitle', defaultText: 'Ingresa tus credenciales para acceder a Doctuario'),
+            context.tr('login_subtitle', defaultText: 'Ingresa tus credenciales para acceder a Doctuario'),
             style: theme.bodyMd.copyWith(color: theme.secondaryText),
           ),
           const SizedBox(height: 20.0),
 
-          // Correo electrónico
+          // Correo electrónico, Cédula o Teléfono
           TextFormField(
             controller: _model.emailAddressTextController,
             focusNode: _model.emailAddressFocusNode,
-            autofillHints: const [AutofillHints.email],
-            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.username, AutofillHints.email],
+            keyboardType: TextInputType.text,
             textInputAction: TextInputAction.next,
             onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.passwordFocusNode),
             style: theme.bodyMd,
             decoration: InputDecoration(
-              labelText: i18n.tr('email_label', defaultText: 'Correo electrónico'),
+              labelText: isEs ? 'Correo, Cédula o Teléfono' : 'Email, ID, or Phone',
+              hintText: isEs ? 'correo@ejemplo.com · V-12345678 · 0414-1234567' : 'email@example.com · V-12345678 · +58 414...',
+              hintStyle: theme.bodySm.copyWith(color: theme.secondaryText.withValues(alpha: 0.7)),
               labelStyle: theme.bodyMd.copyWith(color: theme.secondaryText),
-              prefixIcon: Icon(Icons.email_outlined, color: theme.secondaryText, size: 19.0),
+              prefixIcon: Icon(Icons.person_outline_rounded, color: theme.secondaryText, size: 19.0),
               filled: true,
               fillColor: theme.primaryBackground,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 14.0),
@@ -352,7 +389,7 @@ class _Login1WidgetState extends State<Login1Widget> {
             onFieldSubmitted: (_) => _iniciarSesion(),
             style: theme.bodyMd,
             decoration: InputDecoration(
-              labelText: i18n.tr('password_label', defaultText: 'Contraseña'),
+              labelText: context.tr('password_label', defaultText: 'Contraseña'),
               labelStyle: theme.bodyMd.copyWith(color: theme.secondaryText),
               prefixIcon: Icon(Icons.lock_outline, color: theme.secondaryText, size: 19.0),
               suffixIcon: InkWell(
@@ -393,7 +430,7 @@ class _Login1WidgetState extends State<Login1Widget> {
             child: InkWell(
               onTap: () => context.pushNamed(ForgotPasswordWidget.routeName),
               child: Text(
-                i18n.tr('forgot_password', defaultText: '¿Olvidaste tu contraseña?'),
+                context.tr('forgot_password', defaultText: '¿Olvidaste tu contraseña?'),
                 style: theme.labelMd.copyWith(color: theme.primary),
               ),
             ),
@@ -403,17 +440,26 @@ class _Login1WidgetState extends State<Login1Widget> {
           SizedBox(
             height: 44.0,
             child: ElevatedButton(
-              onPressed: _iniciarSesion,
+              onPressed: _isSigningIn ? null : _iniciarSesion,
               style: ElevatedButton.styleFrom(
                 backgroundColor: theme.primary,
                 foregroundColor: theme.onPrimary,
                 elevation: 0,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.0)),
               ),
-              child: Text(
-                i18n.tr('login_button', defaultText: 'Iniciar Sesión'),
-                style: theme.labelLg.copyWith(color: theme.onPrimary),
-              ),
+              child: _isSigningIn
+                  ? SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: theme.onPrimary,
+                      ),
+                    )
+                  : Text(
+                      context.tr('login_button', defaultText: 'Iniciar Sesión'),
+                      style: theme.labelLg.copyWith(color: theme.onPrimary),
+                    ),
             ),
           ),
           const SizedBox(height: 16.0),
@@ -463,7 +509,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                   runSpacing: 6,
                   children: [
                     InkWell(
-                      onTap: () => context.pushNamed(
+                      onTap: () => context.goNamed(
                         CreateAccountWidget.routeName,
                         queryParameters: {'rol': serializeParam('Doctor', ParamType.String)}.withoutNulls,
                       ),
@@ -477,7 +523,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                     ),
                     Text('·', style: theme.labelMd.copyWith(color: theme.secondaryText)),
                     InkWell(
-                      onTap: () => context.pushNamed(
+                      onTap: () => context.goNamed(
                         CreateAccountWidget.routeName,
                         queryParameters: {'rol': serializeParam('Secretaria', ParamType.String)}.withoutNulls,
                       ),
@@ -523,6 +569,17 @@ class _Login1WidgetState extends State<Login1Widget> {
               ],
             ),
           ),
+          const SizedBox(height: 10.0),
+          Center(
+            child: TextButton.icon(
+              onPressed: () => _goHome(context),
+              icon: Icon(Icons.arrow_back_rounded, size: 16, color: theme.primary),
+              label: Text(
+                isEs ? 'Volver a la página de inicio' : 'Back to home page',
+                style: theme.labelMd.copyWith(color: theme.primary),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -551,27 +608,46 @@ class _Login1WidgetState extends State<Login1Widget> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
                       children: [
-                        ClipRRect(
+                        InkWell(
+                          onTap: () => _goHome(context),
                           borderRadius: BorderRadius.circular(8),
-                          child: Image.asset('assets/images/doctuario_logo.png', width: 32, height: 32, fit: BoxFit.cover),
-                        ),
-                        const SizedBox(width: 10),
-                        Text('Doctuario', style: theme.headlineMd),
-                        const Spacer(),
-                        TextButton.icon(
-                          onPressed: () => Navigator.of(context).canPop() ? Navigator.of(context).pop() : context.goNamed('Home'),
-                          icon: Icon(Icons.home_outlined, size: 17, color: theme.secondaryText),
-                          label: Text(
-                            isEs ? (isDesktop ? 'Volver al inicio' : 'Inicio') : 'Home',
-                            style: theme.labelMd.copyWith(color: theme.secondaryText),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.asset('assets/images/doctuario_logo.png', width: 32, height: 32, fit: BoxFit.cover),
+                                ),
+                                const SizedBox(width: 10),
+                                Text('Doctuario', style: theme.headlineMd),
+                              ],
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const Spacer(),
+                        OutlinedButton.icon(
+                          onPressed: () => _goHome(context),
+                          icon: Icon(Icons.home_outlined, size: 16, color: theme.primary),
+                          label: Text(
+                            isEs ? (isDesktop ? 'Volver al inicio' : 'Inicio') : (isDesktop ? 'Back to Home' : 'Home'),
+                            style: theme.labelMd.copyWith(color: theme.primary),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: theme.primary.withValues(alpha: 0.4)),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            minimumSize: const Size(0, 34),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         InkWell(
-                          onTap: () => I18nService.showLanguageDialog(context),
+                          onTap: () => I18nService.instance.setLanguage(isEs ? 'en' : 'es'),
                           borderRadius: BorderRadius.circular(9999),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            height: 34,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
                               color: theme.cardSurface,
                               borderRadius: BorderRadius.circular(9999),
