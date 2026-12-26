@@ -344,17 +344,14 @@ class _EditAppointmentDialogState extends State<EditAppointmentDialog> {
             Wrap(
               spacing: 8,
               children: [15, 30, 45, 60, 90, 120].map((mins) {
+                final theme = FlutterFlowTheme.of(context);
                 final isSel = _duracion == mins;
                 return ChoiceChip(
                   label: Text('$mins min'),
                   selected: isSel,
-                  selectedColor: FlutterFlowTheme.of(context)
-                      .primary
-                      .withValues(alpha: 0.2),
+                  selectedColor: theme.primaryContainer,
                   labelStyle: TextStyle(
-                    color: isSel
-                        ? FlutterFlowTheme.of(context).primary
-                        : Colors.black87,
+                    color: isSel ? theme.onPrimaryContainer : theme.primaryText,
                     fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
                   ),
                   onSelected: (val) {
@@ -371,28 +368,37 @@ class _EditAppointmentDialogState extends State<EditAppointmentDialog> {
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
+              runSpacing: 6,
               children: [
-                'pendiente',
+                'por_confirmar',
                 'confirmada',
+                'en_espera',
                 'en_consulta',
                 'completada',
+                'ausente',
                 'cancelada'
               ].map((st) {
                 final curr = _estadoSeleccionado.toLowerCase();
-                final isSel = curr == st || (st == 'completada' && curr == 'atendida');
+                final isSel = curr == st ||
+                    (st == 'completada' && curr == 'atendida') ||
+                    (st == 'ausente' && curr == 'no_asistio') ||
+                    (st == 'por_confirmar' && (curr == 'pendiente' || curr == 'solicitada'));
                 String label = st == 'completada'
-                    ? 'ATENDIDA'
-                    : st.replaceAll('_', ' ').toUpperCase();
-                Color color = Colors.blue;
-                if (st == 'confirmada') color = Colors.teal;
-                if (st == 'en_consulta') color = Colors.green;
-                if (st == 'completada') color = Colors.grey;
-                if (st == 'cancelada') color = Colors.red;
+                    ? 'COMPLETADA'
+                    : st == 'ausente'
+                        ? 'AUSENTE'
+                        : st.replaceAll('_', ' ').toUpperCase();
+                Color color = FlutterFlowTheme.of(context).primary;
+                if (st == 'confirmada') color = FlutterFlowTheme.of(context).secondary;
+                if (st == 'en_espera') color = FlutterFlowTheme.of(context).info;
+                if (st == 'en_consulta') color = FlutterFlowTheme.of(context).success;
+                if (st == 'completada') color = FlutterFlowTheme.of(context).secondaryText;
+                if (st == 'ausente' || st == 'cancelada') color = FlutterFlowTheme.of(context).error;
 
                 return FilterChip(
                   label: Text(label, style: const TextStyle(fontSize: 11)),
                   selected: isSel,
-                  selectedColor: color.withValues(alpha: 0.25),
+                  selectedColor: color.withValues(alpha: 0.22),
                   checkmarkColor: color,
                   onSelected: (val) {
                     if (val) setState(() => _estadoSeleccionado = st);
@@ -406,16 +412,16 @@ class _EditAppointmentDialogState extends State<EditAppointmentDialog> {
             Row(
               children: [
                 FilterChip(
-                  label: const Text('🚨 Urgencia / Emergencia'),
+                  label: const Text('Urgencia / Emergencia'),
                   selected: _esEmergencia,
-                  selectedColor: Colors.red.shade100,
+                  selectedColor: FlutterFlowTheme.of(context).errorContainer,
                   onSelected: (val) => setState(() => _esEmergencia = val),
                 ),
                 const SizedBox(width: 8),
                 FilterChip(
-                  label: const Text('⭐ Trato Especial'),
+                  label: const Text('Trato Especial'),
                   selected: _tratoEspecial,
-                  selectedColor: Colors.amber.shade100,
+                  selectedColor: FlutterFlowTheme.of(context).warningContainer,
                   onSelected: (val) => setState(() => _tratoEspecial = val),
                 ),
               ],

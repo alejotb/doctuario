@@ -64,4 +64,20 @@ class HistoriasClinicasRow extends SupabaseDataRow {
 
   dynamic get addendums => getField<dynamic>('addendums');
   set addendums(dynamic value) => setField<dynamic>('addendums', value);
+
+  DateTime? get fechaConsulta => getField<DateTime>('fecha_consulta');
+  set fechaConsulta(DateTime? value) =>
+      setField<DateTime>('fecha_consulta', value);
+
+  DateTime? get fechaFinalizacion => getField<DateTime>('fecha_finalizacion');
+  set fechaFinalizacion(DateTime? value) =>
+      setField<DateTime>('fecha_finalizacion', value);
+
+  dynamic get documentosJson => getField<dynamic>('documentos_json');
+  set documentosJson(dynamic value) =>
+      setField<dynamic>('documentos_json', value);
+
+  /// Fecha clínica efectiva de la consulta (prioriza fecha de finalización o consulta, nunca sobreescribe otras).
+  DateTime get fechaEfectiva =>
+      (fechaFinalizacion ?? fechaConsulta ?? createdAt).toLocal();
 }

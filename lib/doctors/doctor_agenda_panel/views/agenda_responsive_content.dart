@@ -46,6 +46,7 @@ class AgendaResponsiveContent extends StatelessWidget {
     required this.onAgendarEnHorario,
     this.onVitalsActualizados,
     this.onDiasBloqueadosActualizados,
+    this.onConsultaFinalizadaConAvance,
   });
 
   final bool isDesktop;
@@ -87,9 +88,29 @@ class AgendaResponsiveContent extends StatelessWidget {
   final void Function(DateTime fecha, String hora) onAgendarEnHorario;
   final VoidCallback? onVitalsActualizados;
   final VoidCallback? onDiasBloqueadosActualizados;
+  final ValueChanged<String>? onConsultaFinalizadaConAvance;
 
   @override
   Widget build(BuildContext context) {
+    void abrirDocumentoRapido(String tipo, String label) {
+      if (citaSeleccionada != null) {
+        ClinicalHistoryQuickModal.show(
+          context,
+          idDoctor: idDoctor,
+          cita: citaSeleccionada!,
+          paciente: pacienteSeleccionado,
+          onConsultaFinalizada: () => onVitalsActualizados?.call(),
+          tipoDocumentoInicial: tipo,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Selecciona primero un paciente para emitir $label.'),
+          ),
+        );
+      }
+    }
+
     void onAbrirFichaReceta() {
       if (citaSeleccionada != null) {
         onAbrirHistoria(citaSeleccionada!, pacienteSeleccionado);
@@ -110,68 +131,14 @@ class AgendaResponsiveContent extends StatelessWidget {
       }
     }
 
-    void onOrdenMedica() {
-      if (citaSeleccionada != null) {
-        ClinicalHistoryQuickModal.show(
-          context,
-          idDoctor: idDoctor,
-          cita: citaSeleccionada!,
-          paciente: pacienteSeleccionado,
-          onConsultaFinalizada: () => onFiltroChanged(filtroEstado),
-          tipoDocumentoInicial: 'orden',
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Selecciona primero un paciente para emitir orden médica.',
-            ),
-          ),
-        );
-      }
-    }
-
-    void onReposoMedico() {
-      if (citaSeleccionada != null) {
-        ClinicalHistoryQuickModal.show(
-          context,
-          idDoctor: idDoctor,
-          cita: citaSeleccionada!,
-          paciente: pacienteSeleccionado,
-          onConsultaFinalizada: () => onFiltroChanged(filtroEstado),
-          tipoDocumentoInicial: 'reposo',
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Selecciona primero un paciente para emitir reposo médico.',
-            ),
-          ),
-        );
-      }
-    }
-
-    void onInterconsulta() {
-      if (citaSeleccionada != null) {
-        ClinicalHistoryQuickModal.show(
-          context,
-          idDoctor: idDoctor,
-          cita: citaSeleccionada!,
-          paciente: pacienteSeleccionado,
-          onConsultaFinalizada: () => onFiltroChanged(filtroEstado),
-          tipoDocumentoInicial: 'interconsulta',
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Selecciona primero un paciente para emitir interconsulta.',
-            ),
-          ),
-        );
-      }
-    }
+    void onOrdenMedica() => abrirDocumentoRapido('orden', 'orden médica');
+    void onReposoMedico() => abrirDocumentoRapido('reposo', 'reposo médico');
+    void onInterconsulta() =>
+        abrirDocumentoRapido('interconsulta', 'interconsulta');
+    void onInformeMedico() =>
+        abrirDocumentoRapido('informe', 'informe médico');
+    void onConstanciaMedica() =>
+        abrirDocumentoRapido('constancia', 'constancia médica');
 
     if (isDesktop) {
       return DoctorAgendaDesktopView(
@@ -209,6 +176,8 @@ class AgendaResponsiveContent extends StatelessWidget {
         onOrdenMedica: onOrdenMedica,
         onReposoMedico: onReposoMedico,
         onInterconsulta: onInterconsulta,
+        onInformeMedico: onInformeMedico,
+        onConstanciaMedica: onConstanciaMedica,
         sedeActual: sedeActual,
         limitePacientesDia: limitePacientesDia,
         modoSeleccionTurno: modoSeleccionTurno,
@@ -217,6 +186,7 @@ class AgendaResponsiveContent extends StatelessWidget {
         onAgendarEnHorario: onAgendarEnHorario,
         onVitalsActualizados: onVitalsActualizados,
         onDiasBloqueadosActualizados: onDiasBloqueadosActualizados,
+        onConsultaFinalizadaConAvance: onConsultaFinalizadaConAvance,
       );
     }
 
@@ -260,9 +230,12 @@ class AgendaResponsiveContent extends StatelessWidget {
       onOrdenMedica: onOrdenMedica,
       onReposoMedico: onReposoMedico,
       onInterconsulta: onInterconsulta,
+      onInformeMedico: onInformeMedico,
+      onConstanciaMedica: onConstanciaMedica,
       onAgendarEnHorario: onAgendarEnHorario,
       onVitalsActualizados: onVitalsActualizados,
       onDiasBloqueadosActualizados: onDiasBloqueadosActualizados,
+      onConsultaFinalizadaConAvance: onConsultaFinalizadaConAvance,
     );
   }
 }

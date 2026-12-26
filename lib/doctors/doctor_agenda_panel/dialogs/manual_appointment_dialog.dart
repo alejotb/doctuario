@@ -6,6 +6,7 @@ import '../../../backend/supabase/supabase.dart';
 import '../../../services/emergency_appointment_service.dart';
 import '../../../services/i18n_service.dart';
 import '../../../services/queue_schedule_service.dart';
+import '/flutter_flow/flutter_flow_theme.dart';
 import 'appointment_duration_studies_section.dart';
 import 'appointment_venue_datetime_section.dart';
 import 'patient_selector_section.dart';
@@ -457,16 +458,18 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
           if (turnoAsignado != null) 'posicion_cola': turnoAsignado,
           'motivo': motivoFinal, 'trato_especial': _esFamiliar, 'minutos_retraso_acumulados': 0,
           'notas_medicas': _estudiosSeleccionados.isNotEmpty ? 'Estudios: ${_estudiosSeleccionados.join(", ")}' : null,
+          if (_estudiosSeleccionados.isNotEmpty) 'estudios_aplicados_json': _estudiosSeleccionados,
           'created_at': DateTime.now().toUtc().toIso8601String(),
         };
         try {
           await docClient.from('citas').insert({...citaData, 'duracion_minutos': _duracionMinutos});
         } catch (err) {
-          if (err.toString().contains('duracion_minutos')) {
-            await docClient.from('citas').insert(citaData);
+          final fallbackData = Map<String, dynamic>.from(citaData)..remove('estudios_aplicados_json');
+          if (err.toString().contains('duracion_minutos') || err.toString().contains('estudios_aplicados_json')) {
+            await docClient.from('citas').insert({...fallbackData, 'duracion_minutos': _duracionMinutos});
           } else if (err.toString().contains('citas_id_doctor_fkey')) {
             await docClient.from('doctores').upsert({'id': docIdValido});
-            await docClient.from('citas').insert(citaData);
+            await docClient.from('citas').insert(fallbackData);
           } else if (err.toString().contains('citas_id_paciente_fkey') || err.toString().contains('23503')) {
             try {
               await docClient.from('pacientes').insert({
@@ -475,7 +478,7 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
                 'nombre': _crearNuevo ? _nombreCtrl.text.trim() : (_pacienteSel?.nombre ?? 'Paciente'),
               });
             } catch (_) {}
-            await docClient.from('citas').insert(citaData);
+            await docClient.from('citas').insert(fallbackData);
           } else {
             rethrow;
           }
@@ -491,11 +494,24 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
             });
           } catch (_) {}
         }
+        // Recalcular en cascada citas posteriores si esta cita incluye estudios o supera la duración estándar
+        if (!_esSobrecita && (_estudiosSeleccionados.isNotEmpty || _duracionMinutos > 30)) {
+          await QueueScheduleService.instance.recalcularColaDelDia(
+            idDoctor: docIdValido,
+            fecha: fechaHoraCompleta,
+            idSede: sedeElegidaId,
+            anchorCitaId: newCitaId,
+            notificarPacientes: true,
+            motivoAjuste: _estudiosSeleccionados.isNotEmpty
+                ? 'Estudios programados (${_estudiosSeleccionados.join(', ')})'
+                : 'Ajuste de duración en agenda',
+          );
+        }
         if (mounted) {
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(_esSobrecita ? '⏳ Sobrecita enviada. El médico debe confirmarla en su cuenta.' : '✅ Cita agendada exitosamente.'),
-            backgroundColor: _esSobrecita ? const Color(0xFFD97706) : Colors.teal,
+            content: Text(_esSobrecita ? 'Sobrecita enviada. El médico debe confirmarla en su cuenta.' : 'Cita agendada exitosamente.'),
+            backgroundColor: _esSobrecita ? const Color(0xFF4F46E5) : Colors.teal,
           ));
         }
         widget.onCitaCreada(fechaHoraCompleta);
@@ -511,12 +527,14 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
     final isEs = I18nService.instance.isSpanish;
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth <= 640;
     final dialogWidth = isMobile ? (screenWidth - 24) : 580.0;
 
     return AlertDialog(
+      backgroundColor: theme.cardSurface,
       insetPadding: EdgeInsets.symmetric(
         horizontal: isMobile ? 12 : 40,
         vertical: isMobile ? 16 : 24,
@@ -528,10 +546,10 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
       title: Row(
         children: [
           if (widget.esEmergencia) ...[
-            const Icon(Icons.emergency_rounded, color: Colors.red, size: 24),
+            Icon(Icons.emergency_rounded, color: theme.error, size: 24),
             const SizedBox(width: 8),
           ] else if (_esSobrecita) ...[
-            const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFFD97706), size: 22),
+            Icon(Icons.person_add_alt_1_rounded, color: theme.warning, size: 22),
             const SizedBox(width: 8),
           ],
           Expanded(
@@ -541,7 +559,7 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
                   : (_esSobrecita
                       ? (isEs ? 'Sobrecitar Paciente' : 'Overbook Patient')
                       : (isEs ? 'Agendar Nueva Cita' : 'Book New Appointment')),
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 16),
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 16, color: theme.primaryText),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -559,19 +577,28 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
                 Container(
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: _esSobrecita ? const Color(0xFFFFFBEB) : const Color(0xFFF8FAFC),
+                    color: _esSobrecita ? theme.warningContainer : theme.surfaceVariant,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: _esSobrecita ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0)),
+                    border: Border.all(
+                      color: _esSobrecita ? theme.warning.withValues(alpha: 0.45) : theme.borderColor,
+                    ),
                   ),
                   child: SwitchListTile(
                     dense: true,
-                    activeTrackColor: const Color(0xFFD97706),
-                    title: Text(isEs ? 'Sobrecitar / Cupo adicional' : 'Overbook / Extra patient slot', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                    activeTrackColor: theme.warning,
+                    title: Text(
+                      isEs ? 'Sobrecitar / Cupo adicional' : 'Overbook / Extra patient slot',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: _esSobrecita ? theme.onWarningContainer : theme.primaryText,
+                      ),
+                    ),
                     subtitle: Text(
                       _horasLibres.isEmpty
                           ? (isEs ? 'Todos los horarios están ocupados ($_citasDelDiaCount/$_cupoMaximoDia). Activa para sobrecitar.' : 'All slots are taken ($_citasDelDiaCount/$_cupoMaximoDia). Enable to overbook.')
                           : (isEs ? 'Cupo diario alcanzado ($_citasDelDiaCount/$_cupoMaximoDia). El doctor deberá confirmar.' : 'Daily limit reached ($_citasDelDiaCount/$_cupoMaximoDia). Doctor must confirm.'),
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 11, color: theme.secondaryText),
                     ),
                     value: _esSobrecita,
                     onChanged: (val) => setState(() {
@@ -614,7 +641,7 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
                 onHoraChanged: (val) => setState(() { _horaSeleccionadaStr = val; _detectarSedePorFechaHora(_fechaCita, val); }),
                 onCrearSedeRapida: _crearSedePrincipalRapida, onIrAConfigurarSedes: _navegarAConfigurarSedes,
               ),
-              Text(widget.esEmergencia ? '3. Duración y Estudios:' : '4. Duración y Estudios Médicos:', overflow: TextOverflow.ellipsis, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(widget.esEmergencia ? '3. Duración y Estudios:' : '4. Duración y Estudios Médicos:', overflow: TextOverflow.ellipsis, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText)),
               const SizedBox(height: 6),
               AppointmentDurationStudiesSection(
                 idDoctor: widget.idDoctor,
@@ -623,7 +650,7 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
                 especialidadDoctor: widget.especialidadDoctor,
               ),
               const SizedBox(height: 14),
-              Text(widget.esEmergencia ? '4. Motivo de Urgencia:' : '5. Motivo de Consulta:', overflow: TextOverflow.ellipsis, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(widget.esEmergencia ? '4. Motivo de Urgencia:' : '5. Motivo de Consulta:', overflow: TextOverflow.ellipsis, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText)),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _motivoCtrl,
@@ -638,7 +665,7 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
         TextButton(onPressed: _isSaving ? null : () => Navigator.pop(context), child: Text(isEs ? 'Cancelar' : 'Cancel')),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: widget.esEmergencia ? Colors.red : (_esSobrecita ? const Color(0xFFD97706) : const Color(0xFF0284C7)),
+            backgroundColor: widget.esEmergencia ? theme.error : (_esSobrecita ? theme.warning : theme.primary),
             foregroundColor: Colors.white,
             padding: EdgeInsets.symmetric(horizontal: isMobile ? 14 : 20, vertical: 12),
           ),

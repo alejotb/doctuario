@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
-import '../../../services/emergency_appointment_service.dart';
+import '../../../services/queue_schedule_service.dart';
 import '../../../services/i18n_service.dart';
 import '../../../services/medical_exam_service.dart';
 import '../../../services/doctor_studies_service.dart';
@@ -33,8 +33,8 @@ class ProcedimientoEstudioItem {
 }
 
 /// Modal que permite al doctor o secretaria agregar estudios/procedimientos
-/// a la cita actual, recalcular en cascada los horarios de las citas siguientes
-/// y subir de forma inmediata los documentos de cada estudio con su título exacto.
+/// a la cita actual, recalcular automáticamente en cascada los horarios de las citas
+/// siguientes y subir de forma inmediata los documentos de cada estudio.
 class AppointmentStudiesProceduresModal extends StatefulWidget {
   final CitasRow cita;
   final UsuariosRow? paciente;
@@ -85,27 +85,40 @@ class _AppointmentStudiesProceduresModalState
 
   final List<ProcedimientoEstudioItem> _seleccionados = [];
   bool _recalculandoHorarios = false;
-  bool _horariosYaRecalculados = false;
-  int _totalMinutosAgregados = 0;
+  int _duracionActualCita = 30;
+  int _ultimasDesplazadas = 0;
 
   @override
   void initState() {
     super.initState();
+    _duracionActualCita = widget.cita.duracionMinutos ?? 30;
     _cargarEstudiosDelDoctor();
   }
 
   Future<void> _cargarEstudiosDelDoctor() async {
-    final activos = await DoctorStudiesService.instance.obtenerEstudiosActivos(widget.idDoctor);
-    final yaRegistrados = await MedicalExamService().obtenerExamenesPorCita(widget.cita.id);
-    List<String> aplicadosGuardados = [];
+    final activos = await DoctorStudiesService.instance
+        .obtenerEstudiosActivos(widget.idDoctor);
+    final yaRegistrados =
+        await MedicalExamService().obtenerExamenesPorCita(widget.cita.id);
+    final Set<String> aplicadosGuardados = {};
+
+    if (widget.cita.estudiosAplicadosJson is List) {
+      for (final e in (widget.cita.estudiosAplicadosJson as List)) {
+        final s = e?.toString().trim() ?? '';
+        if (s.isNotEmpty) aplicadosGuardados.add(s);
+      }
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
-      aplicadosGuardados = prefs.getStringList('cita_estudios_aplicados_${widget.cita.id}') ?? [];
+      aplicadosGuardados.addAll(
+          prefs.getStringList('cita_estudios_aplicados_${widget.cita.id}') ??
+              const []);
     } catch (_) {}
 
     if (mounted) {
       setState(() {
         _estudiosDisponibles = activos;
+        _seleccionados.clear();
         for (final ex in yaRegistrados) {
           final tituloEx = (ex.titulo ?? ex.tipoExamen ?? '').trim();
           if (tituloEx.isEmpty) continue;
@@ -113,11 +126,18 @@ class _AppointmentStudiesProceduresModalState
             (item) => item.titulo.toLowerCase() == tituloEx.toLowerCase(),
           );
           if (!yaEnLista) {
-            final matchConfig = activos.where((c) => c.titulo.toLowerCase() == tituloEx.toLowerCase()).toList();
+            final matchConfig = activos
+                .where((c) => c.titulo.toLowerCase() == tituloEx.toLowerCase())
+                .toList();
             _seleccionados.add(ProcedimientoEstudioItem(
-              titulo: matchConfig.isNotEmpty ? matchConfig.first.titulo : tituloEx,
-              categoria: matchConfig.isNotEmpty ? matchConfig.first.categoria : (ex.tipoExamen ?? 'Estudio Médico'),
-              duracionMinutos: matchConfig.isNotEmpty ? matchConfig.first.duracionMinutos : 0,
+              titulo:
+                  matchConfig.isNotEmpty ? matchConfig.first.titulo : tituloEx,
+              categoria: matchConfig.isNotEmpty
+                  ? matchConfig.first.categoria
+                  : (ex.tipoExamen ?? 'Estudio Médico'),
+              duracionMinutos: matchConfig.isNotEmpty
+                  ? matchConfig.first.duracionMinutos
+                  : 15,
               subido: true,
               tiempoAplicado: true,
             ));
@@ -128,22 +148,69 @@ class _AppointmentStudiesProceduresModalState
             (item) => item.titulo.toLowerCase() == tituloAplicado.toLowerCase(),
           );
           if (!yaEnLista) {
-            final matchConfig = activos.where((c) => c.titulo.toLowerCase() == tituloAplicado.toLowerCase()).toList();
+            final matchConfig = activos
+                .where((c) =>
+                    c.titulo.toLowerCase() == tituloAplicado.toLowerCase())
+                .toList();
             _seleccionados.add(ProcedimientoEstudioItem(
-              titulo: matchConfig.isNotEmpty ? matchConfig.first.titulo : tituloAplicado,
-              categoria: matchConfig.isNotEmpty ? matchConfig.first.categoria : 'Estudio Médico',
-              duracionMinutos: matchConfig.isNotEmpty ? matchConfig.first.duracionMinutos : 0,
+              titulo: matchConfig.isNotEmpty
+                  ? matchConfig.first.titulo
+                  : tituloAplicado,
+              categoria: matchConfig.isNotEmpty
+                  ? matchConfig.first.categoria
+                  : 'Estudio Médico',
+              duracionMinutos: matchConfig.isNotEmpty
+                  ? matchConfig.first.duracionMinutos
+                  : 15,
               subido: false,
               tiempoAplicado: true,
             ));
           }
         }
-        _totalMinutosAgregados = _seleccionados
-            .where((item) => !item.subido && !item.tiempoAplicado)
-            .fold(0, (acc, item) => acc + item.duracionMinutos);
-        _horariosYaRecalculados = _totalMinutosAgregados == 0 && _seleccionados.any((e) => e.tiempoAplicado);
         _cargandoEstudios = false;
       });
+    }
+  }
+
+  Future<void> _sincronizarEstudiosAutomaticamente() async {
+    setState(() => _recalculandoHorarios = true);
+    try {
+      final titulos = _seleccionados.map((e) => e.titulo).toList();
+      final res =
+          await QueueScheduleService.instance.sincronizarEstudiosYDuracionCita(
+        idDoctor: widget.idDoctor,
+        cita: widget.cita,
+        titulosEstudiosSeleccionados: titulos,
+        catalogoDoctor: _estudiosDisponibles,
+        notificarPacientes: true,
+      );
+      for (final item in _seleccionados) {
+        item.tiempoAplicado = true;
+      }
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList(
+            'cita_estudios_aplicados_${widget.cita.id}', titulos);
+      } catch (_) {}
+
+      if (mounted) {
+        setState(() {
+          _duracionActualCita = res.nuevaDuracion;
+          _ultimasDesplazadas = res.citasDesplazadas;
+          _recalculandoHorarios = false;
+        });
+        widget.onHorariosRecalculados();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _recalculandoHorarios = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al recalcular horarios: $e'),
+            backgroundColor: FlutterFlowTheme.of(context).error,
+          ),
+        );
+      }
     }
   }
 
@@ -151,15 +218,21 @@ class _AppointmentStudiesProceduresModalState
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
-    final pacienteNombre = widget.paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient');
-    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
-    final greenFg = theme.isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
-    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E);
+    final pacienteNombre =
+        widget.paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient');
 
     return Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
-      padding: EdgeInsets.only(top: 20, left: 20, right: 20, bottom: MediaQuery.of(context).viewInsets.bottom + 20),
-      decoration: BoxDecoration(color: theme.cardSurface, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
+      padding: EdgeInsets.only(
+          top: 20,
+          left: 20,
+          right: 20,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 20),
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,15 +245,33 @@ class _AppointmentStudiesProceduresModalState
                   children: [
                     Container(
                       padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(10)),
-                      child: Icon(Icons.biotech_rounded, color: accentBlue, size: 22),
+                      decoration: BoxDecoration(
+                        color: theme.primaryContainer,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(Icons.biotech_rounded,
+                          color: theme.onPrimaryContainer, size: 22),
                     ),
                     const SizedBox(width: 10),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(isEs ? 'Estudios y Procedimientos' : 'Studies & Procedures', style: GoogleFonts.plusJakartaSans(fontSize: 17, fontWeight: FontWeight.bold, color: theme.primaryText)),
-                        Text('${isEs ? "Paciente" : "Patient"}: $pacienteNombre', style: TextStyle(fontSize: 12, color: accentBlue, fontWeight: FontWeight.w600)),
+                        Text(
+                          isEs
+                              ? 'Estudios y Procedimientos'
+                              : 'Studies & Procedures',
+                          style: GoogleFonts.plusJakartaSans(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                              color: theme.primaryText),
+                        ),
+                        Text(
+                          '${isEs ? "Paciente" : "Patient"}: $pacienteNombre · $_duracionActualCita min',
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: theme.primary,
+                              fontWeight: FontWeight.w600),
+                        ),
                       ],
                     ),
                   ],
@@ -188,41 +279,63 @@ class _AppointmentStudiesProceduresModalState
                 Row(
                   children: [
                     IconButton(
-                      tooltip: isEs ? 'Configurar mis estudios habituales' : 'Configure my usual studies',
-                      icon: Icon(Icons.tune_rounded, color: accentBlue, size: 20),
+                      tooltip: isEs
+                          ? 'Configurar mis estudios habituales'
+                          : 'Configure my usual studies',
+                      icon: Icon(Icons.tune_rounded,
+                          color: theme.primary, size: 20),
                       onPressed: () async {
-                        await DoctorStudiesConfigDialog.show(context, idDoctor: widget.idDoctor);
+                        await DoctorStudiesConfigDialog.show(context,
+                            idDoctor: widget.idDoctor);
                         _cargarEstudiosDelDoctor();
                       },
                     ),
-                    IconButton(icon: Icon(Icons.close_rounded, color: theme.secondaryText), onPressed: () => Navigator.pop(context)),
+                    IconButton(
+                      icon: Icon(Icons.close_rounded,
+                          color: theme.secondaryText),
+                      onPressed: () => Navigator.pop(context),
+                    ),
                   ],
                 ),
               ],
             ),
             const SizedBox(height: 14),
-
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
                   child: Text(
-                    isEs ? 'Selecciona los estudios a realizar en esta consulta:' : 'Select studies to perform during this visit:',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText),
+                    isEs
+                        ? 'Selecciona estudios (el tiempo se recalcula automáticamente):'
+                        : 'Select studies (duration recalculates automatically):',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: theme.primaryText),
                   ),
                 ),
                 InkWell(
                   onTap: () async {
-                    await DoctorStudiesConfigDialog.show(context, idDoctor: widget.idDoctor);
+                    await DoctorStudiesConfigDialog.show(context,
+                        idDoctor: widget.idDoctor);
                     _cargarEstudiosDelDoctor();
                   },
-                  child: Text(isEs ? 'Editar lista' : 'Edit list', style: TextStyle(fontSize: 11.5, color: accentBlue, fontWeight: FontWeight.bold)),
+                  child: Text(
+                    isEs ? 'Editar lista' : 'Edit list',
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        color: theme.primary,
+                        fontWeight: FontWeight.bold),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             if (_cargandoEstudios)
-              const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
+              const Center(
+                  child: Padding(
+                      padding: EdgeInsets.all(12),
+                      child: CircularProgressIndicator()))
             else
               Wrap(
                 spacing: 8,
@@ -231,131 +344,142 @@ class _AppointmentStudiesProceduresModalState
                   final String titulo = p.titulo;
                   final int minutos = p.duracionMinutos;
                   final IconData icono = p.icono ?? Icons.biotech_rounded;
-                  final existente = _seleccionados.where((item) => item.titulo.toLowerCase() == titulo.toLowerCase()).toList();
+                  final existente = _seleccionados
+                      .where((item) =>
+                          item.titulo.toLowerCase() == titulo.toLowerCase())
+                      .toList();
                   final bool estaSeleccionado = existente.isNotEmpty;
-                  final bool yaSubido = estaSeleccionado && existente.first.subido;
-                  final bool yaBloqueado = yaSubido || (estaSeleccionado && existente.first.tiempoAplicado);
+                  final bool yaSubido =
+                      estaSeleccionado && existente.first.subido;
 
                   return FilterChip(
                     avatar: Icon(
-                      yaBloqueado ? Icons.task_alt_rounded : icono,
+                      yaSubido ? Icons.task_alt_rounded : icono,
                       size: 16,
-                      color: yaBloqueado
-                          ? greenFg
-                          : (estaSeleccionado ? Colors.white : accentBlue),
+                      color: yaSubido
+                          ? theme.onSuccessContainer
+                          : (estaSeleccionado
+                              ? theme.onPrimaryContainer
+                              : theme.primary),
                     ),
                     label: Text(
                       yaSubido
                           ? '$titulo (${isEs ? "Subido" : "Uploaded"})'
-                          : (yaBloqueado ? '$titulo (${isEs ? "Ya agregado" : "Added"})' : '$titulo (+$minutos min)'),
+                          : '$titulo (+$minutos min)',
                     ),
                     labelStyle: TextStyle(
                       fontSize: 12,
-                      fontWeight: estaSeleccionado ? FontWeight.bold : FontWeight.normal,
-                      color: yaBloqueado
-                          ? greenFg
-                          : (estaSeleccionado ? Colors.white : theme.primaryText),
+                      fontWeight: estaSeleccionado
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                      color: yaSubido
+                          ? theme.onSuccessContainer
+                          : (estaSeleccionado
+                              ? theme.onPrimaryContainer
+                              : theme.primaryText),
                     ),
                     selected: estaSeleccionado,
-                    selectedColor: yaBloqueado
-                        ? const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.25 : 0.16)
-                        : const Color(0xFF0284C7),
-                    backgroundColor: theme.surfaceTint,
-                    checkmarkColor: yaBloqueado ? greenFg : Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    onSelected: yaBloqueado
+                    selectedColor: yaSubido
+                        ? theme.successContainer
+                        : theme.primaryContainer,
+                    backgroundColor: theme.surfaceVariant,
+                    checkmarkColor: yaSubido
+                        ? theme.onSuccessContainer
+                        : theme.onPrimaryContainer,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                    onSelected: yaSubido
                         ? null
-                        : (bool selected) {
+                        : (bool selected) async {
                             setState(() {
                               if (selected) {
-                                if (!_seleccionados.any((item) => item.titulo.toLowerCase() == titulo.toLowerCase())) {
-                                  _seleccionados.add(ProcedimientoEstudioItem(titulo: titulo, categoria: p.categoria, duracionMinutos: minutos));
+                                if (!_seleccionados.any((item) =>
+                                    item.titulo.toLowerCase() ==
+                                    titulo.toLowerCase())) {
+                                  _seleccionados.add(ProcedimientoEstudioItem(
+                                    titulo: titulo,
+                                    categoria: p.categoria,
+                                    duracionMinutos: minutos,
+                                  ));
                                 }
                               } else {
-                                _seleccionados.removeWhere((item) => item.titulo.toLowerCase() == titulo.toLowerCase());
+                                _seleccionados.removeWhere((item) =>
+                                    item.titulo.toLowerCase() ==
+                                    titulo.toLowerCase());
                               }
-                              _totalMinutosAgregados = _seleccionados
-                                  .where((item) => !item.subido && !item.tiempoAplicado)
-                                  .fold(0, (acc, item) => acc + item.duracionMinutos);
-                              _horariosYaRecalculados = _totalMinutosAgregados == 0 && _seleccionados.any((e) => e.tiempoAplicado);
                             });
+                            await _sincronizarEstudiosAutomaticamente();
                           },
                   );
                 }).toList(),
               ),
-
             const SizedBox(height: 16),
-
-            if (_seleccionados.isNotEmpty) ...[
+            if (_recalculandoHorarios || _seleccionados.isNotEmpty) ...[
               Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: (_horariosYaRecalculados ? const Color(0xFF10B981) : const Color(0xFFF59E0B))
-                      .withValues(alpha: theme.isDark ? 0.18 : 0.12),
-                  borderRadius: BorderRadius.circular(14),
+                  color: _recalculandoHorarios
+                      ? theme.primaryContainer
+                      : theme.successContainer,
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: (_horariosYaRecalculados ? const Color(0xFF10B981) : const Color(0xFFF59E0B))
-                        .withValues(alpha: 0.45),
+                    color: (_recalculandoHorarios
+                            ? theme.primary
+                            : theme.success)
+                        .withValues(alpha: 0.4),
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          _horariosYaRecalculados ? Icons.check_circle_rounded : Icons.schedule_rounded,
-                          color: _horariosYaRecalculados ? greenFg : amberFg,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _horariosYaRecalculados
+                    if (_recalculandoHorarios)
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else
+                      Icon(Icons.check_circle_rounded,
+                          color: theme.onSuccessContainer, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _recalculandoHorarios
+                            ? (isEs
+                                ? 'Recalculando duración y ajustando citas posteriores...'
+                                : 'Recalculating duration and shifting later appointments...')
+                            : (_ultimasDesplazadas > 0
                                 ? (isEs
-                                    ? '✅ Tiempo de estudios aplicados a la consulta y citas siguientes.'
-                                    : '✅ Study time applied to this visit and subsequent appointments.')
+                                    ? 'Duración actualizada a $_duracionActualCita min · $_ultimasDesplazadas cita(s) posteriores reajustadas.'
+                                    : 'Duration updated to $_duracionActualCita min · $_ultimasDesplazadas later appointment(s) shifted.')
                                 : (isEs
-                                    ? '⏱️ Tiempo extra por nuevos estudios: +$_totalMinutosAgregados min.'
-                                    : '⏱️ Extra time for added studies: +$_totalMinutosAgregados min.'),
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: _horariosYaRecalculados ? greenFg : amberFg),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    if (!_horariosYaRecalculados && _totalMinutosAgregados > 0)
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFD97706),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                          onPressed: _recalculandoHorarios ? null : _ejecutarRecalculoCascada,
-                          icon: _recalculandoHorarios
-                              ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                              : const Icon(Icons.sync_rounded, size: 16),
-                          label: Text(
-                            isEs ? 'Recalcular y Desplazar Horarios Siguientes' : 'Recalculate & Shift Following Slots',
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
-                          ),
+                                    ? 'Estudios sincronizados · Duración estimada de esta cita: $_duracionActualCita min.'
+                                    : 'Studies synced · Estimated visit duration: $_duracionActualCita min.')),
+                        style: theme.labelMd.copyWith(
+                          color: _recalculandoHorarios
+                              ? theme.onPrimaryContainer
+                              : theme.onSuccessContainer,
                         ),
                       ),
+                    ),
                   ],
                 ),
               ),
+            ],
+            if (_seleccionados.isNotEmpty) ...[
               const SizedBox(height: 18),
               Text(
-                isEs ? 'Subir Documentos / Resultados por Estudio:' : 'Upload Documents / Results per Study:',
-                style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText),
+                isEs
+                    ? 'Subir Documentos / Resultados por Estudio:'
+                    : 'Upload Documents / Results per Study:',
+                style: GoogleFonts.plusJakartaSans(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: theme.primaryText),
               ),
               const SizedBox(height: 10),
-              ..._seleccionados.map((item) => _buildCardSubidaEstudio(theme, isEs, item)),
+              ..._seleccionados
+                  .map((item) => _buildCardSubidaEstudio(theme, isEs, item)),
             ],
-
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
@@ -364,68 +488,18 @@ class _AppointmentStudiesProceduresModalState
                   foregroundColor: theme.primaryText,
                   side: BorderSide(color: theme.borderColor),
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
                 ),
                 onPressed: () => Navigator.pop(context),
-                child: Text(isEs ? 'Cerrar Ventana' : 'Close Window', style: const TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(isEs ? 'Cerrar Ventana' : 'Close Window',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
             ),
           ],
         ),
       ),
     );
-  }
-
-  Future<void> _ejecutarRecalculoCascada() async {
-    if (_totalMinutosAgregados <= 0) return;
-    final isEs = context.isEs;
-    setState(() => _recalculandoHorarios = true);
-
-    try {
-      final nuevos = _seleccionados.where((e) => !e.tiempoAplicado && !e.subido).toList();
-      final nombres = nuevos.map((e) => e.titulo).toList();
-      final desplazadas = await EmergencyAppointmentService().aplicarRetrasoPorProcedimiento(
-        idDoctor: widget.idDoctor,
-        idCitaActual: widget.cita.id,
-        minutosExtra: _totalMinutosAgregados,
-        nombresProcedimientos: nombres,
-      );
-
-      for (final item in nuevos) {
-        item.tiempoAplicado = true;
-      }
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        final todosAplicados = _seleccionados
-            .where((e) => e.tiempoAplicado)
-            .map((e) => e.titulo)
-            .toSet()
-            .toList();
-        await prefs.setStringList('cita_estudios_aplicados_${widget.cita.id}', todosAplicados);
-      } catch (_) {}
-
-      if (mounted) {
-        setState(() {
-          _recalculandoHorarios = false;
-          _totalMinutosAgregados = 0;
-          _horariosYaRecalculados = true;
-        });
-        widget.onHorariosRecalculados();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(isEs
-                ? 'Se extendió la cita y se desplazaron $desplazadas cita(s) siguientes.'
-                : 'Appointment extended and $desplazadas following appointment(s) shifted.'),
-            backgroundColor: const Color(0xFF059669),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _recalculandoHorarios = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${isEs ? "Error al recalcular horarios" : "Error recalculating schedule"}: $e'), backgroundColor: Colors.red));
-      }
-    }
   }
 
   Widget _buildCardSubidaEstudio(FlutterFlowTheme theme, bool isEs, ProcedimientoEstudioItem item) {

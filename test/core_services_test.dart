@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medi_connect_healthcare_app/backend/supabase/supabase.dart';
 import 'package:medi_connect_healthcare_app/services/ai_clinical_summary_service.dart';
 import 'package:medi_connect_healthcare_app/services/citas_service.dart';
+import 'package:medi_connect_healthcare_app/services/doctor_print_template_service.dart';
 import 'package:medi_connect_healthcare_app/services/doctors_service.dart';
 import 'package:medi_connect_healthcare_app/services/gemini_ai_service.dart';
 import 'package:medi_connect_healthcare_app/services/i18n_service.dart';
@@ -11,6 +12,7 @@ import 'package:medi_connect_healthcare_app/services/mfa_security_service.dart';
 import 'package:medi_connect_healthcare_app/services/patient_account_linking_service.dart';
 import 'package:medi_connect_healthcare_app/services/queue_schedule_service.dart';
 import 'package:medi_connect_healthcare_app/services/shared_exam_link_service.dart';
+import 'package:medi_connect_healthcare_app/services/signos_vitales_service.dart';
 import 'package:medi_connect_healthcare_app/services/symptom_triage_service.dart';
 import 'package:medi_connect_healthcare_app/services/venezuela_locations.dart';
 
@@ -410,6 +412,192 @@ void main() {
       expect(MedicalSpecialtiesService.localizeSpecialtyName('Cardiología', true), 'Cardiología');
       await I18nService.instance.setLanguage('es');
       expect(I18nService.instance.tr('create_account_button'), 'Crear cuenta');
+    });
+  });
+
+  group('Phase 7 Clinical Docs, Hourly Vitals, Queue Arrival & Dates', () {
+    test('formats reposo durations and calculates return dates for días, semanas, and meses', () {
+      expect(DoctorDocumentTypes.formatReposoDuration('1', 'días'), '1 día');
+      expect(DoctorDocumentTypes.formatReposoDuration('5', 'días'), '5 días');
+      expect(DoctorDocumentTypes.formatReposoDuration('2', 'semanas'), '2 semanas');
+      expect(DoctorDocumentTypes.formatReposoDuration('6', 'meses'), '6 meses');
+      expect(DoctorDocumentTypes.formatReposoDuration('1', 'meses', isEs: false), '1 month');
+      expect(DoctorDocumentTypes.formatReposoDuration('3', 'semanas', isEs: false), '3 weeks');
+
+      final start = DateTime(2026, 3, 10);
+      expect(DoctorDocumentTypes.calculateReturnDate(start, '5', 'días'), DateTime(2026, 3, 15));
+      expect(DoctorDocumentTypes.calculateReturnDate(start, '2', 'semanas'), DateTime(2026, 3, 24));
+      expect(DoctorDocumentTypes.calculateReturnDate(start, '6', 'meses'), DateTime(2026, 9, 10));
+      expect(DoctorDocumentTypes.calculateReturnDate(start, '0', 'días'), isNull);
+    });
+
+    test('separates all 6 document templates cleanly and round-trips custom block order & visibility', () {
+      expect(DoctorDocumentTypes.all.length, 6);
+      expect(DoctorDocumentTypes.all, containsAll([
+        DoctorDocumentTypes.receta,
+        DoctorDocumentTypes.informe,
+        DoctorDocumentTypes.reposo,
+        DoctorDocumentTypes.constancia,
+        DoctorDocumentTypes.orden,
+        DoctorDocumentTypes.interconsulta,
+      ]));
+
+      // Constancia hides optional diagnosis by default and has no reposo duration block
+      final constanciaDef = DoctorDocumentTemplate.defaults(DoctorDocumentTypes.constancia);
+      expect(constanciaDef.bloquesVisibles['diagnostico'], isFalse);
+      expect(constanciaDef.bloquesVisibles.containsKey('periodo_reposo'), isFalse);
+
+      // Informe Médico supports custom block visibility, reordering, and toggle between blocks & free text
+      final informe = DoctorDocumentTemplate.defaults(DoctorDocumentTypes.informe);
+      informe.usarTextoLibre = true;
+      informe.esMediaHoja = false;
+      informe.mostrarSello = false;
+      informe.bloquesVisibles['antecedentes'] = false;
+      informe.ordenBloques = ['diagnostico', 'plan', 'motivo', 'examen_fisico', 'estudios', 'antecedentes', 'observaciones'];
+      informe.piePersonalizado = 'Válido para trámite de seguro médico';
+
+      final restored = DoctorDocumentTemplate.fromJson(
+        DoctorDocumentTypes.informe,
+        informe.toJson(),
+      );
+      expect(restored.usarTextoLibre, isTrue);
+      expect(restored.mostrarSello, isFalse);
+      expect(restored.bloquesVisibles['antecedentes'], isFalse);
+      expect(restored.bloquesVisibles['diagnostico'], isTrue);
+      expect(restored.ordenBloques.first, 'diagnostico');
+      expect(restored.ordenBloques[1], 'plan');
+      expect(restored.piePersonalizado, 'Válido para trámite de seguro médico');
+    });
+
+    test('computes hourly vital signs clinical evolution deltas between readings', () {
+      final toma1 = VitalSignReading(
+        id: 'v1',
+        idPaciente: 'p1',
+        idDoctor: 'd1',
+        idCita: 'c1',
+        fechaRegistro: DateTime(2026, 12, 26, 9, 0),
+        pa: '160/100',
+        fc: '108',
+        spo2: '93',
+        temp: '38.8',
+        fr: '24',
+        glucemia: '210',
+        medicamentoONota: 'Captopril 25mg SL + Antipirético',
+      );
+      final toma2 = VitalSignReading(
+        id: 'v2',
+        idPaciente: 'p1',
+        idDoctor: 'd1',
+        idCita: 'c1',
+        fechaRegistro: DateTime(2026, 12, 26, 10, 0),
+        pa: '130/85',
+        fc: '84',
+        spo2: '98',
+        temp: '37.2',
+        fr: '18',
+        glucemia: '165',
+        medicamentoONota: 'Paciente estabilizado',
+      );
+
+      final deltas = SignosVitalesService.compararEvolucion(toma1, toma2);
+      expect(deltas, contains('PA: 160/100 → 130/85'));
+      expect(deltas, contains('FC: 84 (-24 lpm)'));
+      expect(deltas, contains('SpO₂: 98 (+5%)'));
+      expect(deltas, contains('Temp: 37.2 (-1.6°C)'));
+      expect(deltas, contains('FR: 18 (-6 rpm)'));
+      expect(deltas, contains('Gluc: 165 (-45 mg/dL)'));
+    });
+
+    test('sorts day appointments strictly by active consultation, arrival order, scheduled, and completed/absent', () {
+      final citas = [
+        CitasRow({
+          'id': 'c_ausente',
+          'estado': 'ausente',
+          'fecha_hora': DateTime(2026, 12, 26, 8, 0).toIso8601String(),
+        }),
+        CitasRow({
+          'id': 'c_confirmada_temprano',
+          'estado': 'confirmada',
+          'llegada_confirmada': false,
+          'fecha_hora': DateTime(2026, 12, 26, 8, 30).toIso8601String(),
+        }),
+        CitasRow({
+          'id': 'c_llego_2do',
+          'estado': 'en_espera',
+          'llegada_confirmada': true,
+          'orden_llegada': 2,
+          'fecha_hora': DateTime(2026, 12, 26, 9, 0).toIso8601String(),
+        }),
+        CitasRow({
+          'id': 'c_llego_1ro',
+          'estado': 'en_espera',
+          'llegada_confirmada': true,
+          'orden_llegada': 1,
+          'fecha_hora': DateTime(2026, 12, 26, 10, 30).toIso8601String(),
+        }),
+        CitasRow({
+          'id': 'c_en_consulta',
+          'estado': 'en_consulta',
+          'llegada_confirmada': true,
+          'orden_llegada': 1,
+          'fecha_hora': DateTime(2026, 12, 26, 8, 15).toIso8601String(),
+        }),
+        CitasRow({
+          'id': 'c_completada',
+          'estado': 'completada',
+          'fecha_hora': DateTime(2026, 12, 26, 7, 30).toIso8601String(),
+        }),
+      ];
+
+      final ordered = QueueScheduleService.ordenarCitasPorLlegadaYTurno(citas);
+      expect(
+        ordered.map((c) => c.id).toList(),
+        [
+          'c_en_consulta',
+          'c_llego_1ro',
+          'c_llego_2do',
+          'c_confirmada_temprano',
+          'c_completada',
+          'c_ausente',
+        ],
+      );
+
+      final next = QueueScheduleService.obtenerSiguientePacienteEnCola(
+        citas,
+        excluirCitaId: 'c_en_consulta',
+      );
+      expect(next?.id, 'c_llego_1ro');
+
+      expect(CitaEstadoHelper.esAusente('ausente'), isTrue);
+      expect(CitaEstadoHelper.esAusente('no_asistio'), isTrue);
+      expect(CitaEstadoHelper.esInactiva('ausente'), isTrue);
+    });
+
+    test('preserves each consultation effective date without overwriting past dates', () {
+      final created = DateTime.utc(2026, 12, 26, 15, 0);
+      final fechaConsulta = DateTime.utc(2026, 11, 10, 14, 0);
+      final fechaFinalizacion = DateTime.utc(2026, 11, 10, 14, 45);
+
+      final finalized = HistoriasClinicasRow({
+        'id': 'h1',
+        'created_at': created.toIso8601String(),
+        'fecha_consulta': fechaConsulta.toIso8601String(),
+        'fecha_finalizacion': fechaFinalizacion.toIso8601String(),
+      });
+      expect(finalized.fechaEfectiva.toUtc(), fechaFinalizacion);
+
+      final draftOnly = HistoriasClinicasRow({
+        'id': 'h2',
+        'created_at': created.toIso8601String(),
+        'fecha_consulta': fechaConsulta.toIso8601String(),
+      });
+      expect(draftOnly.fechaEfectiva.toUtc(), fechaConsulta);
+
+      final legacy = HistoriasClinicasRow({
+        'id': 'h3',
+        'created_at': created.toIso8601String(),
+      });
+      expect(legacy.fechaEfectiva.toUtc(), created);
     });
   });
 }

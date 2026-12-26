@@ -5,7 +5,7 @@ import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/i18n_service.dart';
 import '../../../services/medical_exam_service.dart';
-import '../../../services/medical_report_printer_service.dart';
+import '../../../services/web_print_helper.dart';
 
 /// Componente modular: Pestaña de Estudios y Exámenes Médicos con agrupación por Tipo de Estudio
 /// y botones de acción ("Marcar como Revisado" / "Llenar Hallazgos").
@@ -40,97 +40,31 @@ class PatientStudiesTab extends StatefulWidget {
 class _PatientStudiesTabState extends State<PatientStudiesTab> {
   String _filtroTipo = 'Todos';
 
-  void _imprimirEstudio(BuildContext context, ExamenesMedicosRow ex) {
-    final doctorSubio =
-        widget.doctoresMap[ex.idDoctor] ?? widget.doctorActualUsuario;
-    final fechaStr = ex.fechaEstudio != null
-        ? DateFormat('dd/MM/yyyy').format(ex.fechaEstudio!)
-        : 'No especificada';
-    final hallazgosTexto =
-        ex.hallazgos ?? ex.notas ?? 'Sin hallazgos descritos.';
-    final textoResumen = [
-      'INFORME DE ESTUDIO MÉDICO: ${ex.titulo ?? "Estudio Clínico"}',
-      'Tipo de Estudio: ${ex.tipoExamen ?? "General"}',
-      'Especialidad: ${ex.especialidad ?? "General"}',
-      'Fecha de Realización: $fechaStr',
-      '',
-      'HALLAZGOS Y CONCLUSIONES:',
-      hallazgosTexto,
-      if (ex.notas != null &&
-          ex.notas!.trim().isNotEmpty &&
-          ex.notas!.trim() != hallazgosTexto.trim())
-        '\nNOTAS ADICIONALES:\n${ex.notas!.trim()}',
-    ].join('\n');
+  Future<void> _imprimirEstudio(BuildContext context, ExamenesMedicosRow ex) async {
+    final isEs = context.isEs;
+    final rawUrl = ex.archivoUrl?.trim() ?? '';
+    if (rawUrl.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isEs
+                ? 'Este estudio no tiene un archivo PDF o imagen adjunto para imprimir.'
+                : 'This study has no attached PDF or image file to print.',
+          ),
+          backgroundColor: FlutterFlowTheme.of(context).error,
+        ),
+      );
+      return;
+    }
 
-    MedicalReportPrinterService.instance.mostrarReporteImprimible(
-      context: context,
-      tituloDocumento: 'Informe de Estudio Médico',
-      paciente: widget.paciente,
-      doctorUsuario: doctorSubio,
-      doctorInfo: widget.doctorActualInfo,
-      logoUrl: widget.doctorActualInfo?.logoUrl,
-      textoLibreInicial: textoResumen,
-      contenidoCuerpo: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'INFORME DE ESTUDIO MÉDICO: ${ex.titulo ?? "Estudio Clínico"}',
-            style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A)),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Text('Tipo: ${ex.tipoExamen ?? "General"}',
-                  style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF0F172A))),
-              const SizedBox(width: 12),
-              Text('Especialidad: ${ex.especialidad ?? "General"}',
-                  style: const TextStyle(
-                      fontSize: 12, color: Color(0xFF0369A1))),
-            ],
-          ),
-          Text('Fecha de Realización: $fechaStr',
-              style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('HALLAZGOS Y CONCLUSIONES:',
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A))),
-                const SizedBox(height: 4),
-                Text(hallazgosTexto,
-                    style: const TextStyle(
-                        fontSize: 12, color: Color(0xFF1E293B))),
-              ],
-            ),
-          ),
-          if (ex.archivoUrl != null && ex.archivoUrl!.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text('Archivo adjunto disponible en la plataforma digital.',
-                style: TextStyle(
-                    fontSize: 11,
-                    fontStyle: FontStyle.italic,
-                    color: Colors.grey.shade600)),
-          ],
-        ],
-      ),
-      notasPie: 'Informe emitido para valoración diagnóstica.',
+    final resolved = await MedicalExamService.getSecureExamUrl(rawUrl);
+    final fmt = (ex.formato ?? '').toLowerCase();
+    final lowerUrl = resolved.toLowerCase().split('?').first;
+    final isPdf = fmt == 'pdf' || lowerUrl.endsWith('.pdf');
+    await printRawExternalFile(
+      url: resolved,
+      isPdf: isPdf,
+      title: ex.titulo ?? (isEs ? 'Estudio Médico' : 'Medical Study'),
     );
   }
 

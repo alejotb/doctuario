@@ -3,22 +3,28 @@ import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/clinical_history_service.dart';
+import '../../../services/doctor_print_template_service.dart';
 import '../../../services/i18n_service.dart';
 import '../../../services/medical_exam_service.dart';
+import '../../../services/signos_vitales_service.dart';
 import '../../components/medical_exam_viewer_dialog.dart';
+import '../../doctor_agenda_panel/dialogs/medical_print_preview_dialog.dart';
 
-/// Pestaña 2: Historial Clínico y Evolución del Paciente.
-/// Permite al médico revisar todas las consultas anteriores, antecedentes y
-/// estudios previos agrupados cronológicamente con destaque del estudio más actual.
+/// Pestaña 2 (o panel lateral en vista dividida): Historial Clínico,
+/// documentos médicos emitidos, seguimiento horario de signos vitales y estudios.
+/// Permite leer consultas previas, reabrir/reimprimir informes emitidos en cada
+/// consulta y redactar un nuevo Informe Médico o documento mientras se consulta el expediente.
 class ConsultationHistoryTab extends StatefulWidget {
   final String idDoctor;
   final String? idPaciente;
+  final String? idCitaActual;
   final UsuariosRow? paciente;
 
   const ConsultationHistoryTab({
     super.key,
     required this.idDoctor,
     required this.idPaciente,
+    this.idCitaActual,
     required this.paciente,
   });
 
@@ -26,11 +32,18 @@ class ConsultationHistoryTab extends StatefulWidget {
   State<ConsultationHistoryTab> createState() => _ConsultationHistoryTabState();
 }
 
-class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
+class _ConsultationHistoryTabState extends State<ConsultationHistoryTab>
+    with AutomaticKeepAliveClientMixin {
   bool _isLoading = true;
   List<HistoriasClinicasRow> _historias = [];
   List<ExamenesMedicosRow> _examenes = [];
   List<ExamenesMedicosRow> _ultimosPorTipo = [];
+  List<VitalSignReading> _tomasVitales = [];
+  DoctoresRow? _doctorInfo;
+  String? _doctorNombre;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -47,11 +60,29 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
 
     setState(() => _isLoading = true);
     try {
-      final hList = await ClinicalHistoryService().obtenerHistorialPaciente(
-        idPaciente: pacId,
-        idDoctor: widget.idDoctor,
-      );
-      final eList = await MedicalExamService().obtenerExamenesPaciente(pacId);
+      final results = await Future.wait([
+        ClinicalHistoryService().obtenerHistorialPaciente(
+          idPaciente: pacId,
+          idDoctor: widget.idDoctor,
+        ),
+        MedicalExamService().obtenerExamenesPaciente(pacId),
+        SignosVitalesService.instance.obtenerTomasPorPaciente(
+          idPaciente: pacId,
+          limit: 30,
+        ),
+        DoctoresTable().queryRows(
+          queryFn: (q) => q.eq('id', widget.idDoctor).limit(1),
+        ),
+        UsuariosTable().queryRows(
+          queryFn: (q) => q.eq('id', widget.idDoctor).limit(1),
+        ),
+      ]);
+
+      final hList = results[0] as List<HistoriasClinicasRow>;
+      final eList = results[1] as List<ExamenesMedicosRow>;
+      final vList = results[2] as List<VitalSignReading>;
+      final dList = results[3] as List<DoctoresRow>;
+      final uList = results[4] as List<UsuariosRow>;
       final ultimos = MedicalExamService.filtrarUltimoPorCadaTipo(eList);
 
       if (mounted) {
@@ -59,6 +90,9 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
           _historias = hList;
           _examenes = eList;
           _ultimosPorTipo = ultimos;
+          _tomasVitales = vList;
+          _doctorInfo = dList.isNotEmpty ? dList.first : null;
+          _doctorNombre = uList.isNotEmpty ? uList.first.nombre : null;
           _isLoading = false;
         });
       }
@@ -67,8 +101,120 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
     }
   }
 
+  Future<void> _abrirNuevoDocumentoDesdeHistorial({
+    required String tipo,
+    HistoriasClinicasRow? historia,
+  }) async {
+    final isEs = context.isEs;
+    final h = historia ?? (_historias.isNotEmpty ? _historias.first : null);
+    final estudiosResumen = _ultimosPorTipo
+        .map((e) {
+          final f = e.fechaEstudio != null
+              ? DateFormat('dd/MM/yyyy').format(e.fechaEstudio!)
+              : '';
+          return '• ${e.tipoExamen ?? e.titulo ?? "Estudio"}${f.isNotEmpty ? " ($f)" : ""}';
+        })
+        .join('\n');
+
+    final extras = h?.datosHistoriaJson is Map
+        ? Map<String, dynamic>.from(h!.datosHistoriaJson as Map)
+        : <String, dynamic>{};
+
+    await MedicalPrintPreviewDialog.show(
+      context,
+      tituloDocumento: DoctorDocumentTypes.title(tipo, isEs: isEs),
+      tipoDocumento: tipo,
+      idDoctor: widget.idDoctor,
+      idCita: h?.idCita ?? widget.idCitaActual,
+      doctorNombre: _doctorNombre ?? 'Médico Tratante',
+      doctorEspecialidad: _doctorInfo?.especialidad,
+      doctorLogoUrl: _doctorInfo?.logoUrl,
+      doctorColegiatura: _doctorInfo?.nroColegiatura,
+      pacienteNombre: widget.paciente?.nombre ?? 'Paciente',
+      pacienteIdentificacion: widget.paciente?.cedula,
+      diagnostico: h?.diagnostico,
+      contenidoPrincipal: tipo == DoctorDocumentTypes.informe
+          ? (h?.tratamiento ?? '')
+          : (h?.tratamiento ?? ''),
+      medicamentos: tipo == DoctorDocumentTypes.receta
+          ? (extras['medicamentos']?.toString() ?? h?.tratamiento)
+          : null,
+      tiempoTratamiento: tipo == DoctorDocumentTypes.receta
+          ? extras['tiempo_tratamiento']?.toString()
+          : null,
+      diasReposo: tipo == DoctorDocumentTypes.reposo
+          ? extras['dias_reposo']?.toString()
+          : null,
+      motivoConsulta: h?.motivoConsulta,
+      examenFisico: h?.examenFisico ?? h?.sintomas,
+      estudiosResultados:
+          estudiosResumen.isNotEmpty ? estudiosResumen : null,
+      fecha: h?.fechaEfectiva.toLocal() ?? DateTime.now(),
+    );
+
+    if (mounted) {
+      await _cargarHistorial();
+    }
+  }
+
+  Future<void> _reabrirDocumentoEmitido(
+    HistoriasClinicasRow h,
+    Map<String, dynamic> doc,
+  ) async {
+    final isEs = context.isEs;
+    final tipo = doc['tipo']?.toString() ?? DoctorDocumentTypes.receta;
+    final bloques = doc['bloques'] is Map
+        ? Map<String, dynamic>.from(doc['bloques'] as Map)
+        : <String, dynamic>{};
+    final fechaEmit = doc['fecha_emision'] != null
+        ? DateTime.tryParse(doc['fecha_emision'].toString())?.toLocal()
+        : h.fechaEfectiva.toLocal();
+    final fechaVal = doc['fecha_validez'] != null
+        ? DateTime.tryParse(doc['fecha_validez'].toString())?.toLocal()
+        : null;
+
+    await MedicalPrintPreviewDialog.show(
+      context,
+      tituloDocumento:
+          doc['titulo']?.toString() ?? DoctorDocumentTypes.title(tipo, isEs: isEs),
+      tipoDocumento: tipo,
+      idDoctor: widget.idDoctor,
+      idCita: h.idCita ?? widget.idCitaActual,
+      doctorNombre: _doctorNombre ?? 'Médico Tratante',
+      doctorEspecialidad: _doctorInfo?.especialidad,
+      doctorLogoUrl: _doctorInfo?.logoUrl,
+      doctorColegiatura: _doctorInfo?.nroColegiatura,
+      pacienteNombre: widget.paciente?.nombre ?? 'Paciente',
+      pacienteIdentificacion: widget.paciente?.cedula,
+      diagnostico: bloques['diagnostico']?.toString() ?? h.diagnostico,
+      contenidoPrincipal: doc['texto_libre']?.toString() ??
+          bloques['plan']?.toString() ??
+          bloques['indicaciones']?.toString() ??
+          bloques['asistencia']?.toString() ??
+          bloques['resumen']?.toString() ??
+          '',
+      medicamentos: bloques['medicamentos']?.toString(),
+      tiempoTratamiento: bloques['duracion']?.toString(),
+      indicacionesAdicionales:
+          bloques['indicaciones']?.toString() ?? bloques['observaciones']?.toString(),
+      diasReposo: doc['reposo_cantidad']?.toString(),
+      reposoUnidad: doc['reposo_unidad']?.toString(),
+      destinatario:
+          bloques['destinatario']?.toString() ?? bloques['especialidad_destino']?.toString(),
+      motivoConsulta:
+          bloques['motivo']?.toString() ?? bloques['motivo_referencia']?.toString(),
+      antecedentes: bloques['antecedentes']?.toString(),
+      examenFisico: bloques['examen_fisico']?.toString(),
+      estudiosResultados: bloques['estudios']?.toString(),
+      fecha: fechaEmit ?? h.fechaEfectiva.toLocal(),
+      fechaValidez: fechaVal,
+      iniciarEnTextoLibre: doc['modo'] == 'texto_libre',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
     if (_isLoading) return const Center(child: CircularProgressIndicator());
@@ -88,29 +234,201 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
       );
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1040),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildTarjetaEvolucionEstudios(theme, isEs),
-              const SizedBox(height: 18),
-              _buildSeccionConsultasAnteriores(theme, isEs),
-              const SizedBox(height: 18),
-              _buildSeccionTodosLosEstudios(theme, isEs),
-            ],
+    return RefreshIndicator(
+      onRefresh: _cargarHistorial,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1040),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildAccionesRapidasDocumentos(theme, isEs),
+                const SizedBox(height: 14),
+                if (_tomasVitales.isNotEmpty) ...[
+                  _buildSeguimientoVitalesReciente(theme, isEs),
+                  const SizedBox(height: 14),
+                ],
+                _buildTarjetaEvolucionEstudios(theme, isEs),
+                const SizedBox(height: 14),
+                _buildSeccionConsultasAnteriores(theme, isEs),
+                const SizedBox(height: 14),
+                _buildSeccionTodosLosEstudios(theme, isEs),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  Widget _buildAccionesRapidasDocumentos(FlutterFlowTheme theme, bool isEs) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.primaryContainer.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.primary.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.description_outlined, size: 18, color: theme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isEs
+                      ? 'Crear documento mientras lees la historia'
+                      : 'Draft document while reading history',
+                  style: theme.labelLg.copyWith(color: theme.primaryText),
+                ),
+              ),
+              IconButton(
+                tooltip: isEs ? 'Actualizar historial' : 'Refresh history',
+                icon: Icon(Icons.refresh_rounded,
+                    size: 18, color: theme.primary),
+                visualDensity: VisualDensity.compact,
+                onPressed: _cargarHistorial,
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final tipo in DoctorDocumentTypes.all)
+                ActionChip(
+                  avatar: Icon(
+                    tipo == DoctorDocumentTypes.informe
+                        ? Icons.article_outlined
+                        : tipo == DoctorDocumentTypes.reposo
+                            ? Icons.hotel_outlined
+                            : tipo == DoctorDocumentTypes.constancia
+                                ? Icons.verified_outlined
+                                : tipo == DoctorDocumentTypes.orden
+                                    ? Icons.biotech_outlined
+                                    : tipo == DoctorDocumentTypes.interconsulta
+                                        ? Icons.alt_route_rounded
+                                        : Icons.medication_outlined,
+                    size: 14,
+                    color: theme.primary,
+                  ),
+                  label: Text(
+                    DoctorDocumentTypes.shortLabel(tipo, isEs: isEs),
+                    style: theme.labelSm,
+                  ),
+                  backgroundColor: theme.cardSurface,
+                  side: BorderSide(color: theme.borderColor),
+                  onPressed: () =>
+                      _abrirNuevoDocumentoDesdeHistorial(tipo: tipo),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSeguimientoVitalesReciente(FlutterFlowTheme theme, bool isEs) {
+    final ultimas = _tomasVitales.take(6).toList();
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.monitor_heart_outlined,
+                  color: theme.primary, size: 19),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isEs
+                      ? 'Seguimiento horario de signos vitales (${_tomasVitales.length})'
+                      : 'Hourly vital signs history (${_tomasVitales.length})',
+                  style: theme.titleMd,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...ultimas.map((r) {
+            final fechaStr = DateFormat('dd/MM · hh:mm a', isEs ? 'es' : 'en')
+                .format(r.fechaRegistro);
+            final metrics = <String>[
+              if (r.pa?.isNotEmpty ?? false) 'PA ${r.pa}',
+              if (r.fc?.isNotEmpty ?? false) 'FC ${r.fc}',
+              if (r.fr?.isNotEmpty ?? false) 'FR ${r.fr}',
+              if (r.temp?.isNotEmpty ?? false) 'T ${r.temp}',
+              if (r.spo2?.isNotEmpty ?? false) 'SpO₂ ${r.spo2}',
+              if (r.glucemia?.isNotEmpty ?? false) 'Gluc ${r.glucemia}',
+            ];
+            return Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: theme.surfaceVariant,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: theme.borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        fechaStr,
+                        style: theme.labelSm.copyWith(
+                          color: theme.primary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          metrics.join(' · '),
+                          style: theme.bodySm.copyWith(
+                            color: theme.primaryText,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (r.medicamentoONota != null &&
+                      r.medicamentoONota!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '💊 ${r.medicamentoONota!}',
+                      style: theme.bodySm.copyWith(
+                        fontSize: 11.5,
+                        color: theme.secondaryText,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTarjetaEvolucionEstudios(FlutterFlowTheme theme, bool isEs) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: theme.secondaryContainer,
         borderRadius: BorderRadius.circular(12),
@@ -135,16 +453,7 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            isEs
-                ? 'Muestra el estudio más actual de cada categoría para evaluar rápidamente el progreso clínico.'
-                : 'Displays the most recent study per category to quickly assess clinical progress.',
-            style: theme.bodySm.copyWith(
-              color: theme.onSecondaryContainer.withValues(alpha: 0.85),
-            ),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           if (_ultimosPorTipo.isEmpty)
             Text(
               isEs
@@ -217,7 +526,7 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
 
   Widget _buildSeccionConsultasAnteriores(FlutterFlowTheme theme, bool isEs) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: theme.cardSurface,
         borderRadius: BorderRadius.circular(12),
@@ -230,11 +539,13 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
             children: [
               Icon(Icons.history_edu_rounded, color: theme.primary, size: 20),
               const SizedBox(width: 8),
-              Text(
-                isEs
-                    ? 'Historial de consultas previas (${_historias.length})'
-                    : 'Previous consultations history (${_historias.length})',
-                style: theme.titleMd,
+              Expanded(
+                child: Text(
+                  isEs
+                      ? 'Historial de consultas previas (${_historias.length})'
+                      : 'Previous consultations history (${_historias.length})',
+                  style: theme.titleMd,
+                ),
               ),
             ],
           ),
@@ -254,7 +565,14 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
               children: _historias.map((h) {
                 final fechaStr =
                     DateFormat('dd/MM/yyyy · hh:mm a', isEs ? 'es' : 'en')
-                        .format(h.createdAt.toLocal());
+                        .format(h.fechaEfectiva.toLocal());
+                final docsEmitidos = h.documentosJson is List
+                    ? (h.documentosJson as List)
+                        .whereType<Map>()
+                        .map((m) => Map<String, dynamic>.from(m))
+                        .toList()
+                    : <Map<String, dynamic>>[];
+
                 return Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(12),
@@ -267,29 +585,58 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            fechaStr,
-                            style: theme.labelMd.copyWith(
-                              color: theme.primary,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures()
-                              ],
+                          Expanded(
+                            child: Text(
+                              fechaStr,
+                              style: theme.labelMd.copyWith(
+                                color: theme.primary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: theme.primaryContainer,
-                              borderRadius: BorderRadius.circular(999),
+                          PopupMenuButton<String>(
+                            tooltip: isEs
+                                ? 'Crear documento desde esta consulta'
+                                : 'Create document from this visit',
+                            onSelected: (tipo) =>
+                                _abrirNuevoDocumentoDesdeHistorial(
+                              tipo: tipo,
+                              historia: h,
                             ),
-                            child: Text(
-                              isEs ? 'Completada' : 'Completed',
-                              style: theme.labelSm.copyWith(
-                                fontSize: 10.5,
-                                color: theme.onPrimaryContainer,
+                            itemBuilder: (_) => DoctorDocumentTypes.all
+                                .map((t) => PopupMenuItem<String>(
+                                      value: t,
+                                      child: Text(
+                                        DoctorDocumentTypes.shortLabel(t,
+                                            isEs: isEs),
+                                      ),
+                                    ))
+                                .toList(),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: theme.primaryContainer,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.print_outlined,
+                                      size: 13,
+                                      color: theme.onPrimaryContainer),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    isEs ? 'Informe / Doc' : 'Report / Doc',
+                                    style: theme.labelSm.copyWith(
+                                      fontSize: 10.5,
+                                      color: theme.onPrimaryContainer,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -302,12 +649,30 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
                           '${isEs ? "Motivo" : "Reason"}: ${h.motivoConsulta!}',
                           style: theme.labelMd,
                         ),
+                      if (h.sintomas != null && h.sintomas!.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          '${isEs ? "Evolución" : "Notes"}: ${h.sintomas!}',
+                          style: theme.bodySm,
+                        ),
+                      ],
+                      if (h.examenFisico != null &&
+                          h.examenFisico!.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          '${isEs ? "Vitales / Ex. Físico" : "Vitals / Exam"}: ${h.examenFisico!}',
+                          style: theme.bodySm.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                       if (h.diagnostico != null &&
                           h.diagnostico!.isNotEmpty) ...[
                         const SizedBox(height: 3),
                         Text(
                           '${isEs ? "Diagnóstico" : "Diagnosis"}: ${h.diagnostico!}',
-                          style: theme.bodyMd,
+                          style: theme.bodyMd
+                              .copyWith(fontWeight: FontWeight.w600),
                         ),
                       ],
                       if (h.tratamiento != null &&
@@ -316,6 +681,33 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
                         Text(
                           '${isEs ? "Tratamiento" : "Treatment"}: ${h.tratamiento!}',
                           style: theme.bodySm,
+                        ),
+                      ],
+                      if (docsEmitidos.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: docsEmitidos.map((doc) {
+                            final tipo =
+                                doc['tipo']?.toString() ?? 'receta';
+                            return ActionChip(
+                              avatar: Icon(Icons.description_outlined,
+                                  size: 13, color: theme.secondary),
+                              label: Text(
+                                DoctorDocumentTypes.shortLabel(tipo,
+                                    isEs: isEs),
+                                style: theme.labelSm
+                                    .copyWith(color: theme.secondary),
+                              ),
+                              backgroundColor: theme.cardSurface,
+                              side: BorderSide(
+                                  color: theme.secondary
+                                      .withValues(alpha: 0.4)),
+                              onPressed: () =>
+                                  _reabrirDocumentoEmitido(h, doc),
+                            );
+                          }).toList(),
                         ),
                       ],
                     ],
@@ -330,7 +722,7 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
 
   Widget _buildSeccionTodosLosEstudios(FlutterFlowTheme theme, bool isEs) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: theme.cardSurface,
         borderRadius: BorderRadius.circular(12),
@@ -342,13 +734,15 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
           Row(
             children: [
               Icon(Icons.folder_shared_outlined,
-                  color: theme.warning, size: 20),
+                  color: theme.primary, size: 20),
               const SizedBox(width: 8),
-              Text(
-                isEs
-                    ? 'Expediente de todos los estudios (${_examenes.length})'
-                    : 'All medical studies (${_examenes.length})',
-                style: theme.titleMd,
+              Expanded(
+                child: Text(
+                  isEs
+                      ? 'Expediente de todos los estudios (${_examenes.length})'
+                      : 'All medical studies (${_examenes.length})',
+                  style: theme.titleMd,
+                ),
               ),
             ],
           ),

@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/citas_service.dart';
 import '../../../services/i18n_service.dart';
+import '../../../services/queue_schedule_service.dart';
 import 'agenda_appointment_item_card.dart';
 import '../dialogs/manage_day_appointments_dialog.dart';
 
 /// Lista cronológica (timeline) de citas del día con soporte para:
-/// - Modo Normal: Muestra únicamente las citas programadas/atendidas del día.
-/// - Modo Programar Cita (modoSeleccionTurno): Despliega la agenda de horarios disponibles.
-/// - Modo Por Orden de Llegada: Control de cupos ocupados vs disponibles.
+/// - Orden dinámico de llegada (`orden_llegada`) compartido entre médico y secretaria.
+/// - Botón directo "+ Nueva cita" siempre visible incluso con lista poblada.
 class AgendaTimelineList extends StatelessWidget {
   final List<CitasRow> citasDelDia;
   final Map<String, UsuariosRow> pacientesMap;
@@ -21,6 +22,7 @@ class AgendaTimelineList extends StatelessWidget {
   final bool modoSeleccionTurno;
   final VoidCallback? onCancelarModoTurno;
   final VoidCallback? onActivarModoTurno;
+  final VoidCallback? onNuevaCita;
 
   final ValueChanged<String> onFiltroChanged;
   final ValueChanged<CitasRow> onSeleccionarCita;
@@ -43,6 +45,7 @@ class AgendaTimelineList extends StatelessWidget {
     this.modoSeleccionTurno = false,
     this.onCancelarModoTurno,
     this.onActivarModoTurno,
+    this.onNuevaCita,
     required this.onFiltroChanged,
     required this.onSeleccionarCita,
     required this.onEditarCita,
@@ -106,17 +109,27 @@ class AgendaTimelineList extends StatelessWidget {
         DateTime(fechaSeleccionada.year, fechaSeleccionada.month, fechaSeleccionada.day);
     final esDiaPasado = fecha.isBefore(hoy);
 
-    var citasFiltradas = citasDelDia;
+    var citasFiltradas =
+        QueueScheduleService.ordenarCitasPorLlegadaYTurno(citasDelDia);
     if (filtroEstado == 'en_sala') {
-      citasFiltradas = citasDelDia
-          .where((c) => c.estado == 'pendiente' || c.estado == 'en_sala')
-          .toList();
+      citasFiltradas = citasFiltradas.where((c) {
+        final st = CitaEstadoHelper.normalizar(c.estado);
+        return st == 'en_espera' ||
+            st == 'en_sala' ||
+            st == 'pendiente' ||
+            (c.llegadaConfirmada == true && !CitaEstadoHelper.esInactiva(st));
+      }).toList();
     } else if (filtroEstado == 'confirmada') {
-      citasFiltradas =
-          citasDelDia.where((c) => c.estado == 'confirmada').toList();
+      citasFiltradas = citasFiltradas
+          .where((c) => CitaEstadoHelper.normalizar(c.estado) == 'confirmada')
+          .toList();
     } else if (filtroEstado == 'atendida' || filtroEstado == 'completada') {
-      citasFiltradas = citasDelDia
-          .where((c) => c.estado == 'atendida' || c.estado == 'completada')
+      citasFiltradas = citasFiltradas
+          .where((c) => CitaEstadoHelper.esFinalizada(c.estado))
+          .toList();
+    } else if (filtroEstado == 'ausente') {
+      citasFiltradas = citasFiltradas
+          .where((c) => CitaEstadoHelper.esAusente(c.estado))
           .toList();
     }
 
@@ -131,8 +144,8 @@ class AgendaTimelineList extends StatelessWidget {
                 ? 'Selecciona un horario disponible para la cita'
                 : 'Select an available time slot for the appointment')
             : (isEs
-                ? '${citasDelDia.length} citas registradas · Por horario'
-                : '${citasDelDia.length} appointments · By time slot');
+                ? '${citasDelDia.length} citas · Ordenadas por llegada'
+                : '${citasDelDia.length} appointments · Sorted by arrival');
 
     return Container(
       decoration: BoxDecoration(
@@ -148,89 +161,127 @@ class AgendaTimelineList extends StatelessWidget {
         children: [
           if (modoSeleccionTurno) _buildBannerModoSeleccionTurno(theme, isEs),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        fechaTitulo,
-                        style: theme.titleMd,
-                        overflow: TextOverflow.ellipsis,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            fechaTitulo,
+                            style: theme.titleMd,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            subtituloModalidad,
+                            style: theme.bodySm.copyWith(
+                              color: modoSeleccionTurno
+                                  ? theme.primary
+                                  : theme.secondaryText,
+                              fontWeight: modoSeleccionTurno
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        subtituloModalidad,
-                        style: theme.bodySm.copyWith(
-                          color: modoSeleccionTurno
-                              ? theme.primary
-                              : theme.secondaryText,
-                          fontWeight: modoSeleccionTurno
-                              ? FontWeight.w600
-                              : FontWeight.normal,
+                    ),
+                    if (!modoSeleccionTurno && !esDiaPasado && onNuevaCita != null)
+                      ElevatedButton.icon(
+                        onPressed: onNuevaCita,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: theme.primary,
+                          foregroundColor: theme.onPrimary,
+                          elevation: 0,
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                        ),
+                        icon: const Icon(Icons.add_rounded, size: 15),
+                        label: Text(
+                          isEs ? 'Nueva cita' : 'New appt',
+                          style:
+                              theme.labelSm.copyWith(color: theme.onPrimary),
+                        ),
+                      ),
+                  ],
+                ),
+                if (!modoSeleccionTurno) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      IconButton(
+                        icon: Icon(Icons.edit_calendar_rounded,
+                            size: 20, color: theme.primary),
+                        tooltip: isEs
+                            ? 'Ajustar todas las citas del día'
+                            : 'Manage day appointments',
+                        onPressed: () {
+                          final docId = (citasDelDia.isNotEmpty
+                                  ? citasDelDia.first.idDoctor
+                                  : null) ??
+                              sedeActual?.idDoctor ??
+                              '';
+                          if (docId.isNotEmpty) {
+                            ManageDayAppointmentsDialog.show(
+                              context,
+                              idDoctor: docId,
+                              fecha: fechaSeleccionada,
+                              citasDelDia: citasDelDia,
+                              onActualizado: () =>
+                                  onFiltroChanged(filtroEstado),
+                            );
+                          }
+                        },
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: theme.surfaceVariant,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: theme.borderColor),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: filtroEstado,
+                            dropdownColor: theme.cardSurface,
+                            isDense: true,
+                            style: theme.labelMd,
+                            items: [
+                              DropdownMenuItem(
+                                  value: 'todos',
+                                  child: Text(isEs ? 'Todas' : 'All')),
+                              DropdownMenuItem(
+                                  value: 'en_sala',
+                                  child: Text(isEs ? 'En sala' : 'Waiting')),
+                              DropdownMenuItem(
+                                  value: 'confirmada',
+                                  child: Text(
+                                      isEs ? 'Confirmadas' : 'Confirmed')),
+                              DropdownMenuItem(
+                                  value: 'atendida',
+                                  child: Text(
+                                      isEs ? 'Atendidas' : 'Completed')),
+                              DropdownMenuItem(
+                                  value: 'ausente',
+                                  child:
+                                      Text(isEs ? 'Ausentes' : 'No-show')),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) onFiltroChanged(val);
+                            },
+                          ),
                         ),
                       ),
                     ],
-                  ),
-                ),
-                if (!modoSeleccionTurno) ...[
-                  IconButton(
-                    icon: Icon(Icons.edit_calendar_rounded,
-                        size: 20, color: theme.warning),
-                    tooltip: isEs
-                        ? 'Ajustar todas las citas del día'
-                        : 'Manage day appointments',
-                    onPressed: () {
-                      final docId = (citasDelDia.isNotEmpty
-                              ? citasDelDia.first.idDoctor
-                              : null) ??
-                          sedeActual?.idDoctor ??
-                          '';
-                      if (docId.isNotEmpty) {
-                        ManageDayAppointmentsDialog.show(
-                          context,
-                          idDoctor: docId,
-                          fecha: fechaSeleccionada,
-                          citasDelDia: citasDelDia,
-                          onActualizado: () => onFiltroChanged(filtroEstado),
-                        );
-                      }
-                    },
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: theme.surfaceVariant,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: theme.borderColor),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: filtroEstado,
-                        dropdownColor: theme.cardSurface,
-                        isDense: true,
-                        style: theme.labelMd,
-                        items: [
-                          DropdownMenuItem(
-                              value: 'todos',
-                              child: Text(isEs ? 'Todas' : 'All')),
-                          DropdownMenuItem(
-                              value: 'en_sala',
-                              child: Text(isEs ? 'En sala' : 'Waiting')),
-                          DropdownMenuItem(
-                              value: 'confirmada',
-                              child: Text(isEs ? 'Confirmadas' : 'Confirmed')),
-                          DropdownMenuItem(
-                              value: 'atendida',
-                              child: Text(isEs ? 'Atendidas' : 'Completed')),
-                        ],
-                        onChanged: (val) {
-                          if (val != null) onFiltroChanged(val);
-                        },
-                      ),
-                    ),
                   ),
                 ],
               ],

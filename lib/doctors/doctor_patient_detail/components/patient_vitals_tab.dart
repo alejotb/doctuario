@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/i18n_service.dart';
+import '../../../services/signos_vitales_service.dart';
 
 class _VitalRecord {
   final DateTime fecha;
@@ -13,9 +14,11 @@ class _VitalRecord {
   final String temp;
   final String spo2;
   final String fr;
+  final String glucemia;
   final String peso;
   final String talla;
   final String imc;
+  final String nota;
 
   const _VitalRecord({
     required this.fecha,
@@ -25,9 +28,11 @@ class _VitalRecord {
     required this.temp,
     required this.spo2,
     this.fr = '',
+    this.glucemia = '',
     this.peso = '',
     this.talla = '',
     this.imc = '',
+    this.nota = '',
   });
 
   bool get tieneDatos =>
@@ -36,19 +41,26 @@ class _VitalRecord {
       temp.isNotEmpty ||
       spo2.isNotEmpty ||
       fr.isNotEmpty ||
+      glucemia.isNotEmpty ||
       peso.isNotEmpty ||
       talla.isNotEmpty ||
       imc.isNotEmpty;
 
   bool get tieneAntropometria =>
-      fr.isNotEmpty || peso.isNotEmpty || talla.isNotEmpty || imc.isNotEmpty;
+      fr.isNotEmpty ||
+      glucemia.isNotEmpty ||
+      peso.isNotEmpty ||
+      talla.isNotEmpty ||
+      imc.isNotEmpty;
 }
 
-/// Componente modular: Pestaña de Signos Vitales de Consulta, Historial Cronológico y Triaje Preconsulta.
+/// Componente modular: Pestaña de Signos Vitales de Consulta, Seguimiento Horario
+/// con deltas de evolución y Triaje Preconsulta.
 class PatientVitalsTab extends StatelessWidget {
   final TriageConsultasRow? ultimoTriage;
   final List<HistoriasClinicasRow> historias;
   final List<CitasRow> citas;
+  final List<VitalSignReading> tomasHorarias;
   final UsuariosRow? paciente;
   final VoidCallback onActualizarSignos;
 
@@ -57,6 +69,7 @@ class PatientVitalsTab extends StatelessWidget {
     required this.ultimoTriage,
     this.historias = const [],
     this.citas = const [],
+    this.tomasHorarias = const [],
     this.paciente,
     required this.onActualizarSignos,
   });
@@ -84,9 +97,11 @@ class PatientVitalsTab extends StatelessWidget {
       temp: (m['temp']?.toString() ?? '').trim(),
       spo2: (m['spo2']?.toString() ?? '').trim(),
       fr: (m['fr']?.toString() ?? '').trim(),
+      glucemia: (m['glucemia']?.toString() ?? '').trim(),
       peso: (m['peso']?.toString() ?? '').trim(),
       talla: (m['talla']?.toString() ?? '').trim(),
       imc: (m['imc']?.toString() ?? '').trim(),
+      nota: (m['medicamento_o_nota']?.toString() ?? '').trim(),
     );
     return rec.tieneDatos ? rec : null;
   }
@@ -97,7 +112,15 @@ class PatientVitalsTab extends StatelessWidget {
     String origen,
   ) {
     if (examenFisico == null || examenFisico.trim().isEmpty) return null;
-    String pa = '', fc = '', temp = '', spo2 = '', fr = '', peso = '', talla = '', imc = '';
+    String pa = '',
+        fc = '',
+        temp = '',
+        spo2 = '',
+        fr = '',
+        gluc = '',
+        peso = '',
+        talla = '',
+        imc = '';
     for (final part in examenFisico.split('|')) {
       final p = part.trim();
       final up = p.toUpperCase();
@@ -111,6 +134,8 @@ class PatientVitalsTab extends StatelessWidget {
         spo2 = p.substring(5).trim();
       } else if (up.startsWith('FR:')) {
         fr = p.substring(3).trim();
+      } else if (up.startsWith('GLUC:')) {
+        gluc = p.substring(5).trim();
       } else if (up.startsWith('PESO:')) {
         peso = p.substring(5).trim();
       } else if (up.startsWith('TALLA:')) {
@@ -127,6 +152,7 @@ class PatientVitalsTab extends StatelessWidget {
       temp: temp,
       spo2: spo2,
       fr: fr,
+      glucemia: gluc,
       peso: peso,
       talla: talla,
       imc: imc,
@@ -137,12 +163,37 @@ class PatientVitalsTab extends StatelessWidget {
   List<_VitalRecord> _extraerHistorialSignos(bool isEs) {
     final registros = <_VitalRecord>[];
     final seenCitaIds = <String>{};
+    final origenHorario = isEs ? 'Seguimiento horario' : 'Hourly reading';
     final origenConsulta = isEs ? 'Consulta clínica' : 'Clinical visit';
     final origenCita = isEs ? 'Signos de cita' : 'Appointment vitals';
 
+    // 1. Tomas horarias registradas en signos_vitales_registro (más detalladas)
+    for (final r in tomasHorarias) {
+      if (!r.hasAnyVital) continue;
+      registros.add(_VitalRecord(
+        fecha: r.fechaRegistro,
+        origen: origenHorario,
+        pa: r.pa?.trim() ?? '',
+        fc: r.fc?.trim() ?? '',
+        temp: r.temp?.trim() ?? '',
+        spo2: r.spo2?.trim() ?? '',
+        fr: r.fr?.trim() ?? '',
+        glucemia: r.glucemia?.trim() ?? '',
+        peso: r.peso?.trim() ?? '',
+        talla: r.talla?.trim() ?? '',
+        imc: r.imc?.trim() ?? '',
+        nota: r.medicamentoONota?.trim() ?? '',
+      ));
+      if (r.idCita != null && r.idCita!.isNotEmpty) {
+        seenCitaIds.add(r.idCita!);
+      }
+    }
+
+    // 2. Historias clínicas (para consultas anteriores sin registro horario separado)
     for (final h in historias) {
-      final rec = _parseMapVitals(h.signosVitales, h.createdAt, origenConsulta) ??
-          _parseTextVitals(h.examenFisico, h.createdAt, origenConsulta);
+      if (h.idCita != null && seenCitaIds.contains(h.idCita!)) continue;
+      final rec = _parseMapVitals(h.signosVitales, h.fechaEfectiva, origenConsulta) ??
+          _parseTextVitals(h.examenFisico, h.fechaEfectiva, origenConsulta);
       if (rec != null) {
         registros.add(rec);
         if (h.idCita != null && h.idCita!.isNotEmpty) {
@@ -151,6 +202,7 @@ class PatientVitalsTab extends StatelessWidget {
       }
     }
 
+    // 3. Citas con JSON de signos vitales
     for (final c in citas) {
       if (seenCitaIds.contains(c.id)) continue;
       final fecha = c.fechaHora ?? c.createdAt;
@@ -191,7 +243,10 @@ class PatientVitalsTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(label, style: theme.labelSm, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(label,
+                    style: theme.labelSm,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -208,7 +263,8 @@ class PatientVitalsTab extends StatelessWidget {
                     ),
                     if (unidad.isNotEmpty && valor.isNotEmpty) ...[
                       const SizedBox(width: 4),
-                      Text(unidad, style: theme.bodySm.copyWith(fontSize: 11)),
+                      Text(unidad,
+                          style: theme.bodySm.copyWith(fontSize: 11)),
                     ],
                   ],
                 ),
@@ -226,7 +282,18 @@ class PatientVitalsTab extends StatelessWidget {
     final isEs = context.isEs;
     final t = ultimoTriage;
     final historialSignos = _extraerHistorialSignos(isEs);
-    final ultimoSigno = historialSignos.isNotEmpty ? historialSignos.first : null;
+    final ultimoSigno =
+        historialSignos.isNotEmpty ? historialSignos.first : null;
+
+    // Agrupar tomas horarias por día para mostrar evolución intradía con deltas
+    final Map<String, List<VitalSignReading>> tomasPorDia = {};
+    for (final r in tomasHorarias) {
+      final key = DateFormat('dd/MM/yyyy').format(r.fechaRegistro);
+      tomasPorDia.putIfAbsent(key, () => []).add(r);
+    }
+    for (final list in tomasPorDia.values) {
+      list.sort((a, b) => a.fechaRegistro.compareTo(b.fechaRegistro));
+    }
 
     final tipoSangre = paciente?.data['tipo_sangre']?.toString().trim();
     final alergias = paciente?.data['alergias']?.toString().trim();
@@ -249,30 +316,33 @@ class PatientVitalsTab extends StatelessWidget {
                       children: [
                         Text(
                           isEs
-                              ? 'Signos vitales de consulta'
-                              : 'Consultation vital signs',
+                              ? 'Signos vitales y seguimiento horario'
+                              : 'Vital signs & hourly tracking',
                           style: theme.titleMd,
                         ),
                         if (ultimoSigno != null)
                           Text(
-                            '${isEs ? "Último registro" : "Last recorded"}: ${DateFormat('dd/MM/yyyy HH:mm').format(ultimoSigno.fecha.toLocal())}',
+                            '${isEs ? "Última toma" : "Last reading"}: ${DateFormat('dd/MM/yyyy hh:mm a').format(ultimoSigno.fecha.toLocal())}',
                             style: theme.bodySm.copyWith(
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
                             ),
                           ),
                       ],
                     ),
                   ),
-                  OutlinedButton.icon(
+                  ElevatedButton.icon(
                     onPressed: onActualizarSignos,
-                    icon: const Icon(Icons.edit_note_rounded, size: 16),
+                    icon: const Icon(Icons.add_alarm_rounded, size: 16),
                     label: Text(
-                      isEs ? 'Registrar signos' : 'Record vitals',
-                      style: theme.labelMd.copyWith(color: theme.primary),
+                      isEs ? '+ Toma horaria' : '+ Hourly reading',
+                      style: theme.labelMd.copyWith(color: theme.onPrimary),
                     ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: theme.primary,
-                      side: BorderSide(color: theme.borderColor),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.primary,
+                      foregroundColor: theme.onPrimary,
+                      elevation: 0,
                     ),
                   ),
                 ],
@@ -314,7 +384,9 @@ class PatientVitalsTab extends StatelessWidget {
                           theme,
                           isEs ? 'Presión arterial' : 'Blood pressure',
                           ultimoSigno.pa,
-                          ultimoSigno.pa.toLowerCase().contains('mmhg') ? '' : 'mmHg',
+                          ultimoSigno.pa.toLowerCase().contains('mmhg')
+                              ? ''
+                              : 'mmHg',
                           Icons.favorite_outline_rounded,
                           theme.errorContainer,
                           theme.onErrorContainer,
@@ -354,16 +426,34 @@ class PatientVitalsTab extends StatelessWidget {
                             theme,
                             isEs ? 'Frec. resp.' : 'Resp. rate',
                             ultimoSigno.fr,
-                            ultimoSigno.fr.toLowerCase().contains('rpm') ? '' : 'rpm',
+                            ultimoSigno.fr.toLowerCase().contains('rpm')
+                                ? ''
+                                : 'rpm',
                             Icons.wind_power_rounded,
                             theme.secondaryContainer,
                             theme.onSecondaryContainer,
                           ),
+                          if (ultimoSigno.glucemia.isNotEmpty)
+                            _buildVitalCard(
+                              theme,
+                              isEs ? 'Glucemia' : 'Glucose',
+                              ultimoSigno.glucemia,
+                              ultimoSigno.glucemia
+                                      .toLowerCase()
+                                      .contains('mg')
+                                  ? ''
+                                  : 'mg/dL',
+                              Icons.water_drop_outlined,
+                              theme.infoContainer,
+                              theme.onInfoContainer,
+                            ),
                           _buildVitalCard(
                             theme,
                             isEs ? 'Peso' : 'Weight',
                             ultimoSigno.peso,
-                            ultimoSigno.peso.toLowerCase().contains('kg') ? '' : 'kg',
+                            ultimoSigno.peso.toLowerCase().contains('kg')
+                                ? ''
+                                : 'kg',
                             Icons.monitor_weight_outlined,
                             theme.infoContainer,
                             theme.onInfoContainer,
@@ -373,7 +463,9 @@ class PatientVitalsTab extends StatelessWidget {
                             isEs ? 'Talla' : 'Height',
                             ultimoSigno.talla,
                             ultimoSigno.talla.toLowerCase().contains('cm') ||
-                                    ultimoSigno.talla.toLowerCase().contains('m')
+                                    ultimoSigno.talla
+                                        .toLowerCase()
+                                        .contains('m')
                                 ? ''
                                 : 'cm',
                             Icons.height_rounded,
@@ -394,7 +486,164 @@ class PatientVitalsTab extends StatelessWidget {
                     );
                   },
                 ),
-                if (historialSignos.length > 1) ...[
+
+                // Evolución horaria agrupada por fecha (con deltas y medicamentos administrados)
+                if (tomasPorDia.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Text(
+                    isEs
+                        ? 'Seguimiento por hora (${tomasHorarias.length} tomas registradas)'
+                        : 'Hourly vital signs log (${tomasHorarias.length} readings)',
+                    style: theme.titleMd,
+                  ),
+                  const SizedBox(height: 8),
+                  ...tomasPorDia.entries.map((entry) {
+                    final dia = entry.key;
+                    final lista = entry.value;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: theme.cardSurface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.borderColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.calendar_today_outlined,
+                                  size: 15, color: theme.primary),
+                              const SizedBox(width: 6),
+                              Text(
+                                '$dia (${lista.length} ${lista.length == 1 ? (isEs ? "toma" : "reading") : (isEs ? "tomas" : "readings")})',
+                                style: theme.labelLg.copyWith(
+                                  color: theme.primary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          ...List.generate(lista.length, (i) {
+                            final r = lista[i];
+                            final prev = i > 0 ? lista[i - 1] : null;
+                            final deltas = prev != null
+                                ? SignosVitalesService.compararEvolucion(
+                                    prev, r)
+                                : const <String>[];
+                            final hora =
+                                DateFormat('hh:mm a').format(r.fechaRegistro);
+                            final resumen = [
+                              if (r.pa?.isNotEmpty ?? false) 'PA: ${r.pa}',
+                              if (r.fc?.isNotEmpty ?? false) 'FC: ${r.fc}',
+                              if (r.temp?.isNotEmpty ?? false) 'T: ${r.temp}°C',
+                              if (r.spo2?.isNotEmpty ?? false)
+                                'SpO₂: ${r.spo2}%',
+                              if (r.fr?.isNotEmpty ?? false) 'FR: ${r.fr}',
+                              if (r.glucemia?.isNotEmpty ?? false)
+                                'Gluc: ${r.glucemia}',
+                            ].join('  ·  ');
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: theme.surfaceVariant,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: theme.borderColor),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: theme.primaryContainer,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          hora,
+                                          style: theme.labelSm.copyWith(
+                                            color: theme.onPrimaryContainer,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures()
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          resumen,
+                                          style: theme.bodyMd.copyWith(
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures()
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (deltas.isNotEmpty) ...[
+                                    const SizedBox(height: 6),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      children: deltas
+                                          .map((d) => Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      theme.secondaryContainer,
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  d,
+                                                  style: theme.labelSm.copyWith(
+                                                    fontSize: 11,
+                                                    color: theme
+                                                        .onSecondaryContainer,
+                                                    fontFeatures: const [
+                                                      FontFeature
+                                                          .tabularFigures()
+                                                    ],
+                                                  ),
+                                                ),
+                                              ))
+                                          .toList(),
+                                    ),
+                                  ],
+                                  if (r.medicamentoONota != null &&
+                                      r.medicamentoONota!.trim().isNotEmpty) ...[
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      '💊 ${r.medicamentoONota!}',
+                                      style: theme.bodySm.copyWith(
+                                        color: theme.secondaryText,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    );
+                  }),
+                ] else if (historialSignos.length > 1) ...[
                   const SizedBox(height: 16),
                   Text(
                     isEs
@@ -403,17 +652,20 @@ class PatientVitalsTab extends StatelessWidget {
                     style: theme.labelLg,
                   ),
                   const SizedBox(height: 8),
-                  ...historialSignos.take(6).map((r) {
-                    final fStr =
-                        DateFormat('dd/MM/yyyy HH:mm').format(r.fecha.toLocal());
+                  ...historialSignos.take(8).map((r) {
+                    final fStr = DateFormat('dd/MM/yyyy HH:mm')
+                        .format(r.fecha.toLocal());
                     final resumen = [
                       if (r.pa.isNotEmpty) '${isEs ? "PA" : "BP"}: ${r.pa}',
                       if (r.fc.isNotEmpty) '${isEs ? "FC" : "HR"}: ${r.fc}',
                       if (r.temp.isNotEmpty) 'T: ${r.temp}',
                       if (r.spo2.isNotEmpty) 'SpO₂: ${r.spo2}',
                       if (r.fr.isNotEmpty) '${isEs ? "FR" : "RR"}: ${r.fr}',
-                      if (r.peso.isNotEmpty) '${isEs ? "Peso" : "Weight"}: ${r.peso}',
-                      if (r.talla.isNotEmpty) '${isEs ? "Talla" : "Height"}: ${r.talla}',
+                      if (r.glucemia.isNotEmpty) 'Gluc: ${r.glucemia}',
+                      if (r.peso.isNotEmpty)
+                        '${isEs ? "Peso" : "Weight"}: ${r.peso}',
+                      if (r.talla.isNotEmpty)
+                        '${isEs ? "Talla" : "Height"}: ${r.talla}',
                       if (r.imc.isNotEmpty) '${isEs ? "IMC" : "BMI"}: ${r.imc}',
                     ].join(' · ');
                     return Container(
@@ -451,6 +703,13 @@ class PatientVitalsTab extends StatelessWidget {
                                     ],
                                   ),
                                 ),
+                                if (r.nota.isNotEmpty)
+                                  Text(
+                                    '💊 ${r.nota}',
+                                    style: theme.bodySm.copyWith(
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -618,7 +877,8 @@ class PatientVitalsTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: theme.labelMd.copyWith(color: theme.secondaryText)),
+        Text(label,
+            style: theme.labelMd.copyWith(color: theme.secondaryText)),
         const SizedBox(height: 4),
         Text(
           valor,

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../services/doctor_consultation_draft_service.dart';
+import '../../services/doctor_print_template_service.dart';
 import '../../services/i18n_service.dart';
 import '../../services/venezuela_locations.dart';
 import '../doctor_consultation/doctor_consultation_workspace_widget.dart';
@@ -145,6 +146,7 @@ class _DoctorConsultasRealizadasWidgetState
       cita: cita,
       paciente: pac,
       onConsultaFinalizada: _cargarConsultas,
+      onVolverConBorrador: _cargarConsultas,
     );
   }
 
@@ -555,6 +557,7 @@ class _DoctorConsultasRealizadasWidgetState
     final docClient = DualDatabaseConfig.instance.doctorClient;
     Map<String, dynamic>? historiaMap;
     try {
+      // Buscar ESTRICTAMENTE la historia de ESTA cita (nunca mezclar datos de otra consulta)
       final res = await docClient
           .from('historias_clinicas')
           .select()
@@ -563,17 +566,6 @@ class _DoctorConsultasRealizadasWidgetState
           .limit(1);
       if (res.isNotEmpty) {
         historiaMap = Map<String, dynamic>.from(res.first);
-      } else if (c.idPaciente != null && c.idPaciente!.isNotEmpty) {
-        final fallback = await docClient
-            .from('historias_clinicas')
-            .select()
-            .eq('id_paciente', c.idPaciente!)
-            .eq('id_doctor', widget.idDoctor)
-            .order('created_at', ascending: false)
-            .limit(1);
-        if (fallback.isNotEmpty) {
-          historiaMap = Map<String, dynamic>.from(fallback.first);
-        }
       }
     } catch (e) {
       debugPrint('Nota consultando historia clínica para reimpresión: $e');
@@ -581,26 +573,23 @@ class _DoctorConsultasRealizadasWidgetState
 
     if (!mounted) return;
 
-    final nombre = pac?.nombre ?? 'Paciente';
+    final isEs = context.isEs;
+    final nombre = pac?.nombre ?? (isEs ? 'Paciente' : 'Patient');
     final datosExtra = (historiaMap?['datos_historia_json'] is Map)
         ? Map<String, dynamic>.from(historiaMap!['datos_historia_json'] as Map)
         : <String, dynamic>{};
 
-    final tipoDoc = datosExtra['tipo_documento']?.toString() ?? 'receta';
-    String tituloDoc = 'Receta Médica y Plan de Tratamiento';
-    if (tipoDoc == 'orden') {
-      tituloDoc = 'Orden Médica (Estudios / Laboratorio)';
-    } else if (tipoDoc == 'reposo') {
-      tituloDoc = 'Reposo Médico / Constancia';
-    } else if (tipoDoc == 'interconsulta') {
-      tituloDoc = 'Interconsulta / Derivación Médica';
-    }
+    final tipoDoc = datosExtra['tipo_documento']?.toString() ?? DoctorDocumentTypes.receta;
+    final tituloDoc = DoctorDocumentTypes.title(tipoDoc, isEs: isEs);
 
     final diagHistoria = historiaMap?['diagnostico']?.toString().trim();
     final tratHistoria = historiaMap?['tratamiento']?.toString().trim();
     final medsHistoria = datosExtra['medicamentos']?.toString().trim();
     final tiempoTrat = datosExtra['tiempo_tratamiento']?.toString().trim();
-    final diasReposo = datosExtra['dias_reposo']?.toString().trim();
+    final diasReposo = tipoDoc == DoctorDocumentTypes.reposo
+        ? datosExtra['dias_reposo']?.toString().trim()
+        : null;
+    final reposoUnidad = datosExtra['reposo_unidad']?.toString().trim();
     final validoHastaRaw = datosExtra['valido_hasta']?.toString().trim();
     final fechaValidez = (validoHastaRaw != null && validoHastaRaw.isNotEmpty)
         ? DateTime.tryParse(validoHastaRaw)?.toLocal()
@@ -612,33 +601,36 @@ class _DoctorConsultasRealizadasWidgetState
 
     final diagnosticoFinal = (diagHistoria != null && diagHistoria.isNotEmpty)
         ? diagHistoria
-        : (notasLimpias ?? c.motivo ?? 'Consulta Médica');
+        : (notasLimpias ?? c.motivo ?? '');
 
-    final contenidoFinal = (tratHistoria != null && tratHistoria.isNotEmpty)
-        ? tratHistoria
-        : (notasLimpias != null && notasLimpias.isNotEmpty
-            ? 'Tratamiento documentado en consulta del $fechaStr:\n$notasLimpias'
-            : 'Consulta médica documentada el $fechaStr.');
+    final contenidoFinal = (medsHistoria != null && medsHistoria.isNotEmpty)
+        ? medsHistoria
+        : ((tratHistoria != null && tratHistoria.isNotEmpty) ? tratHistoria : '');
+
+    final fechaConsulta = historiaMap?['fecha_finalizacion'] != null
+        ? (DateTime.tryParse(historiaMap!['fecha_finalizacion'].toString())?.toLocal() ?? c.fechaHora)
+        : (historiaMap?['fecha_consulta'] != null
+            ? (DateTime.tryParse(historiaMap!['fecha_consulta'].toString())?.toLocal() ?? c.fechaHora)
+            : c.fechaHora);
 
     await MedicalPrintPreviewDialog.show(
       context,
       tituloDocumento: tituloDoc,
+      tipoDocumento: tipoDoc,
+      idDoctor: widget.idDoctor,
+      idCita: c.id,
       doctorNombre: 'Doctor',
       pacienteNombre: nombre,
       pacienteIdentificacion: pac?.cedula,
       diagnostico: diagnosticoFinal,
       contenidoPrincipal: contenidoFinal,
-      medicamentos: (medsHistoria != null && medsHistoria.isNotEmpty)
-          ? medsHistoria
-          : ((tratHistoria != null && tratHistoria.isNotEmpty)
-              ? tratHistoria
-              : null),
-      tiempoTratamiento: (tiempoTrat != null && tiempoTrat.isNotEmpty)
-          ? tiempoTrat
-          : null,
-      diasReposo:
-          (diasReposo != null && diasReposo.isNotEmpty) ? diasReposo : null,
-      fecha: c.fechaHora ?? DateTime.now(),
+      medicamentos: (medsHistoria != null && medsHistoria.isNotEmpty) ? medsHistoria : null,
+      tiempoTratamiento: (tiempoTrat != null && tiempoTrat.isNotEmpty) ? tiempoTrat : null,
+      diasReposo: (diasReposo != null && diasReposo.isNotEmpty) ? diasReposo : null,
+      reposoUnidad: reposoUnidad,
+      motivoConsulta: historiaMap?['motivo_consulta']?.toString() ?? c.motivo,
+      examenFisico: historiaMap?['examen_fisico']?.toString(),
+      fecha: fechaConsulta ?? DateTime.now(),
       fechaValidez: fechaValidez,
     );
   }

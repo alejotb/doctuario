@@ -49,11 +49,14 @@ class DoctorAgendaMobileView extends StatefulWidget {
   final VoidCallback onOrdenMedica;
   final VoidCallback onReposoMedico;
   final VoidCallback onInterconsulta;
+  final VoidCallback? onInformeMedico;
+  final VoidCallback? onConstanciaMedica;
   final DoctorSedesRow? sedeActual;
   final int? limitePacientesDia;
   final void Function(DateTime fecha, String hora) onAgendarEnHorario;
   final VoidCallback? onVitalsActualizados;
   final VoidCallback? onDiasBloqueadosActualizados;
+  final ValueChanged<String>? onConsultaFinalizadaConAvance;
   final bool modoSeleccionTurno;
   final VoidCallback? onCancelarModoTurno;
   final VoidCallback? onActivarModoTurno;
@@ -99,9 +102,12 @@ class DoctorAgendaMobileView extends StatefulWidget {
     required this.onOrdenMedica,
     required this.onReposoMedico,
     required this.onInterconsulta,
+    this.onInformeMedico,
+    this.onConstanciaMedica,
     required this.onAgendarEnHorario,
     this.onVitalsActualizados,
     this.onDiasBloqueadosActualizados,
+    this.onConsultaFinalizadaConAvance,
   });
 
   @override
@@ -188,6 +194,7 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
             modoSeleccionTurno: widget.modoSeleccionTurno,
             onCancelarModoTurno: widget.onCancelarModoTurno,
             onActivarModoTurno: widget.onActivarModoTurno,
+            onNuevaCita: widget.onNuevaCita,
             onFiltroChanged: widget.onFiltroChanged,
             onSeleccionarCita: (cita) {
               widget.onSeleccionarCita(cita);
@@ -214,7 +221,14 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
             idDoctor: widget.idDoctor,
             onAbrirFichaReceta: widget.onAbrirFichaReceta,
             onVerHistoriaCompleta: widget.onVerHistoriaCompleta,
+            onOrdenMedica: widget.onOrdenMedica,
+            onReposoMedico: widget.onReposoMedico,
+            onInterconsulta: widget.onInterconsulta,
+            onInformeMedico: widget.onInformeMedico,
+            onConstanciaMedica: widget.onConstanciaMedica,
+            onMarcarLlegada: widget.onMarcarLlegada,
             onVitalsActualizados: widget.onVitalsActualizados,
+            onConsultaFinalizadaConAvance: widget.onConsultaFinalizadaConAvance,
           ),
           if (widget.pacienteSeleccionado != null) ...[
             const SizedBox(height: 12),
@@ -312,7 +326,7 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            '${isEs ? "Cita" : "Appt"}: ${cita.fechaHora != null ? DateFormat('hh:mm a').format(cita.fechaHora!) : (isEs ? "Hora" : "Time")} · ${(cita.estado ?? (isEs ? "Programada" : "Scheduled")).toUpperCase()}',
+                            '${isEs ? "Cita" : "Appt"}: ${cita.fechaHora != null ? DateFormat('hh:mm a').format(cita.fechaHora!.toLocal()) : (isEs ? "Hora" : "Time")} · ${(cita.estado ?? (isEs ? "Programada" : "Scheduled")).toUpperCase()}',
                             style: theme.labelSm.copyWith(
                               fontSize: 10,
                               color: theme.onPrimaryContainer,
@@ -410,7 +424,27 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
                   Navigator.pop(ctx);
                   widget.onInterconsulta();
                 },
+                onInformeMedico: widget.onInformeMedico != null
+                    ? () {
+                        Navigator.pop(ctx);
+                        widget.onInformeMedico!();
+                      }
+                    : null,
+                onConstanciaMedica: widget.onConstanciaMedica != null
+                    ? () {
+                        Navigator.pop(ctx);
+                        widget.onConstanciaMedica!();
+                      }
+                    : null,
+                onMarcarLlegada: (c) {
+                  Navigator.pop(ctx);
+                  widget.onMarcarLlegada(c);
+                },
                 onVitalsActualizados: widget.onVitalsActualizados,
+                onConsultaFinalizadaConAvance: (citaId) {
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  widget.onConsultaFinalizadaConAvance?.call(citaId);
+                },
               ),
               if (paciente != null) ...[
                 const SizedBox(height: 12),

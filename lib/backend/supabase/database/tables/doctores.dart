@@ -75,4 +75,21 @@ class DoctoresRow extends SupabaseDataRow {
 
   dynamic get datosPago => getField<dynamic>('datos_pago');
   set datosPago(dynamic value) => setField<dynamic>('datos_pago', value);
+
+  String? get firmaUrl => getField<String>('firma_url');
+  set firmaUrl(String? value) => setField<String>('firma_url', value);
+
+  String? get selloUrl => getField<String>('sello_url');
+  set selloUrl(String? value) => setField<String>('sello_url', value);
+
+  dynamic get logosJson => getField<dynamic>('logos_json');
+  set logosJson(dynamic value) => setField<dynamic>('logos_json', value);
+
+  dynamic get membreteConfig => getField<dynamic>('membrete_config');
+  set membreteConfig(dynamic value) =>
+      setField<dynamic>('membrete_config', value);
+
+  dynamic get plantillasImpresion => getField<dynamic>('plantillas_impresion');
+  set plantillasImpresion(dynamic value) =>
+      setField<dynamic>('plantillas_impresion', value);
 }

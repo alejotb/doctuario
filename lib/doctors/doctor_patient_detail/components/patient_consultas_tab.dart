@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/citas_service.dart';
 import '../../../services/i18n_service.dart';
 
 /// Componente modular: Pestaña de Consultas y Citas médicas pasadas y programadas.
@@ -82,20 +83,39 @@ class PatientConsultasTab extends StatelessWidget {
                 : (isEs ? 'Sin fecha' : 'No date');
             final doctor = doctoresMap[c.idDoctor];
             final triage = triageMap[c.id];
-            final estado = c.estado ?? 'completada';
+            final estado = CitaEstadoHelper.normalizar(c.estado);
+            final esBorrador = c.esBorrador == true;
 
-            Color badgeBg = theme.successContainer;
-            Color badgeFg = theme.onSuccessContainer;
-            String estadoTexto = isEs ? 'Completada' : 'Completed';
-            if (estado == 'programada' || estado == 'confirmada') {
+            Color badgeBg = theme.surfaceVariant;
+            Color badgeFg = theme.secondaryText;
+            String estadoTexto = isEs ? 'Pendiente' : 'Pending';
+
+            if (CitaEstadoHelper.esFinalizada(estado)) {
+              badgeBg = theme.successContainer;
+              badgeFg = theme.onSuccessContainer;
+              estadoTexto = isEs ? 'Completada' : 'Completed';
+            } else if (estado == 'en_consulta' || esBorrador) {
+              badgeBg = theme.primaryContainer;
+              badgeFg = theme.onPrimaryContainer;
+              estadoTexto =
+                  esBorrador ? (isEs ? 'En borrador' : 'Draft') : (isEs ? 'En consulta' : 'In consultation');
+            } else if (estado == 'confirmada' || estado == 'programada') {
               badgeBg = theme.primaryContainer;
               badgeFg = theme.onPrimaryContainer;
               estadoTexto = isEs ? 'Confirmada' : 'Confirmed';
-            } else if (estado == 'en_espera' || estado == 'por_confirmar') {
+            } else if (estado == 'en_espera') {
+              badgeBg = theme.secondaryContainer;
+              badgeFg = theme.onSecondaryContainer;
+              estadoTexto = isEs ? 'En sala de espera' : 'Waiting room';
+            } else if (estado == 'por_confirmar' || estado == 'solicitada') {
               badgeBg = theme.warningContainer;
               badgeFg = theme.onWarningContainer;
-              estadoTexto = isEs ? 'En espera' : 'Waiting';
-            } else if (estado == 'cancelada') {
+              estadoTexto = isEs ? 'Por confirmar' : 'Pending confirmation';
+            } else if (CitaEstadoHelper.esAusente(estado)) {
+              badgeBg = theme.errorContainer;
+              badgeFg = theme.onErrorContainer;
+              estadoTexto = isEs ? 'Ausente' : 'No-show';
+            } else if (CitaEstadoHelper.esCanceladaORechazada(estado)) {
               badgeBg = theme.errorContainer;
               badgeFg = theme.onErrorContainer;
               estadoTexto = isEs ? 'Cancelada' : 'Cancelled';
@@ -156,8 +176,11 @@ class PatientConsultasTab extends StatelessWidget {
                       runSpacing: 6,
                       children: [
                         if (triage.nivelUrgencia != null)
-                          _buildVitalMini(theme, Icons.priority_high_rounded,
-                              triage.nivelUrgencia!, isEs ? 'Urgencia' : 'Urgency'),
+                          _buildVitalMini(
+                              theme,
+                              Icons.priority_high_rounded,
+                              triage.nivelUrgencia!,
+                              isEs ? 'Urgencia' : 'Urgency'),
                         if (triage.requiereHospital == true)
                           _buildVitalMini(
                               theme,

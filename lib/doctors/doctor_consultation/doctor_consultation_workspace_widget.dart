@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
+import '../../services/citas_service.dart';
 import '../../services/i18n_service.dart';
 import 'components/consultation_active_tab.dart';
 import 'components/consultation_history_tab.dart';
 
 /// Pantalla dedicada / Espacio de Trabajo para la Consulta Médica Activa.
-/// Permite al médico atender al paciente sin distracciones ni tener que navegar
-/// al perfil completo, manteniendo dos pestañas: Consulta Actual e Historial.
+/// Permite al médico atender al paciente y, en pantallas anchas, consultar el
+/// historial clínico, informes previos y signos vitales lado a lado mientras
+/// redacta la consulta o emite documentos médicos.
 class DoctorConsultationWorkspaceWidget extends StatefulWidget {
   final String idDoctor;
   final CitasRow cita;
   final UsuariosRow? paciente;
   final VoidCallback onConsultaFinalizada;
+  final VoidCallback? onVolverConBorrador;
 
   const DoctorConsultationWorkspaceWidget({
     super.key,
@@ -20,6 +23,7 @@ class DoctorConsultationWorkspaceWidget extends StatefulWidget {
     required this.cita,
     required this.paciente,
     required this.onConsultaFinalizada,
+    this.onVolverConBorrador,
   });
 
   static Future<void> open(
@@ -28,6 +32,7 @@ class DoctorConsultationWorkspaceWidget extends StatefulWidget {
     required CitasRow cita,
     required UsuariosRow? paciente,
     required VoidCallback onConsultaFinalizada,
+    VoidCallback? onVolverConBorrador,
   }) {
     return Navigator.push(
       context,
@@ -37,6 +42,7 @@ class DoctorConsultationWorkspaceWidget extends StatefulWidget {
           cita: cita,
           paciente: paciente,
           onConsultaFinalizada: onConsultaFinalizada,
+          onVolverConBorrador: onVolverConBorrador,
         ),
       ),
     );
@@ -51,6 +57,7 @@ class _DoctorConsultationWorkspaceWidgetState
     extends State<DoctorConsultationWorkspaceWidget>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  bool _vistaDividida = true;
 
   @override
   void initState() {
@@ -95,8 +102,25 @@ class _DoctorConsultationWorkspaceWidgetState
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
-    final esBorrador = widget.cita.data['es_borrador'] == true ||
-        widget.cita.estado == 'en_consulta';
+    final esFinalizada = CitaEstadoHelper.esFinalizada(widget.cita.estado);
+    final esBorrador = !esFinalizada &&
+        (widget.cita.data['es_borrador'] == true ||
+            widget.cita.estado == 'en_consulta');
+    final screenWidth = MediaQuery.of(context).size.width;
+    final soportaSplit = screenWidth >= 1080;
+    final mostrarSplit = soportaSplit && _vistaDividida;
+
+    final statusBg = esFinalizada
+        ? theme.successContainer
+        : (esBorrador ? theme.warningContainer : theme.primaryContainer);
+    final statusFg = esFinalizada
+        ? theme.onSuccessContainer
+        : (esBorrador ? theme.onWarningContainer : theme.onPrimaryContainer);
+    final statusLabel = esFinalizada
+        ? (isEs ? 'Completada' : 'Completed')
+        : (esBorrador
+            ? (isEs ? 'Borrador / En consulta' : 'Active draft')
+            : (isEs ? 'En atención' : 'In progress'));
 
     return Scaffold(
       backgroundColor: theme.primaryBackground,
@@ -109,16 +133,20 @@ class _DoctorConsultationWorkspaceWidgetState
           icon: Icon(Icons.arrow_back_rounded, color: theme.primaryText),
           tooltip: isEs ? 'Volver a la agenda' : 'Back to schedule',
           onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(
-                isEs
-                    ? 'Borrador conservado. Puedes reanudar esta consulta en cualquier momento.'
-                    : 'Draft saved. You can resume this consultation anytime.',
-              ),
-              duration: const Duration(seconds: 2),
-            ));
+            if (!esFinalizada) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(
+                  isEs
+                      ? 'Borrador conservado. Esta consulta permanece pendiente hasta que la finalices.'
+                      : 'Draft saved. This consultation remains pending until you finalize it.',
+                ),
+                duration: const Duration(seconds: 2),
+              ));
+            }
             Navigator.pop(context);
-            widget.onConsultaFinalizada();
+            if (widget.onVolverConBorrador != null) {
+              widget.onVolverConBorrador!();
+            }
           },
         ),
         title: Row(
@@ -153,20 +181,14 @@ class _DoctorConsultationWorkspaceWidgetState
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: esBorrador
-                              ? theme.warningContainer
-                              : theme.primaryContainer,
+                          color: statusBg,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          esBorrador
-                              ? (isEs ? 'En consulta' : 'Active draft')
-                              : (isEs ? 'En atención' : 'In progress'),
+                          statusLabel,
                           style: theme.labelSm.copyWith(
                             fontSize: 10.5,
-                            color: esBorrador
-                                ? theme.onWarningContainer
-                                : theme.onPrimaryContainer,
+                            color: statusFg,
                           ),
                         ),
                       ),
@@ -186,10 +208,38 @@ class _DoctorConsultationWorkspaceWidgetState
           ],
         ),
         actions: [
+          if (soportaSplit)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: OutlinedButton.icon(
+                onPressed: () =>
+                    setState(() => _vistaDividida = !_vistaDividida),
+                icon: Icon(
+                  _vistaDividida
+                      ? Icons.vertical_split_rounded
+                      : Icons.view_sidebar_outlined,
+                  size: 16,
+                ),
+                label: Text(
+                  _vistaDividida
+                      ? (isEs ? 'Ocultar historia lateral' : 'Hide side history')
+                      : (isEs ? 'Leer historia al lado' : 'Side-by-side history'),
+                  style: theme.labelMd.copyWith(color: theme.primary),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: theme.primary,
+                  side: BorderSide(color: theme.borderColor),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
           Builder(
             builder: (ctx) {
               final isCompact = MediaQuery.of(ctx).size.width < 600;
-              final label = isEs ? 'Auto-guardado activo' : 'Auto-save active';
+              final label = esFinalizada
+                  ? (isEs ? 'Registro guardado' : 'Saved record')
+                  : (isEs ? 'Auto-guardado activo' : 'Auto-save active');
               return Tooltip(
                 message: label,
                 child: Container(
@@ -220,77 +270,160 @@ class _DoctorConsultationWorkspaceWidgetState
             },
           ),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(49),
-          child: Column(
-            children: [
-              Divider(height: 1, color: theme.borderColor),
-              TabBar(
-                controller: _tabController,
-                labelColor: theme.primary,
-                unselectedLabelColor: theme.secondaryText,
-                indicatorColor: theme.primary,
-                indicatorWeight: 2.5,
-                dividerColor: theme.borderColor,
-                labelStyle: theme.labelLg,
-                unselectedLabelStyle:
-                    theme.labelLg.copyWith(fontWeight: FontWeight.w500),
-                tabs: [
-                  Tab(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.medical_services_outlined, size: 17),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            isEs ? 'Consulta actual' : 'Current consultation',
-                            overflow: TextOverflow.ellipsis,
+        bottom: mostrarSplit
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Divider(height: 1, color: theme.borderColor),
+              )
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(49),
+                child: Column(
+                  children: [
+                    Divider(height: 1, color: theme.borderColor),
+                    TabBar(
+                      controller: _tabController,
+                      labelColor: theme.primary,
+                      unselectedLabelColor: theme.secondaryText,
+                      indicatorColor: theme.primary,
+                      indicatorWeight: 2.5,
+                      dividerColor: theme.borderColor,
+                      labelStyle: theme.labelLg,
+                      unselectedLabelStyle:
+                          theme.labelLg.copyWith(fontWeight: FontWeight.w500),
+                      tabs: [
+                        Tab(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.medical_services_outlined,
+                                  size: 17),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  isEs
+                                      ? 'Consulta actual'
+                                      : 'Current consultation',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Tab(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.history_rounded, size: 17),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  isEs
+                                      ? 'Historial, informes y vitales'
+                                      : 'History, reports & vitals',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  Tab(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.history_rounded, size: 17),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            isEs ? 'Historial y estudios' : 'History & studies',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ],
-          ),
-        ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          ConsultationActiveTab(
-            idDoctor: widget.idDoctor,
-            cita: widget.cita,
-            paciente: widget.paciente,
-            onConsultaFinalizada: () {
-              Navigator.pop(context);
-              widget.onConsultaFinalizada();
-            },
-          ),
-          ConsultationHistoryTab(
-            idDoctor: widget.idDoctor,
-            idPaciente: widget.cita.idPaciente,
-            paciente: widget.paciente,
-          ),
-        ],
-      ),
+      body: mostrarSplit
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 6,
+                  child: ConsultationActiveTab(
+                    key: ValueKey('active_${widget.cita.id}'),
+                    idDoctor: widget.idDoctor,
+                    cita: widget.cita,
+                    paciente: widget.paciente,
+                    onConsultaFinalizada: () {
+                      Navigator.pop(context);
+                      widget.onConsultaFinalizada();
+                    },
+                  ),
+                ),
+                VerticalDivider(
+                    width: 1, thickness: 1, color: theme.borderColor),
+                Expanded(
+                  flex: 4,
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: theme.cardSurface,
+                          border: Border(
+                              bottom: BorderSide(color: theme.borderColor)),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.history_edu_rounded,
+                                size: 18, color: theme.primary),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                isEs
+                                    ? 'Historial clínico, informes y estudios'
+                                    : 'Clinical history, reports & studies',
+                                style: theme.labelLg,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: isEs ? 'Cerrar panel' : 'Close panel',
+                              icon: Icon(Icons.close_rounded,
+                                  size: 18, color: theme.secondaryText),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () =>
+                                  setState(() => _vistaDividida = false),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: ConsultationHistoryTab(
+                          key: ValueKey('history_${widget.cita.id}'),
+                          idDoctor: widget.idDoctor,
+                          idPaciente: widget.cita.idPaciente,
+                          idCitaActual: widget.cita.id,
+                          paciente: widget.paciente,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          : TabBarView(
+              controller: _tabController,
+              children: [
+                ConsultationActiveTab(
+                  key: ValueKey('active_${widget.cita.id}'),
+                  idDoctor: widget.idDoctor,
+                  cita: widget.cita,
+                  paciente: widget.paciente,
+                  onConsultaFinalizada: () {
+                    Navigator.pop(context);
+                    widget.onConsultaFinalizada();
+                  },
+                ),
+                ConsultationHistoryTab(
+                  key: ValueKey('history_${widget.cita.id}'),
+                  idDoctor: widget.idDoctor,
+                  idPaciente: widget.cita.idPaciente,
+                  idCitaActual: widget.cita.id,
+                  paciente: widget.paciente,
+                ),
+              ],
+            ),
     );
   }
 }

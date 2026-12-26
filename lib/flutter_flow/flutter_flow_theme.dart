@@ -77,13 +77,13 @@ abstract class FlutterFlowTheme {
   Color get secondaryContainer => isDark ? const Color(0xFF115E59) : const Color(0xFFD8F5F1);
   Color get onSecondaryContainer => isDark ? const Color(0xFFCCFBF1) : const Color(0xFF003733);
 
-  // Stitch Semantic Containers (dark-mode high contrast aware)
+  // Stitch Semantic Containers (dark-mode high contrast aware — sin tonos marrones)
   Color get successContainer => isDark ? const Color(0xFF064E3B) : const Color(0xFFECFDF5);
   Color get onSuccessContainer => isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46);
   Color get infoContainer => isDark ? const Color(0xFF0C4A6E) : const Color(0xFFE7F2FF);
   Color get onInfoContainer => isDark ? const Color(0xFFBAE6FD) : const Color(0xFF004B74);
-  Color get warningContainer => isDark ? const Color(0xFF451A03) : const Color(0xFFFFFBEB);
-  Color get onWarningContainer => isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E);
+  Color get warningContainer => isDark ? const Color(0xFF232C4A) : const Color(0xFFFFFBEB);
+  Color get onWarningContainer => isDark ? const Color(0xFFC7D2FE) : const Color(0xFF92400E);
   Color get errorContainer => isDark ? const Color(0xFF4C0519) : const Color(0xFFFFF1F2);
   Color get onErrorContainer => isDark ? const Color(0xFFFECDD3) : const Color(0xFF9F1239);
 
@@ -457,7 +457,7 @@ class DarkModeTheme extends FlutterFlowTheme {
 
   late Color primary = const Color(0xFF38BDF8);
   late Color secondary = const Color(0xFF2DD4BF);
-  late Color tertiary = const Color(0xFFF59E0B);
+  late Color tertiary = const Color(0xFF818CF8);
   late Color alternate = const Color(0xFF334155);
   late Color primaryText = const Color(0xFFF8FAFC);
   late Color secondaryText = const Color(0xFF9FACBF);
@@ -465,10 +465,10 @@ class DarkModeTheme extends FlutterFlowTheme {
   late Color secondaryBackground = const Color(0xFF1E293B);
   late Color accent1 = const Color(0xFF0C4A6E);
   late Color accent2 = const Color(0xFF115E59);
-  late Color accent3 = const Color(0xFF451A03);
+  late Color accent3 = const Color(0xFF232C4A);
   late Color accent4 = const Color(0xFF334155);
   late Color success = const Color(0xFF10B981);
-  late Color warning = const Color(0xFFF59E0B);
+  late Color warning = const Color(0xFF818CF8);
   late Color error = const Color(0xFFFB7185);
   late Color info = const Color(0xFF38BDF8);
 }

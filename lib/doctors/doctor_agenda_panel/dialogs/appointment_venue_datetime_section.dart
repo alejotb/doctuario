@@ -46,7 +46,7 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
     final locale = context.dateLocale;
     final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
     final suggestedBlue = theme.isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
-    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E);
+    final amberFg = theme.onWarningContainer;
     final tealFg = theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E);
 
     return Column(
@@ -164,9 +164,9 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFD97706).withValues(alpha: theme.isDark ? 0.16 : 0.12),
+              color: theme.warningContainer,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.45)),
+              border: Border.all(color: theme.warning.withValues(alpha: 0.45)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

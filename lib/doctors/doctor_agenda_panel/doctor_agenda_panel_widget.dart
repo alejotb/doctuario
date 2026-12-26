@@ -13,10 +13,12 @@ import 'dialogs/manual_appointment_dialog.dart';
 import 'dialogs/doctor_delay_broadcast_dialog.dart';
 import 'dialogs/clinical_history_quick_modal.dart';
 import 'dialogs/review_lab_exam_dialog.dart';
+import '../../services/doctor_agenda_session_service.dart';
 import '../../services/doctor_patient_sync_service.dart';
 import '../../services/doctor_subscription_service.dart';
 import '../../services/doctor_vacation_service.dart';
 import '../../services/i18n_service.dart';
+import '../../services/queue_schedule_service.dart';
 
 class DoctorAgendaPanelWidget extends StatefulWidget {
   final String idDoctor;
@@ -50,20 +52,33 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
   Map<String, UsuariosRow> _pacientesExamenesMap = {}; String _filtroEstado = 'todos';
   RealtimeChannel? _citasChannel;
   Timer? _autoSyncTimer;
+  int _selectionSeq = 0;
+  bool _sweptAbsent = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _sedeSeleccionadaId = widget.idSedeInicial;
-    _fechaSeleccionada = DateTime.now();
+    final cachedDate = DoctorAgendaSessionService.instance.getCachedDate(widget.idDoctor);
+    _fechaSeleccionada = cachedDate ?? DateTime.now();
     _inicioSemana = _calcularInicioSemana(_fechaSeleccionada);
     I18nService.instance.addListener(_onLocaleChanged);
-    _cargarDatos();
+    _inicializarSesionYCargar();
     _suscribirRealtimeCitas();
     _autoSyncTimer = Timer.periodic(const Duration(seconds: 45), (_) {
       if (mounted) _cargarDatos(silent: true);
     });
+  }
+
+  Future<void> _inicializarSesionYCargar() async {
+    await DoctorAgendaSessionService.instance.hydrate(widget.idDoctor);
+    final persistedDate = DoctorAgendaSessionService.instance.getCachedDate(widget.idDoctor);
+    if (persistedDate != null && !DateUtils.isSameDay(persistedDate, _fechaSeleccionada)) {
+      _fechaSeleccionada = persistedDate;
+      _inicioSemana = _calcularInicioSemana(persistedDate);
+    }
+    await _cargarDatos();
   }
 
   @override
@@ -114,16 +129,22 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
 
   void _cambiarSemana(int delta) {
     setState(() { _inicioSemana = _inicioSemana.add(Duration(days: 7 * delta)); _fechaSeleccionada = _inicioSemana; });
+    DoctorAgendaSessionService.instance.saveSelectedDate(widget.idDoctor, _fechaSeleccionada);
     _cargarDatos();
   }
 
   void _irAHoy() {
     final now = DateTime.now();
     setState(() { _fechaSeleccionada = now; _inicioSemana = _calcularInicioSemana(now); });
+    DoctorAgendaSessionService.instance.saveSelectedDate(widget.idDoctor, now);
     _cargarDatos();
   }
 
-  Future<void> _seleccionarDia(DateTime dia) async {
+  Future<void> _seleccionarDia(DateTime dia, {CitasRow? citaPreseleccionada}) async {
+    DoctorAgendaSessionService.instance.saveSelectedDate(widget.idDoctor, dia);
+    if (citaPreseleccionada != null) {
+      DoctorAgendaSessionService.instance.saveSelectedCita(widget.idDoctor, citaPreseleccionada.id);
+    }
     final inicioSemanaDia = _calcularInicioSemana(dia);
     if (inicioSemanaDia != _inicioSemana) {
       _inicioSemana = inicioSemanaDia;
@@ -132,31 +153,39 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
       return;
     }
 
+    final citasDiaOrdenadas = QueueScheduleService.ordenarCitasPorLlegadaYTurno(
+      _citasDeLaSemana
+          .where((c) => c.fechaHora?.toLocal() != null && DateUtils.isSameDay(c.fechaHora!.toLocal(), dia))
+          .toList(),
+    );
+
     setState(() {
       _fechaSeleccionada = dia;
-      _citasDelDia = _citasDeLaSemana
-          .where((c) => c.fechaHora?.toLocal() != null && DateUtils.isSameDay(c.fechaHora!.toLocal(), dia))
-          .toList()
-        ..sort((a, b) => (a.fechaHoraEstimadaActual ?? a.fechaHora ?? DateTime.now())
-            .compareTo(b.fechaHoraEstimadaActual ?? b.fechaHora ?? DateTime.now()));
+      _citasDelDia = citasDiaOrdenadas;
+    });
 
-      if (_citasDelDia.isNotEmpty) {
-        final seleccionActual = _citaSeleccionada != null
-            ? _citasDelDia.where((c) => c.id == _citaSeleccionada!.id).toList()
-            : <CitasRow>[];
-        if (seleccionActual.isNotEmpty) {
-          _seleccionarCita(seleccionActual.first, autoCargar: false);
-        } else {
-          final enConsulta = _citasDelDia.where((c) => c.estado == 'en_consulta');
-          _seleccionarCita(enConsulta.isNotEmpty ? enConsulta.first : _citasDelDia.first, autoCargar: false);
-        }
+    if (_citasDelDia.isNotEmpty) {
+      final objetivoId = citaPreseleccionada?.id ??
+          _citaSeleccionada?.id ??
+          DoctorAgendaSessionService.instance.getCachedCitaId(widget.idDoctor);
+      final match = objetivoId != null
+          ? _citasDelDia.where((c) => c.id == objetivoId).toList()
+          : <CitasRow>[];
+      if (match.isNotEmpty) {
+        await _seleccionarCita(match.first, autoCargar: false);
       } else {
+        final sig = QueueScheduleService.obtenerSiguientePacienteEnCola(_citasDelDia) ??
+            _citasDelDia.first;
+        await _seleccionarCita(sig, autoCargar: false);
+      }
+    } else {
+      setState(() {
         _citaSeleccionada = null;
         _pacienteSeleccionado = null;
         _pacienteDetalleSeleccionado = null;
         _historiasPreviasPaciente = [];
-      }
-    });
+      });
+    }
 
     final idsFaltantes = _citasDelDia
         .map((c) => c.idPaciente)
@@ -225,6 +254,11 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
         return;
       }
 
+      if (!_sweptAbsent) {
+        _sweptAbsent = true;
+        await QueueScheduleService.instance.marcarCitasPasadasComoAusentes(widget.idDoctor);
+      }
+
       await DoctorSubscriptionService.instance.verificarEstadoDoctor(idDoctor: widget.idDoctor);
       final docUserList = await UsuariosTable().queryRows(queryFn: (q) => q.eq('id', widget.idDoctor));
       final u = docUserList.isNotEmpty ? docUserList.first : null;
@@ -263,7 +297,7 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
       final inicioDia = DateTime(_fechaSeleccionada.year, _fechaSeleccionada.month, _fechaSeleccionada.day, 0, 0, 0);
       final finDia = DateTime(_fechaSeleccionada.year, _fechaSeleccionada.month, _fechaSeleccionada.day, 23, 59, 59);
 
-      _citasDelDia = await CitasTable().queryRows(
+      final rawCitasDia = await CitasTable().queryRows(
         queryFn: (q) {
           var query = q
               .eq('id_doctor', widget.idDoctor)
@@ -274,14 +308,33 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
           return query.order('fecha_hora_estimada_actual', ascending: true);
         },
       );
+      _citasDelDia = QueueScheduleService.ordenarCitasPorLlegadaYTurno(rawCitasDia);
 
-      final idsPacientes = _citasDeLaSemana.map((c) => c.idPaciente).whereType<String>().toSet().toList();
+      final idsPacientes = {
+        ..._citasDeLaSemana.map((c) => c.idPaciente).whereType<String>(),
+        ..._citasDelDia.map((c) => c.idPaciente).whereType<String>(),
+      }.toList();
       await _llenarPacientesMap(idsPacientes);
 
       if (_citasDelDia.isNotEmpty) {
-        final enConsulta = _citasDelDia.where((c) => c.estado == 'en_consulta');
-        final citaParaActivar = enConsulta.isNotEmpty ? enConsulta.first : _citasDelDia.first;
-        _seleccionarCita(citaParaActivar, autoCargar: false);
+        final prevId = _citaSeleccionada?.id ??
+            DoctorAgendaSessionService.instance.getCachedCitaId(widget.idDoctor);
+        final matchPrev = prevId != null
+            ? _citasDelDia.where((c) => c.id == prevId).toList()
+            : <CitasRow>[];
+        if (matchPrev.isNotEmpty) {
+          final mismaCita = _citaSeleccionada?.id == matchPrev.first.id;
+          if (mismaCita && silent) {
+            _citaSeleccionada = matchPrev.first;
+            _pacienteSeleccionado = _pacientesMap[matchPrev.first.idPaciente];
+          } else {
+            await _seleccionarCita(matchPrev.first, autoCargar: false);
+          }
+        } else {
+          final siguiente = QueueScheduleService.obtenerSiguientePacienteEnCola(_citasDelDia) ??
+              _citasDelDia.first;
+          await _seleccionarCita(siguiente, autoCargar: false);
+        }
       } else {
         _citaSeleccionada = null;
         _pacienteSeleccionado = null;
@@ -315,42 +368,82 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
   }
 
   Future<void> _seleccionarCita(CitasRow cita, {bool autoCargar = true}) async {
+    final seq = ++_selectionSeq;
     _citaSeleccionada = cita;
     _pacienteSeleccionado = _pacientesMap[cita.idPaciente];
+    DoctorAgendaSessionService.instance.saveSelectedCita(widget.idDoctor, cita.id);
+    if (mounted) setState(() {});
+
     if (cita.idPaciente != null && cita.idPaciente!.isNotEmpty) {
       if (_pacienteSeleccionado == null || (_pacienteSeleccionado?.nombre?.trim().isEmpty ?? true)) {
         await _llenarPacientesMap([cita.idPaciente!]);
-        if (mounted) setState(() => _pacienteSeleccionado = _pacientesMap[cita.idPaciente]);
+        if (mounted && seq == _selectionSeq) {
+          setState(() => _pacienteSeleccionado = _pacientesMap[cita.idPaciente]);
+        }
       }
-      setState(() => _cargandoHistoriaPaciente = true);
+      if (mounted && seq == _selectionSeq) {
+        setState(() => _cargandoHistoriaPaciente = true);
+      }
       try {
         final pRows = await PacientesTable().querySingleRow(queryFn: (q) => q.eq('id', cita.idPaciente!));
-        if (pRows.isNotEmpty) _pacienteDetalleSeleccionado = pRows.first;
-        _historiasPreviasPaciente = await HistoriasClinicasTable().queryRows(
-          queryFn: (q) => q.eq('id_paciente', cita.idPaciente!).order('created_at', ascending: false).limit(5),
+        final historias = await HistoriasClinicasTable().queryRows(
+          queryFn: (q) => q.eq('id_paciente', cita.idPaciente!).order('created_at', ascending: false).limit(8),
         );
+        historias.sort((a, b) => b.fechaEfectiva.compareTo(a.fechaEfectiva));
+        if (mounted && seq == _selectionSeq) {
+          setState(() {
+            if (pRows.isNotEmpty) _pacienteDetalleSeleccionado = pRows.first;
+            _historiasPreviasPaciente = historias;
+            _cargandoHistoriaPaciente = false;
+          });
+        }
       } catch (e) {
         debugPrint('Error cargando historia: $e');
-      } finally {
-        if (mounted) setState(() => _cargandoHistoriaPaciente = false);
+        if (mounted && seq == _selectionSeq) {
+          setState(() => _cargandoHistoriaPaciente = false);
+        }
+      }
+    }
+  }
+
+  /// Tras finalizar formalmente una consulta, recarga la agenda y avanza automáticamente
+  /// al siguiente paciente activo en la cola (priorizando orden de llegada).
+  Future<void> _avanzarAlSiguientePaciente(String citaFinalizadaId) async {
+    await _cargarDatos(silent: true);
+    if (!mounted) return;
+    final siguiente = QueueScheduleService.obtenerSiguientePacienteEnCola(
+      _citasDelDia,
+      excluirCitaId: citaFinalizadaId,
+    );
+    if (siguiente != null) {
+      await _seleccionarCita(siguiente);
+      if (mounted) {
+        final nom = _pacientesMap[siguiente.idPaciente]?.nombre ?? 'Siguiente paciente';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Pasando al siguiente paciente en cola: $nom'),
+            backgroundColor: FlutterFlowTheme.of(context).primary,
+            duration: const Duration(seconds: 3),
+          ),
+        );
       }
     }
   }
 
   Future<void> _extenderDuracionCita(CitasRow cita, int minutosExtra) async {
-    if (await AgendaAppointmentActions.extenderDuracion(context: context, idDoctor: widget.idDoctor, cita: cita, minutosExtra: minutosExtra)) _cargarDatos();
+    if (await AgendaAppointmentActions.extenderDuracion(context: context, idDoctor: widget.idDoctor, cita: cita, minutosExtra: minutosExtra)) _cargarDatos(silent: true);
   }
 
   Future<void> _marcarLlegadaCita(CitasRow cita) async {
-    if (await AgendaAppointmentActions.marcarLlegada(context: context, cita: cita)) _cargarDatos();
+    if (await AgendaAppointmentActions.marcarLlegada(context: context, cita: cita)) _cargarDatos(silent: true);
   }
 
   Future<void> _cambiarEstadoCita(CitasRow cita, String nuevoEstado) async {
-    if (await AgendaAppointmentActions.cambiarEstado(context: context, cita: cita, nuevoEstado: nuevoEstado)) _cargarDatos();
+    if (await AgendaAppointmentActions.cambiarEstado(context: context, cita: cita, nuevoEstado: nuevoEstado)) _cargarDatos(silent: true);
   }
 
   void _mostrarDialogoEditarCita(CitasRow cita, UsuariosRow? paciente) =>
-      EditAppointmentDialog.show(context, cita: cita, paciente: paciente, onCitaActualizada: _cargarDatos);
+      EditAppointmentDialog.show(context, cita: cita, paciente: paciente, onCitaActualizada: () => _cargarDatos(silent: true));
 
   DoctorSedesRow? get _sedeActual {
     if (_sedeSeleccionadaId == null) return _sedes.isNotEmpty ? _sedes.first : null;
@@ -370,8 +463,9 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
       onCitaCreada: ([DateTime? f]) {
         if (f != null) {
           setState(() { _fechaSeleccionada = f; _inicioSemana = _calcularInicioSemana(f); });
+          DoctorAgendaSessionService.instance.saveSelectedDate(widget.idDoctor, f);
         }
-        _cargarDatos();
+        _cargarDatos(silent: true);
       },
     );
   }
@@ -568,19 +662,20 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
                                 idDoctor: widget.idDoctor,
                                 cita: c,
                                 paciente: p,
-                                onConsultaFinalizada: _cargarDatos,
+                                onConsultaFinalizada: () => _cargarDatos(silent: true),
                               ),
                               onExtenderDuracion: _extenderDuracionCita,
                               onRevisarExamen: (e, p) => ReviewLabExamDialog.show(
                                 context,
                                 examen: e,
                                 paciente: p,
-                                onExamenRevisado: _cargarDatos,
+                                onExamenRevisado: () => _cargarDatos(silent: true),
                               ),
-                              onNuevaCita: _iniciarModoNuevaCita,
+                              onNuevaCita: () => _mostrarDialogoNuevaCita(),
                               onAgendarEnHorario: _agendarEnHorario,
-                              onVitalsActualizados: _cargarDatos,
-                              onDiasBloqueadosActualizados: _cargarDatos,
+                              onVitalsActualizados: () => _cargarDatos(silent: true),
+                              onDiasBloqueadosActualizados: () => _cargarDatos(silent: true),
+                              onConsultaFinalizadaConAvance: _avanzarAlSiguientePaciente,
                             ),
                           ],
                         ),

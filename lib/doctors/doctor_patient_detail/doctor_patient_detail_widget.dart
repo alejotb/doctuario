@@ -3,10 +3,12 @@ import '../components/medical_exam_viewer_dialog.dart';
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../flutter_flow/flutter_flow_util.dart';
+import '../../services/citas_service.dart';
 import '../../services/clinical_history_service.dart';
 import '../../services/ai_clinical_summary_service.dart';
 import '../../services/i18n_service.dart';
 import '../../services/medical_exam_service.dart';
+import '../../services/signos_vitales_service.dart';
 
 // Componentes modulares
 import 'components/patient_header_card.dart';
@@ -52,6 +54,7 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
   List<HistoriasClinicasRow> _historiasClinicas = [];
   List<ExamenesMedicosRow> _examenesMedicos = [];
   List<CitasRow> _citas = [];
+  List<VitalSignReading> _tomasVitales = [];
   Map<String, TriageConsultasRow> _triageMap = {};
   Map<String, UsuariosRow> _doctoresMap = {};
   Map<String, DoctoresRow> _doctoresInfoMap = {};
@@ -110,6 +113,11 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
             .eq('id_paciente', widget.idPaciente)
             .order('created_at', ascending: false),
       );
+      _historiasClinicas
+          .sort((a, b) => b.fechaEfectiva.compareTo(a.fechaEfectiva));
+
+      _tomasVitales = await SignosVitalesService.instance
+          .obtenerTomasPorPaciente(idPaciente: widget.idPaciente, limit: 60);
 
       final miUltimaHistoria = _historiasClinicas
           .where((h) => h.idDoctor == widget.idDoctor)
@@ -413,9 +421,7 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
     }
 
     final citasPasadas = _citas.where((c) {
-      final f = c.fechaHora?.toLocal();
-      return f != null &&
-          (f.isBefore(ahora) || c.estado == 'atendida' || c.estado == 'completada');
+      return CitaEstadoHelper.esFinalizada(c.estado);
     }).toList();
     if (citasPasadas.isNotEmpty) {
       ultConsulta = citasPasadas.first;
@@ -567,6 +573,7 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
                     ultimoTriage: _triageMap.values.isNotEmpty ? _triageMap.values.first : null,
                     historias: _historiasClinicas,
                     citas: _citas,
+                    tomasHorarias: _tomasVitales,
                     paciente: _usuarioPaciente,
                     onActualizarSignos: () {
                       if (_citas.isEmpty) {
@@ -590,6 +597,8 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
                         initialFC: map['fc']?.toString(),
                         initialTemp: map['temp']?.toString(),
                         initialSpO2: map['spo2']?.toString(),
+                        initialFR: map['fr']?.toString(),
+                        initialGlucemia: map['glucemia']?.toString(),
                         initialTipoSangre: _usuarioPaciente?.data['tipo_sangre']?.toString(),
                         onVitalsActualizados: _cargarDetalles,
                       );

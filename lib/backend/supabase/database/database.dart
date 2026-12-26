@@ -22,3 +22,4 @@ export 'tables/centros_medicos.dart';
 export 'tables/doctor_bloqueos.dart';
 export 'tables/soporte_tickets.dart';
 export 'tables/doctores_tenants.dart';
+export 'tables/signos_vitales_registro.dart';

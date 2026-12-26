@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/services/appointment_cancellation_service.dart';
-import '/services/emergency_appointment_service.dart';
 import '/services/appointment_sync_service.dart';
+import '/services/queue_schedule_service.dart';
 
 /// Servicio de acciones de gestión clínica para citas de la agenda del doctor.
-/// Coordina la actualización del estado local del consultorio y la sincronización
-/// con la base de datos única de ProntuDoc / MediConnect.
+/// Coordina la actualización del estado local del consultorio, orden de llegada,
+/// recálculo en cascada y sincronización en la base única.
 class AgendaAppointmentActions {
   AgendaAppointmentActions._();
 
-  /// Extiende la duración de una cita en minutos y notifica retrasos acumulados
-  /// a los pacientes subsiguientes en la fila de espera.
+  /// Extiende la duración de una cita en minutos y recalcula en cascada
+  /// las citas posteriores del mismo día y sede.
   static Future<bool> extenderDuracion({
     required BuildContext context,
     required String idDoctor,
@@ -20,7 +20,7 @@ class AgendaAppointmentActions {
     required int minutosExtra,
   }) async {
     final duracionActual = cita.duracionMinutos ?? 30;
-    final nuevaDuracion = (duracionActual + minutosExtra).clamp(10, 180);
+    final nuevaDuracion = (duracionActual + minutosExtra).clamp(10, 240);
 
     try {
       await CitasTable().update(
@@ -28,20 +28,23 @@ class AgendaAppointmentActions {
         matchingRows: (q) => q.eq('id', cita.id),
       );
 
-      // Notificar automáticamente a pacientes posteriores si hubo retraso
-      if (minutosExtra > 0) {
-        await EmergencyAppointmentService().notificarRetrasoGeneralDoctor(
-          idDoctor: idDoctor,
-          minutosRetraso: minutosExtra,
-          motivo: 'Extensión de tiempo en consulta médica previa',
-        );
-      }
+      final desplazadas =
+          await QueueScheduleService.instance.recalcularColaDelDia(
+        idDoctor: idDoctor,
+        fecha: cita.fechaHora?.toLocal() ?? DateTime.now(),
+        idSede: cita.idSede,
+        anchorCitaId: cita.id,
+        notificarPacientes: minutosExtra > 0,
+        motivoAjuste: 'Extensión de tiempo en consulta médica previa',
+      );
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '⏱️ Duración ajustada a $nuevaDuracion min.${minutosExtra > 0 ? " Próximos horarios recalculados." : ""}',
+              desplazadas > 0
+                  ? 'Duración ajustada a $nuevaDuracion min · Se recalcularon $desplazadas citas posteriores.'
+                  : 'Duración ajustada a $nuevaDuracion min.',
             ),
             backgroundColor: FlutterFlowTheme.of(context).primary,
             duration: const Duration(seconds: 2),
@@ -55,36 +58,25 @@ class AgendaAppointmentActions {
     }
   }
 
-  /// Registra la llegada física del paciente a la sala de espera y sella la hora.
+  /// Registra la llegada física del paciente a la sala de espera y asigna su
+  /// puesto consecutivo de llegada (`orden_llegada`).
   static Future<bool> marcarLlegada({
     required BuildContext context,
     required CitasRow cita,
   }) async {
-    final ahora = DateTime.now();
     try {
-      await CitasTable().update(
-        data: {
-          'llegada_confirmada': true,
-          'hora_llegada': ahora.toIso8601String(),
-          'estado': 'en_espera',
-        },
-        matchingRows: (q) => q.eq('id', cita.id),
-      );
-
-      if (cita.idDoctor != null) {
-        await AppointmentSyncService.instance.actualizarEstadoCita(
-          idCita: cita.id,
-          idDoctor: cita.idDoctor!,
-          nuevoEstado: 'en_espera',
-        );
-      }
-
+      final orden =
+          await QueueScheduleService.instance.confirmarLlegadaOrdenada(cita);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('📍 Paciente registrado en sala de espera.'),
-            backgroundColor: Colors.teal,
-            duration: Duration(seconds: 2),
+          SnackBar(
+            content: Text(
+              orden != null
+                  ? 'Llegada confirmada · Paciente en sala de espera (Orden #$orden).'
+                  : 'Paciente registrado en sala de espera.',
+            ),
+            backgroundColor: FlutterFlowTheme.of(context).secondary,
+            duration: const Duration(seconds: 2),
           ),
         );
       }
@@ -105,7 +97,8 @@ class AgendaAppointmentActions {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Cancelar Cita', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Cancelar Cita',
+            style: TextStyle(fontWeight: FontWeight.bold)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,7 +113,8 @@ class AgendaAppointmentActions {
               maxLines: 2,
               decoration: InputDecoration(
                 hintText: 'Ej. Reajuste de horario o imprevisto médico',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
           ],
@@ -145,7 +139,8 @@ class AgendaAppointmentActions {
 
     if (motivoConfirmado == null) return false;
 
-    final ok = await AppointmentCancellationService.instance.cancelarCitaIndividual(
+    final ok = await AppointmentCancellationService.instance
+        .cancelarCitaIndividual(
       idCita: cita.id,
       motivo: motivoConfirmado,
       canceladoPorDoctor: true,
@@ -156,7 +151,7 @@ class AgendaAppointmentActions {
     if (ok && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('❌ Cita cancelada y paciente notificado.'),
+          content: Text('Cita cancelada y paciente notificado.'),
           backgroundColor: Color(0xFFDC2626),
           duration: Duration(seconds: 2),
         ),
@@ -171,16 +166,15 @@ class AgendaAppointmentActions {
     required CitasRow cita,
     required String nuevoEstado,
   }) async {
-    if (nuevoEstado.toLowerCase() == 'cancelada') {
+    final norm = nuevoEstado.toLowerCase().trim();
+    if (norm == 'cancelada') {
       return pedirMotivoYCancelar(context: context, cita: cita);
     }
+    if (norm == 'en_espera' && (cita.llegadaConfirmada != true)) {
+      return marcarLlegada(context: context, cita: cita);
+    }
     try {
-      final data = <String, dynamic>{'estado': nuevoEstado};
-      if (nuevoEstado == 'en_espera' && (cita.llegadaConfirmada != true)) {
-        data['llegada_confirmada'] = true;
-        data['hora_llegada'] = DateTime.now().toIso8601String();
-      }
-
+      final data = <String, dynamic>{'estado': norm};
       await CitasTable().update(
         data: data,
         matchingRows: (q) => q.eq('id', cita.id),
@@ -190,16 +184,16 @@ class AgendaAppointmentActions {
         await AppointmentSyncService.instance.actualizarEstadoCita(
           idCita: cita.id,
           idDoctor: cita.idDoctor!,
-          nuevoEstado: nuevoEstado,
+          nuevoEstado: norm,
         );
       }
 
       if (context.mounted) {
-        final label = _obtenerEtiquetaEstado(nuevoEstado);
+        final label = _obtenerEtiquetaEstado(norm);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Estado de cita actualizado: $label.'),
-            backgroundColor: _obtenerColorEstado(nuevoEstado),
+            backgroundColor: _obtenerColorEstado(norm),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -238,6 +232,7 @@ class AgendaAppointmentActions {
   static String _obtenerEtiquetaEstado(String estado) {
     switch (estado.toLowerCase()) {
       case 'por_confirmar':
+      case 'solicitada':
         return 'Por Confirmar';
       case 'confirmada':
         return 'Confirmada';
@@ -248,6 +243,9 @@ class AgendaAppointmentActions {
       case 'atendida':
       case 'completada':
         return 'Atendida / Completada';
+      case 'ausente':
+      case 'no_asistio':
+        return 'Ausente / No asistió';
       case 'cancelada':
         return 'Cancelada';
       default:
@@ -259,13 +257,17 @@ class AgendaAppointmentActions {
   static Color _obtenerColorEstado(String estado) {
     switch (estado.toLowerCase()) {
       case 'por_confirmar':
-        return const Color(0xFFD97706);
+      case 'solicitada':
+        return const Color(0xFF4F46E5);
       case 'confirmada':
         return const Color(0xFF059669);
       case 'en_espera':
         return const Color(0xFF0D9488);
       case 'en_consulta':
         return const Color(0xFF0284C7);
+      case 'ausente':
+      case 'no_asistio':
+        return const Color(0xFF9F1239);
       case 'cancelada':
         return const Color(0xFFDC2626);
       default:

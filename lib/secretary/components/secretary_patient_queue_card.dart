@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
+import '/services/citas_service.dart';
 import '/services/emergency_appointment_service.dart';
 import '/services/i18n_service.dart';
 import '/medical_records/patient_exams_widget.dart';
 
 /// Tarjeta de gestión de paciente en la cola de la sala de espera para secretarias.
-/// Permite gestionar estados, confirmar citas online ('por_confirmar'), registrar llegada y avisar demoras.
+/// Permite gestionar estados, confirmar citas online ('por_confirmar'), registrar llegada ordenada y avisar demoras.
 class SecretaryPatientQueueCard extends StatelessWidget {
   const SecretaryPatientQueueCard({
     super.key,
@@ -29,7 +30,7 @@ class SecretaryPatientQueueCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
-    final hora = cita.fechaHoraEstimadaActual ?? cita.fechaHora;
+    final hora = (cita.fechaHoraEstimadaActual ?? cita.fechaHora)?.toLocal();
     final durMin = cita.duracionMinutos ?? 30;
     final horaFin = hora?.add(Duration(minutes: durMin));
     final horaStr = (hora != null && horaFin != null)
@@ -40,23 +41,30 @@ class SecretaryPatientQueueCard extends StatelessWidget {
     final esForaneo = paciente?.esForaneo ?? false;
     final esEspecial = (cita.tratoEspecial ?? false) ||
         (paciente?.esFamiliarMedico ?? false);
-    final rawEstado = (cita.estado ?? 'solicitada').toLowerCase();
-    final estadoValido = [
-      'por_confirmar',
-      'confirmada',
-      'solicitada',
-      'en_espera',
-      'en_consulta',
-      'completada',
-      'cancelada'
-    ].contains(rawEstado)
-        ? rawEstado
-        : 'solicitada';
+    final rawEstado = CitaEstadoHelper.normalizar(cita.estado);
+    final estadoValido = CitaEstadoHelper.esFinalizada(rawEstado)
+        ? 'completada'
+        : CitaEstadoHelper.esAusente(rawEstado)
+            ? 'ausente'
+            : [
+                'por_confirmar',
+                'confirmada',
+                'solicitada',
+                'en_espera',
+                'en_consulta',
+                'cancelada',
+              ].contains(rawEstado)
+                ? rawEstado
+                : 'por_confirmar';
 
     final llegadaConfirmada =
         (cita.llegadaConfirmada ?? false) || estadoValido == 'en_espera';
-    final horaLlegada = cita.horaLlegada;
-    final esPorConfirmar = estadoValido == 'por_confirmar';
+    final horaLlegada = cita.horaLlegada?.toLocal();
+    final ordenLlegada = cita.ordenLlegada ?? cita.posicionCola;
+    final esPorConfirmar =
+        estadoValido == 'por_confirmar' || estadoValido == 'solicitada';
+    final esFinalizada = estadoValido == 'completada';
+    final esAusente = estadoValido == 'ausente';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -68,7 +76,7 @@ class SecretaryPatientQueueCard extends StatelessWidget {
               ? theme.error
               : esPorConfirmar
                   ? theme.warning
-                  : llegadaConfirmada && estadoValido != 'completada'
+                  : llegadaConfirmada && !esFinalizada && !esAusente
                       ? theme.secondary
                       : theme.borderColor,
           width: esEmergencia ? 1.8 : 1.0,
@@ -79,7 +87,6 @@ class SecretaryPatientQueueCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Fila de encabezado: Turno / Hora y selector de estado
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -98,9 +105,11 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          cita.turnoNumero != null
-                              ? '${isEs ? "Turno" : "Turn"} #${cita.turnoNumero} · $horaStr'
-                              : horaStr,
+                          llegadaConfirmada && ordenLlegada != null
+                              ? '${isEs ? "Llegada" : "Arrival"} #$ordenLlegada · $horaStr'
+                              : (cita.turnoNumero != null
+                                  ? '${isEs ? "Turno" : "Turn"} #${cita.turnoNumero} · $horaStr'
+                                  : horaStr),
                           style: theme.labelLg.copyWith(
                             color: esEmergencia
                                 ? theme.error
@@ -133,57 +142,76 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                         DropdownMenuItem(
                           value: 'por_confirmar',
                           child: Text(isEs ? 'Por confirmar' : 'Pending',
-                              style: theme.labelMd.copyWith(color: theme.warning)),
+                              style:
+                                  theme.labelMd.copyWith(color: theme.warning)),
                         ),
                         DropdownMenuItem(
                           value: 'confirmada',
                           child: Text(isEs ? 'Confirmada' : 'Confirmed',
-                              style: theme.labelMd.copyWith(color: theme.success)),
+                              style:
+                                  theme.labelMd.copyWith(color: theme.success)),
                         ),
                         DropdownMenuItem(
                           value: 'solicitada',
-                          child: Text(isEs ? 'Solicitada' : 'Requested', style: theme.labelMd),
+                          child: Text(isEs ? 'Solicitada' : 'Requested',
+                              style: theme.labelMd),
                         ),
                         DropdownMenuItem(
                           value: 'en_espera',
                           child: Text(isEs ? 'En sala de espera' : 'Waiting room',
-                              style: theme.labelMd.copyWith(color: theme.secondary)),
+                              style: theme.labelMd
+                                  .copyWith(color: theme.secondary)),
                         ),
                         DropdownMenuItem(
                           value: 'en_consulta',
-                          child: Text(isEs ? 'En consultorio' : 'In consultation',
-                              style: theme.labelMd.copyWith(color: theme.primary)),
+                          child: Text(
+                              isEs ? 'En consultorio' : 'In consultation',
+                              style:
+                                  theme.labelMd.copyWith(color: theme.primary)),
                         ),
+                        if (esFinalizada)
+                          DropdownMenuItem(
+                            value: 'completada',
+                            child: Text(isEs ? 'Completada (Médico)' : 'Completed',
+                                style: theme.labelMd
+                                    .copyWith(color: theme.success)),
+                          ),
                         DropdownMenuItem(
-                          value: 'completada',
-                          child: Text(isEs ? 'Atendido' : 'Completed', style: theme.labelMd),
+                          value: 'ausente',
+                          child: Text(isEs ? 'Ausente' : 'No-show',
+                              style:
+                                  theme.labelMd.copyWith(color: theme.error)),
                         ),
                         DropdownMenuItem(
                           value: 'cancelada',
                           child: Text(isEs ? 'Cancelada' : 'Cancelled',
-                              style: theme.labelMd.copyWith(color: theme.error)),
+                              style:
+                                  theme.labelMd.copyWith(color: theme.error)),
                         ),
                       ],
-                      onChanged: (val) {
-                        if (val != null) {
-                          onCambiarEstado(cita, val);
-                        }
-                      },
+                      onChanged: esFinalizada
+                          ? null
+                          : (val) {
+                              if (val != null) {
+                                onCambiarEstado(cita, val);
+                              }
+                            },
                     ),
                   ),
                 ),
               ],
             ),
 
-            // Banner destacado para citas que requieren confirmación
             if (esPorConfirmar) ...[
               Container(
                 margin: const EdgeInsets.symmetric(vertical: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: theme.warningContainer,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: theme.warning.withValues(alpha: 0.35)),
+                  border: Border.all(
+                      color: theme.warning.withValues(alpha: 0.35)),
                 ),
                 child: Wrap(
                   alignment: WrapAlignment.spaceBetween,
@@ -194,14 +222,16 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.info_outline_rounded, size: 17, color: theme.onWarningContainer),
+                        Icon(Icons.info_outline_rounded,
+                            size: 17, color: theme.onWarningContainer),
                         const SizedBox(width: 8),
                         Flexible(
                           child: Text(
                             isEs
                                 ? 'Cita pedida online. ¿Confirmar lugar en agenda?'
                                 : 'Requested online. Confirm spot in schedule?',
-                            style: theme.labelMd.copyWith(color: theme.onWarningContainer),
+                            style: theme.labelMd
+                                .copyWith(color: theme.onWarningContainer),
                           ),
                         ),
                       ],
@@ -214,26 +244,34 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                             backgroundColor: theme.success,
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
                             minimumSize: const Size(0, 32),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8)),
                           ),
-                          onPressed: () => onCambiarEstado(cita, 'confirmada'),
+                          onPressed: () =>
+                              onCambiarEstado(cita, 'confirmada'),
                           child: Text(isEs ? 'Confirmar' : 'Approve',
-                              style: theme.labelSm.copyWith(color: Colors.white)),
+                              style: theme.labelSm
+                                  .copyWith(color: Colors.white)),
                         ),
                         const SizedBox(width: 6),
                         OutlinedButton(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: theme.error,
-                            side: BorderSide(color: theme.error.withValues(alpha: 0.45)),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            side: BorderSide(
+                                color: theme.error.withValues(alpha: 0.45)),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
                             minimumSize: const Size(0, 32),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8)),
                           ),
                           onPressed: () => onCambiarEstado(cita, 'cancelada'),
                           child: Text(isEs ? 'Rechazar' : 'Reject',
-                              style: theme.labelSm.copyWith(color: theme.error)),
+                              style:
+                                  theme.labelSm.copyWith(color: theme.error)),
                         ),
                       ],
                     ),
@@ -244,40 +282,49 @@ class SecretaryPatientQueueCard extends StatelessWidget {
 
             const SizedBox(height: 8),
 
-            // Nombre del Paciente
             Text(
               paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
               style: theme.titleMd,
             ),
             const SizedBox(height: 6),
 
-            // Insignias y etiquetas de estado semánticas
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
                 if (esPorConfirmar)
-                  _badge(isEs ? 'Por confirmar' : 'Pending', theme.warningContainer, theme.onWarningContainer),
+                  _badge(isEs ? 'Por confirmar' : 'Pending',
+                      theme.warningContainer, theme.onWarningContainer),
                 if (estadoValido == 'confirmada')
-                  _badge(isEs ? 'Confirmada' : 'Confirmed', theme.successContainer, theme.onSuccessContainer),
-                if (llegadaConfirmada && estadoValido != 'completada')
+                  _badge(isEs ? 'Confirmada' : 'Confirmed',
+                      theme.successContainer, theme.onSuccessContainer),
+                if (esAusente)
+                  _badge(isEs ? 'Ausente' : 'No-show', theme.errorContainer,
+                      theme.onErrorContainer),
+                if (llegadaConfirmada && !esFinalizada && !esAusente)
                   _badge(
                     horaLlegada != null
                         ? (isEs
-                            ? 'En sala (${horaLlegada.hour.toString().padLeft(2, '0')}:${horaLlegada.minute.toString().padLeft(2, '0')})'
-                            : 'Waiting (${horaLlegada.hour.toString().padLeft(2, '0')}:${horaLlegada.minute.toString().padLeft(2, '0')})')
-                        : (isEs ? 'En sala de espera' : 'In waiting room'),
+                            ? 'Llegó${ordenLlegada != null ? " #$ordenLlegada" : ""} (${horaLlegada.hour.toString().padLeft(2, '0')}:${horaLlegada.minute.toString().padLeft(2, '0')})'
+                            : 'Arrived${ordenLlegada != null ? " #$ordenLlegada" : ""} (${horaLlegada.hour.toString().padLeft(2, '0')}:${horaLlegada.minute.toString().padLeft(2, '0')})')
+                        : (isEs
+                            ? 'En sala${ordenLlegada != null ? " #$ordenLlegada" : ""}'
+                            : 'Waiting${ordenLlegada != null ? " #$ordenLlegada" : ""}'),
                     theme.secondaryContainer,
                     theme.onSecondaryContainer,
                   ),
                 if (esEmergencia)
-                  _badge(isEs ? 'Emergencia' : 'Emergency', theme.errorContainer, theme.onErrorContainer),
+                  _badge(isEs ? 'Emergencia' : 'Emergency',
+                      theme.errorContainer, theme.onErrorContainer),
                 if (esEspecial)
-                  _badge(isEs ? 'Prioritario' : 'Priority', theme.warningContainer, theme.onWarningContainer),
+                  _badge(isEs ? 'Prioritario' : 'Priority',
+                      theme.warningContainer, theme.onWarningContainer),
                 if (esForaneo)
-                  _badge(isEs ? 'Foráneo' : 'Out-of-town', theme.infoContainer, theme.onInfoContainer),
+                  _badge(isEs ? 'Foráneo' : 'Out-of-town', theme.infoContainer,
+                      theme.onInfoContainer),
                 if (cita.modalidadAtencion == 'orden_llegada')
-                  _badge(isEs ? 'Orden de llegada' : 'Walk-in', theme.primaryContainer, theme.onPrimaryContainer),
+                  _badge(isEs ? 'Orden de llegada' : 'Walk-in',
+                      theme.primaryContainer, theme.onPrimaryContainer),
               ],
             ),
 
@@ -341,7 +388,8 @@ class SecretaryPatientQueueCard extends StatelessWidget {
             Row(
               children: [
                 if (!llegadaConfirmada &&
-                    estadoValido != 'completada' &&
+                    !esFinalizada &&
+                    !esAusente &&
                     estadoValido != 'cancelada' &&
                     !esPorConfirmar)
                   Expanded(

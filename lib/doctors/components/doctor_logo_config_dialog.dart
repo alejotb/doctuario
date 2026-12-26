@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../flutter_flow/upload_data.dart';
+import '../../services/doctor_print_template_service.dart';
 
 /// Modelo de logotipo de consultorio o clínica para membretes médicos.
 class DoctorLogoEntry {
@@ -89,15 +90,30 @@ class _DoctorLogoConfigDialogState extends State<DoctorLogoConfigDialog> {
   Future<void> _cargarLogos() async {
     setState(() => _isLoading = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final storedJson = prefs.getString(_storageKey);
+      final branding = await DoctorPrintTemplateService.instance
+          .loadBranding(widget.idDoctor, forceRefresh: true);
       final List<DoctorLogoEntry> loaded = [];
-
-      if (storedJson != null && storedJson.isNotEmpty) {
-        final decoded = jsonDecode(storedJson) as List;
-        for (final item in decoded) {
-          loaded.add(DoctorLogoEntry.fromJson(Map<String, dynamic>.from(item)));
+      for (final item in branding.logos) {
+        if ((item['url']?.toString() ?? '').isNotEmpty) {
+          loaded.add(DoctorLogoEntry.fromJson(item));
         }
+      }
+
+      if (loaded.isEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        final storedJson = prefs.getString(_storageKey);
+        if (storedJson != null && storedJson.isNotEmpty) {
+          final decoded = jsonDecode(storedJson) as List;
+          for (final item in decoded) {
+            loaded.add(DoctorLogoEntry.fromJson(Map<String, dynamic>.from(item)));
+          }
+        }
+      }
+
+      if ((_activeLogoUrl == null || _activeLogoUrl!.isEmpty) &&
+          branding.logoUrl != null &&
+          branding.logoUrl!.isNotEmpty) {
+        _activeLogoUrl = branding.logoUrl;
       }
 
       if (_activeLogoUrl == null || _activeLogoUrl!.isEmpty) {
@@ -105,17 +121,6 @@ class _DoctorLogoConfigDialogState extends State<DoctorLogoConfigDialog> {
         if (metaLogo != null && metaLogo.trim().isNotEmpty) {
           _activeLogoUrl = metaLogo.trim();
         }
-      }
-
-      if (_activeLogoUrl == null || _activeLogoUrl!.isEmpty) {
-        try {
-          final rows = await DoctoresTable().queryRows(queryFn: (q) => q.eq('id', widget.idDoctor));
-          if (rows.isNotEmpty) {
-            _activeLogoUrl = (rows.first.logoUrl != null && rows.first.logoUrl!.isNotEmpty)
-                ? rows.first.logoUrl
-                : rows.first.credencialUrl;
-          }
-        } catch (_) {}
       }
 
       if (_activeLogoUrl != null && _activeLogoUrl!.isNotEmpty) {
@@ -137,8 +142,14 @@ class _DoctorLogoConfigDialogState extends State<DoctorLogoConfigDialog> {
 
   Future<void> _guardarEnPreferencias() async {
     try {
+      final serialized = _logos.map((e) => e.toJson()).toList();
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_storageKey, jsonEncode(_logos.map((e) => e.toJson()).toList()));
+      await prefs.setString(_storageKey, jsonEncode(serialized));
+      await DoctorPrintTemplateService.instance.saveBranding(
+        widget.idDoctor,
+        logoUrl: _activeLogoUrl,
+        logos: serialized,
+      );
     } catch (_) {}
   }
 
@@ -146,19 +157,11 @@ class _DoctorLogoConfigDialogState extends State<DoctorLogoConfigDialog> {
     try {
       await SupaFlow.client.auth.updateUser(UserAttributes(data: {'logo_url': url ?? ''}));
     } catch (_) {}
-    try {
-      await DoctoresTable().update(
-        data: {'logo_url': url},
-        matchingRows: (q) => q.eq('id', widget.idDoctor),
-      );
-    } catch (_) {
-      try {
-        await DoctoresTable().update(
-          data: {'credencial_url': url},
-          matchingRows: (q) => q.eq('id', widget.idDoctor),
-        );
-      } catch (_) {}
-    }
+    await DoctorPrintTemplateService.instance.saveBranding(
+      widget.idDoctor,
+      logoUrl: url,
+      logos: _logos.map((e) => e.toJson()).toList(),
+    );
   }
 
   Future<void> _seleccionarYSubirLogo() async {

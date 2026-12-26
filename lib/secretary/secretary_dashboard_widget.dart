@@ -155,6 +155,8 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
             .consultarYConectarTenantDoctor(_doctorSeleccionadoId!);
         await DoctorSubscriptionService.instance
             .verificarEstadoDoctor(idDoctor: _doctorSeleccionadoId!, forzar: true);
+        await QueueScheduleService.instance
+            .marcarCitasPasadasComoAusentes(_doctorSeleccionadoId!);
         _suscribirRealtimeCitas(_doctorSeleccionadoId!);
         await _cargarSedesYCitas();
       }
@@ -244,7 +246,7 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
 
       final iDia = DateTime(_fecha.year, _fecha.month, _fecha.day, 0, 0, 0);
       final fDia = DateTime(_fecha.year, _fecha.month, _fecha.day, 23, 59, 59);
-      _citas = await CitasTable().queryRows(queryFn: (q) {
+      final rawDay = await CitasTable().queryRows(queryFn: (q) {
         var query = q
             .eq('id_doctor', _doctorSeleccionadoId!)
             .gte('fecha_hora', iDia.toUtc().toIso8601String())
@@ -255,6 +257,7 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
         }
         return query.order('fecha_hora_estimada_actual', ascending: true);
       });
+      _citas = QueueScheduleService.ordenarCitasPorLlegadaYTurno(rawDay);
 
       final idsPac = {
         ..._citasDeLaSemana.map((c) => c.idPaciente).whereType<String>(),
@@ -359,27 +362,35 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
 
   Future<void> _marcarLlegada(CitasRow cita) async {
     if (_bloquearSiSoloLectura()) return;
-    await CitasTable().update(
-      data: {
-        'llegada_confirmada': true,
-        'hora_llegada': DateTime.now().toIso8601String(),
-        'estado': 'en_espera',
-      },
-      matchingRows: (q) => q.eq('id', cita.id),
-    );
+    final orden =
+        await QueueScheduleService.instance.confirmarLlegadaOrdenada(cita);
     await _cargarSedesYCitas();
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            orden != null
+                ? 'Llegada confirmada · Paciente en sala de espera (Orden #$orden).'
+                : 'Paciente registrado en sala de espera.',
+          ),
+          backgroundColor: FlutterFlowTheme.of(context).secondary,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   Future<void> _cambiarEstadoCita(CitasRow cita, String nuevo) async {
     if (_bloquearSiSoloLectura()) return;
-    final data = <String, dynamic>{'estado': nuevo};
-    final estadoAnterior = (cita.estado ?? '').toLowerCase();
-    if (nuevo == 'en_espera' && (cita.llegadaConfirmada != true)) {
-      data['llegada_confirmada'] = true;
-      data['hora_llegada'] = DateTime.now().toIso8601String();
+    final norm = nuevo.toLowerCase().trim();
+    if (norm == 'en_espera' && (cita.llegadaConfirmada != true)) {
+      await _marcarLlegada(cita);
+      return;
     }
-    if (nuevo == 'confirmada' &&
+    final data = <String, dynamic>{'estado': norm};
+    final estadoAnterior = (cita.estado ?? '').toLowerCase();
+    if (norm == 'confirmada' &&
         (estadoAnterior == 'por_confirmar' || estadoAnterior == 'solicitada') &&
         cita.idDoctor != null) {
       final slot = await QueueScheduleService.instance.calcularSiguienteHoraDisponible(
@@ -397,7 +408,7 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
       await AppointmentSyncService.instance.actualizarEstadoCita(
         idCita: cita.id,
         idDoctor: cita.idDoctor!,
-        nuevoEstado: nuevo,
+        nuevoEstado: norm,
       );
     }
     await _cargarSedesYCitas();
@@ -607,9 +618,11 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
         case 'pending':
           return st == 'por_confirmar' || st == 'solicitada';
         case 'waiting':
-          return st == 'en_espera' || (c.llegadaConfirmada == true && st != 'completada' && st != 'en_consulta');
+          return st == 'en_espera' || (c.llegadaConfirmada == true && st != 'completada' && st != 'en_consulta' && st != 'ausente' && st != 'no_asistio');
         case 'confirmed':
           return st == 'confirmada';
+        case 'absent':
+          return st == 'ausente' || st == 'no_asistio';
         default:
           return true;
       }
@@ -623,9 +636,14 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
         .where((c) =>
             (c.estado == 'en_espera' || (c.llegadaConfirmada ?? false)) &&
             c.estado != 'completada' &&
-            c.estado != 'en_consulta')
+            c.estado != 'en_consulta' &&
+            c.estado != 'ausente' &&
+            c.estado != 'no_asistio')
         .length;
     final countConfirmed = _citas.where((c) => c.estado == 'confirmada').length;
+    final countAbsent = _citas
+        .where((c) => (c.estado ?? '') == 'ausente' || (c.estado ?? '') == 'no_asistio')
+        .length;
 
     Widget filterPill(String key, String label) {
       final selected = _dayListFilter == key;
@@ -695,15 +713,33 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
                   ),
                 ],
               ),
-              OutlinedButton(
-                onPressed: _irAHoy,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: theme.primary,
-                  side: BorderSide(color: theme.borderColor),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                child: Text(isEs ? 'Ir a hoy' : 'Go to today',
-                    style: theme.labelMd.copyWith(color: theme.primary)),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: () => _abrirAgendarCita(_fecha),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.primary,
+                      foregroundColor: theme.onPrimary,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    icon: const Icon(Icons.add_rounded, size: 17),
+                    label: Text(isEs ? 'Nueva cita' : 'New appt',
+                        style: theme.labelMd.copyWith(color: theme.onPrimary)),
+                  ),
+                  OutlinedButton(
+                    onPressed: _irAHoy,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: theme.primary,
+                      side: BorderSide(color: theme.borderColor),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    child: Text(isEs ? 'Ir a hoy' : 'Go to today',
+                        style: theme.labelMd.copyWith(color: theme.primary)),
+                  ),
+                ],
               ),
             ],
           ),
@@ -719,6 +755,8 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
             filterPill('pending', isEs ? 'Por confirmar ($countPending)' : 'Pending ($countPending)'),
             filterPill('waiting', isEs ? 'En espera ($countWaiting)' : 'Waiting ($countWaiting)'),
             filterPill('confirmed', isEs ? 'Confirmadas ($countConfirmed)' : 'Confirmed ($countConfirmed)'),
+            if (countAbsent > 0)
+              filterPill('absent', isEs ? 'Ausentes ($countAbsent)' : 'No-show ($countAbsent)'),
           ],
         ),
         const SizedBox(height: 12),
@@ -810,7 +848,7 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
               final esHoy = DateUtils.isSameDay(dia, DateTime.now()),
                   esSel = DateUtils.isSameDay(dia, _fecha);
               final count = _citasDeLaSemana
-                  .where((c) => c.fechaHora != null && DateUtils.isSameDay(c.fechaHora!, dia))
+                  .where((c) => c.fechaHora != null && DateUtils.isSameDay(c.fechaHora!.toLocal(), dia))
                   .length;
               final nomDia = isEs ? diasEs[i] : diasEn[i];
               return Expanded(

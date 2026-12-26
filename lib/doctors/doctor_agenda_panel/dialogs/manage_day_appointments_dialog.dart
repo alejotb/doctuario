@@ -175,7 +175,7 @@ class _ManageDayAppointmentsDialogState
         ? DateFormat('EEEE d \'de\' MMMM', 'es').format(widget.fecha)
         : DateFormat('EEEE, MMMM d', 'en').format(widget.fecha);
     final totalActivas = _citasActivas.length;
-    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E);
+    final amberFg = theme.onWarningContainer;
 
     return AlertDialog(
       backgroundColor: theme.cardSurface,

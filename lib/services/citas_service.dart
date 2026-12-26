@@ -24,9 +24,14 @@ class CitaEstadoHelper {
     return st == 'cancelada' || st == 'rechazada';
   }
 
+  static bool esAusente(String? estado) {
+    final st = normalizar(estado);
+    return st == 'ausente' || st == 'no_asistio';
+  }
+
   static bool esInactiva(String? estado) {
     final st = normalizar(estado);
-    return esFinalizada(st) || esCanceladaORechazada(st) || st == 'no_asistio';
+    return esFinalizada(st) || esCanceladaORechazada(st) || esAusente(st);
   }
 }
 
@@ -106,7 +111,7 @@ class CitasService {
           .select('*')
           .inFilter('id_paciente', grupo.ids)
           .gte('fecha_hora', inicioDeHoyUtc)
-          .not('estado', 'in', '("cancelada","atendida","completada","no_asistio","rechazada")')
+          .not('estado', 'in', '("cancelada","atendida","completada","no_asistio","ausente","rechazada")')
           .order('fecha_hora', ascending: true)
           .limit(1);
 
@@ -160,16 +165,20 @@ class CitasService {
           dt = DateTime.tryParse(citaData['fecha_hora'].toString())?.toLocal() ?? now;
         }
         final estadoActual = (citaData['estado']?.toString() ?? '').toLowerCase().trim();
-        if (dt.isBefore(inicioDeHoy) &&
+        final esBorrador = citaData['es_borrador'] == true;
+        if (!esBorrador &&
+            dt.isBefore(inicioDeHoy) &&
             (estadoActual == 'solicitada' ||
+                estadoActual == 'por_confirmar' ||
+                estadoActual == 'pendiente' ||
                 estadoActual == 'confirmada' ||
                 estadoActual == 'en_espera' ||
                 estadoActual.isEmpty)) {
-          citaData['estado'] = 'no_asistio';
+          citaData['estado'] = 'ausente';
           try {
             await SupaFlow.client
                 .from('citas')
-                .update({'estado': 'no_asistio'})
+                .update({'estado': 'ausente'})
                 .eq('id', citaData['id'].toString());
           } catch (_) {}
         }

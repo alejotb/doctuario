@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/citas_service.dart';
 import '../../../services/gemini_ai_service.dart';
 import '../../../services/i18n_service.dart';
 import '../../components/doctor_gemini_config_dialog.dart';
@@ -23,8 +24,12 @@ class PatientInBoxCard extends StatelessWidget {
   final VoidCallback? onOrdenMedica;
   final VoidCallback? onReposoMedico;
   final VoidCallback? onInterconsulta;
+  final VoidCallback? onInformeMedico;
+  final VoidCallback? onConstanciaMedica;
   final VoidCallback? onVitalsActualizados;
   final VoidCallback? onIniciarConsulta;
+  final ValueChanged<CitasRow>? onMarcarLlegada;
+  final ValueChanged<String>? onConsultaFinalizadaConAvance;
 
   const PatientInBoxCard({
     super.key,
@@ -39,8 +44,12 @@ class PatientInBoxCard extends StatelessWidget {
     this.onOrdenMedica,
     this.onReposoMedico,
     this.onInterconsulta,
+    this.onInformeMedico,
+    this.onConstanciaMedica,
     this.onVitalsActualizados,
     this.onIniciarConsulta,
+    this.onMarcarLlegada,
+    this.onConsultaFinalizadaConAvance,
   });
 
   @override
@@ -77,8 +86,16 @@ class PatientInBoxCard extends StatelessWidget {
 
     final p = pacienteSeleccionado!;
     final pDetalle = pacienteDetalleSeleccionado;
-    final esEnConsulta = citaSeleccionada?.estado == 'en_consulta';
-    final esBorrador = citaSeleccionada?.data['es_borrador'] == true;
+    final estadoNorm = CitaEstadoHelper.normalizar(citaSeleccionada?.estado);
+    final esEnConsulta = estadoNorm == 'en_consulta';
+    final esFinalizada = CitaEstadoHelper.esFinalizada(estadoNorm);
+    final esAusente = CitaEstadoHelper.esAusente(estadoNorm);
+    final esCancelada = CitaEstadoHelper.esCanceladaORechazada(estadoNorm);
+    final llegadaConfirmada = (citaSeleccionada?.llegadaConfirmada == true) ||
+        estadoNorm == 'en_espera';
+    final ordenLlegada =
+        citaSeleccionada?.ordenLlegada ?? citaSeleccionada?.posicionCola;
+    final esBorrador = !esFinalizada && citaSeleccionada?.esBorrador == true;
     final alergias = (pDetalle?.data['alergias']?.toString() ??
             p.data['alergias']?.toString() ??
             '')
@@ -122,6 +139,20 @@ class PatientInBoxCard extends StatelessWidget {
         p.ciudadOrigen!.trim(),
     ];
 
+    final statusTitle = esEnConsulta
+        ? (isEs ? 'En consulta ahora' : 'In consultation now')
+        : esFinalizada
+            ? (isEs ? 'Consulta completada' : 'Consultation completed')
+            : esAusente
+                ? (isEs ? 'Paciente ausente' : 'No-show patient')
+                : llegadaConfirmada
+                    ? (ordenLlegada != null
+                        ? (isEs
+                            ? 'En sala de espera · Orden #$ordenLlegada'
+                            : 'In waiting room · #$ordenLlegada')
+                        : (isEs ? 'En sala de espera' : 'In waiting room'))
+                    : (isEs ? 'Paciente seleccionado' : 'Selected patient');
+
     return Container(
       decoration: BoxDecoration(
         color: theme.cardSurface,
@@ -134,13 +165,14 @@ class PatientInBoxCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Stitch flat status bar
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: esEnConsulta
                   ? theme.primaryContainer
-                  : theme.surfaceVariant,
+                  : (llegadaConfirmada && !esFinalizada
+                      ? theme.secondaryContainer
+                      : theme.surfaceVariant),
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(10)),
               border: Border(bottom: BorderSide(color: theme.borderColor)),
@@ -151,24 +183,24 @@ class PatientInBoxCard extends StatelessWidget {
                   width: 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: esEnConsulta ? theme.primary : theme.secondary,
+                    color: esEnConsulta
+                        ? theme.primary
+                        : (esFinalizada
+                            ? theme.success
+                            : (esAusente ? theme.error : theme.secondary)),
                     shape: BoxShape.circle,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    esEnConsulta
-                        ? (isEs
-                            ? 'En consulta ahora'
-                            : 'In consultation now')
-                        : (isEs
-                            ? 'Paciente seleccionado'
-                            : 'Selected patient'),
+                    statusTitle,
                     style: theme.labelMd.copyWith(
                       color: esEnConsulta
                           ? theme.onPrimaryContainer
-                          : theme.primaryText,
+                          : (llegadaConfirmada && !esFinalizada
+                              ? theme.onSecondaryContainer
+                              : theme.primaryText),
                     ),
                   ),
                 ),
@@ -226,6 +258,28 @@ class PatientInBoxCard extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (onMarcarLlegada != null &&
+                        !llegadaConfirmada &&
+                        !esEnConsulta &&
+                        !esFinalizada &&
+                        !esAusente &&
+                        !esCancelada)
+                      OutlinedButton.icon(
+                        onPressed: () => onMarcarLlegada!(citaSeleccionada!),
+                        icon: const Icon(Icons.how_to_reg_rounded, size: 15),
+                        label: Text(
+                          isEs ? 'Llegó' : 'Check in',
+                          style: theme.labelSm.copyWith(color: theme.secondary),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: theme.secondary,
+                          side: BorderSide(
+                              color: theme.secondary.withValues(alpha: 0.5)),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
                   ],
                 ),
                 if (alergias.isNotEmpty) ...[
@@ -306,11 +360,11 @@ class PatientInBoxCard extends StatelessWidget {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.edit_outlined,
+                                  Icon(Icons.add_alarm_rounded,
                                       size: 14, color: theme.primary),
                                   const SizedBox(width: 4),
                                   Text(
-                                    isEs ? 'Editar' : 'Edit',
+                                    isEs ? 'Toma horaria' : 'Log vitals',
                                     style: theme.labelMd
                                         .copyWith(color: theme.primary),
                                   ),
@@ -497,19 +551,25 @@ class PatientInBoxCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8)),
                     ),
                     icon: Icon(
-                      (esEnConsulta || esBorrador)
-                          ? Icons.edit_note_rounded
-                          : Icons.medical_services_outlined,
+                      esFinalizada
+                          ? Icons.visibility_outlined
+                          : ((esEnConsulta || esBorrador)
+                              ? Icons.edit_note_rounded
+                              : Icons.medical_services_outlined),
                       size: 18,
                     ),
                     label: Text(
-                      (esEnConsulta || esBorrador)
+                      esFinalizada
                           ? (isEs
-                              ? 'Continuar consulta'
-                              : 'Resume consultation')
-                          : (isEs
-                              ? 'Iniciar consulta médica'
-                              : 'Start medical consultation'),
+                              ? 'Ver consulta / imprimir documentos'
+                              : 'View visit / print documents')
+                          : ((esEnConsulta || esBorrador)
+                              ? (isEs
+                                  ? 'Continuar consulta'
+                                  : 'Resume consultation')
+                              : (isEs
+                                  ? 'Iniciar consulta médica'
+                                  : 'Start medical consultation')),
                       style: theme.labelLg.copyWith(
                         color: (esEnConsulta || esBorrador)
                             ? theme.onPrimary
@@ -520,12 +580,22 @@ class PatientInBoxCard extends StatelessWidget {
                       if (onIniciarConsulta != null) {
                         onIniciarConsulta!();
                       } else if (citaSeleccionada != null) {
+                        final citaId = citaSeleccionada!.id;
                         DoctorConsultationWorkspaceWidget.open(
                           context,
                           idDoctor: idDoctor,
                           cita: citaSeleccionada!,
                           paciente: pacienteSeleccionado,
-                          onConsultaFinalizada: onVitalsActualizados ?? () {},
+                          onConsultaFinalizada: () {
+                            if (onConsultaFinalizadaConAvance != null) {
+                              onConsultaFinalizadaConAvance!(citaId);
+                            } else {
+                              onVitalsActualizados?.call();
+                            }
+                          },
+                          onVolverConBorrador: () {
+                            onVitalsActualizados?.call();
+                          },
                         );
                       }
                     },
@@ -538,18 +608,18 @@ class PatientInBoxCard extends StatelessWidget {
                   children: [
                     _buildQuickDocBtn(
                       theme: theme,
-                      icon: Icons.description_outlined,
+                      icon: Icons.medication_outlined,
                       iconColor: theme.success,
-                      label: isEs ? 'Récipe' : 'Prescription',
+                      label: isEs ? 'Récipe' : 'Rx',
                       onTap: onAbrirFichaReceta,
                     ),
-                    if (onOrdenMedica != null)
+                    if (onInformeMedico != null)
                       _buildQuickDocBtn(
                         theme: theme,
-                        icon: Icons.biotech_outlined,
+                        icon: Icons.article_outlined,
                         iconColor: theme.primary,
-                        label: isEs ? 'Orden médica' : 'Medical order',
-                        onTap: onOrdenMedica!,
+                        label: isEs ? 'Informe Médico' : 'Medical Report',
+                        onTap: onInformeMedico!,
                       ),
                     if (onReposoMedico != null)
                       _buildQuickDocBtn(
@@ -558,6 +628,22 @@ class PatientInBoxCard extends StatelessWidget {
                         iconColor: theme.warning,
                         label: isEs ? 'Reposo' : 'Sick leave',
                         onTap: onReposoMedico!,
+                      ),
+                    if (onConstanciaMedica != null)
+                      _buildQuickDocBtn(
+                        theme: theme,
+                        icon: Icons.verified_outlined,
+                        iconColor: theme.info,
+                        label: isEs ? 'Constancia' : 'Certificate',
+                        onTap: onConstanciaMedica!,
+                      ),
+                    if (onOrdenMedica != null)
+                      _buildQuickDocBtn(
+                        theme: theme,
+                        icon: Icons.biotech_outlined,
+                        iconColor: theme.primary,
+                        label: isEs ? 'Orden' : 'Order',
+                        onTap: onOrdenMedica!,
                       ),
                     if (onInterconsulta != null)
                       _buildQuickDocBtn(
@@ -706,7 +792,7 @@ class PatientInBoxCard extends StatelessWidget {
 
   Widget _buildConsultaPreviaItem(BuildContext context, FlutterFlowTheme theme,
       HistoriasClinicasRow h, bool isEs) {
-    final fechaStr = DateFormat('dd/MM/yyyy').format(h.createdAt);
+    final fechaStr = DateFormat('dd/MM/yyyy').format(h.fechaEfectiva.toLocal());
     final diag = (h.diagnostico ?? '').trim();
     return InkWell(
       borderRadius: BorderRadius.circular(8),

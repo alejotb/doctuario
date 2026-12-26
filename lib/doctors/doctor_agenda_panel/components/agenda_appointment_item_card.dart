@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/citas_service.dart';
 import '../../../services/i18n_service.dart';
 
 /// Tarjeta para renderizar una cita médica individual dentro de la cronología de la agenda.
-/// Soporta estados: por_confirmar, en_espera, en_consulta, confirmada, atendida y cancelada.
+/// Soporta estados: por_confirmar, en_espera, en_consulta, confirmada, atendida, ausente y cancelada.
 class AgendaAppointmentItemCard extends StatelessWidget {
   final CitasRow cita;
   final UsuariosRow? paciente;
@@ -34,10 +35,12 @@ class AgendaAppointmentItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
-    final hora = cita.fechaHoraEstimadaActual ?? cita.fechaHora;
+    final hora = (cita.fechaHoraEstimadaActual ?? cita.fechaHora)?.toLocal();
     final horaStr = hora != null ? DateFormat('hh:mm a').format(hora) : '--:--';
     final duracion = cita.duracionMinutos ?? 30;
-    final estado = (cita.estado ?? 'pendiente').toLowerCase();
+    final estado = CitaEstadoHelper.normalizar(cita.estado);
+    final horaLlegadaLocal = cita.horaLlegada?.toLocal();
+    final ordenLlegada = cita.ordenLlegada ?? cita.posicionCola;
 
     Color borderStatusColor = theme.outlineStrong;
     Color statusBg = theme.surfaceVariant;
@@ -66,12 +69,17 @@ class AgendaAppointmentItemCard extends StatelessWidget {
       statusBg = theme.successContainer;
       statusTextColor = theme.onSuccessContainer;
       statusLabel = isEs ? 'Confirmada' : 'Confirmed';
-    } else if (estado == 'atendida' || estado == 'completada') {
+    } else if (CitaEstadoHelper.esFinalizada(estado)) {
       borderStatusColor = theme.outlineStrong;
       statusBg = theme.surfaceVariant;
       statusTextColor = theme.secondaryText;
-      statusLabel = isEs ? 'Atendida' : 'Completed';
-    } else if (estado == 'cancelada') {
+      statusLabel = isEs ? 'Completada' : 'Completed';
+    } else if (CitaEstadoHelper.esAusente(estado)) {
+      borderStatusColor = theme.error;
+      statusBg = theme.errorContainer;
+      statusTextColor = theme.onErrorContainer;
+      statusLabel = isEs ? 'Ausente' : 'No-show';
+    } else if (CitaEstadoHelper.esCanceladaORechazada(estado)) {
       borderStatusColor = theme.error;
       statusBg = theme.errorContainer;
       statusTextColor = theme.onErrorContainer;
@@ -79,13 +87,16 @@ class AgendaAppointmentItemCard extends StatelessWidget {
     }
 
     final esPorConfirmar = estado == 'por_confirmar' || estado == 'solicitada';
-    final esFinalizada = estado == 'atendida' || estado == 'completada';
+    final esFinalizada = CitaEstadoHelper.esFinalizada(estado);
+    final esAusente = CitaEstadoHelper.esAusente(estado);
+    final esCancelada = CitaEstadoHelper.esCanceladaORechazada(estado);
+    final llego = (cita.llegadaConfirmada ?? false) || estado == 'en_espera';
 
     final Color rowBg = esSeleccionada
         ? theme.primaryContainer.withValues(alpha: theme.isDark ? 0.35 : 0.45)
         : esPorConfirmar
             ? theme.warningContainer.withValues(alpha: theme.isDark ? 0.35 : 0.55)
-            : (esFinalizada
+            : (esFinalizada || esAusente
                 ? theme.surfaceVariant.withValues(alpha: 0.45)
                 : theme.cardSurface);
 
@@ -111,7 +122,7 @@ class AgendaAppointmentItemCard extends StatelessWidget {
                       Text(
                         horaStr,
                         style: theme.labelMd.copyWith(
-                          color: esFinalizada
+                          color: esFinalizada || esAusente
                               ? theme.secondaryText
                               : theme.primary,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -163,9 +174,7 @@ class AgendaAppointmentItemCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if ((cita.llegadaConfirmada ?? false) &&
-                              estado != 'atendida' &&
-                              estado != 'completada')
+                          if (llego && !esFinalizada && !esAusente)
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 7, vertical: 2),
@@ -181,9 +190,9 @@ class AgendaAppointmentItemCard extends StatelessWidget {
                                       color: theme.onSuccessContainer),
                                   const SizedBox(width: 3),
                                   Text(
-                                    cita.horaLlegada != null
-                                        ? '${isEs ? "En sala" : "Arrived"} (${cita.horaLlegada!.hour.toString().padLeft(2, '0')}:${cita.horaLlegada!.minute.toString().padLeft(2, '0')})'
-                                        : (isEs ? 'En sala' : 'Arrived'),
+                                    horaLlegadaLocal != null
+                                        ? '${isEs ? "Llegó" : "Arrived"}${ordenLlegada != null ? " #$ordenLlegada" : ""} (${DateFormat('HH:mm').format(horaLlegadaLocal)})'
+                                        : '${isEs ? "En sala" : "Waiting"}${ordenLlegada != null ? " #$ordenLlegada" : ""}',
                                     style: theme.labelSm.copyWith(
                                       fontSize: 10,
                                       color: theme.onSuccessContainer,
@@ -193,6 +202,42 @@ class AgendaAppointmentItemCard extends StatelessWidget {
                                     ),
                                   ),
                                 ],
+                              ),
+                            )
+                          else if (!esPorConfirmar &&
+                              !esFinalizada &&
+                              !esAusente &&
+                              !esCancelada &&
+                              estado != 'en_consulta')
+                            InkWell(
+                              onTap: () => onMarcarLlegada(cita),
+                              borderRadius: BorderRadius.circular(999),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: theme.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                      color: theme.secondary
+                                          .withValues(alpha: 0.45)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.how_to_reg_rounded,
+                                        size: 11,
+                                        color: theme.onSecondaryContainer),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      isEs ? 'Confirmar llegada' : 'Check in',
+                                      style: theme.labelSm.copyWith(
+                                        fontSize: 10,
+                                        color: theme.onSecondaryContainer,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                         ],

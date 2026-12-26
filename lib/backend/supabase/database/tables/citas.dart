@@ -116,4 +116,19 @@ class CitasRow extends SupabaseDataRow {
   DateTime? get pagoVerificadoAt => getField<DateTime>('pago_verificado_at');
   set pagoVerificadoAt(DateTime? value) =>
       setField<DateTime>('pago_verificado_at', value);
+
+  bool? get esBorrador => getField<bool>('es_borrador');
+  set esBorrador(bool? value) => setField<bool>('es_borrador', value);
+
+  dynamic get borradorConsulta => getField<dynamic>('borrador_consulta');
+  set borradorConsulta(dynamic value) =>
+      setField<dynamic>('borrador_consulta', value);
+
+  int? get ordenLlegada => getField<int>('orden_llegada');
+  set ordenLlegada(int? value) => setField<int>('orden_llegada', value);
+
+  dynamic get estudiosAplicadosJson =>
+      getField<dynamic>('estudios_aplicados_json');
+  set estudiosAplicadosJson(dynamic value) =>
+      setField<dynamic>('estudios_aplicados_json', value);
 }

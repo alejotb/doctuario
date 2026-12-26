@@ -166,7 +166,7 @@ class EmergencyAppointmentService {
     return citasDelDia.length;
   }
 
-  /// Aplica el recálculo en cascada para citas posteriores del día cuando se agrega un procedimiento
+  /// Aplica el recálculo en cascada para citas posteriores del mismo día/sede cuando se agrega un procedimiento
   Future<int> aplicarRetrasoPorProcedimiento({
     required String idDoctor,
     required String idCitaActual,
@@ -174,16 +174,15 @@ class EmergencyAppointmentService {
     required List<String> nombresProcedimientos,
   }) async {
     final ahora = DateTime.now();
-    final inicioHoy = DateTime(ahora.year, ahora.month, ahora.day, 0, 0, 0);
-    final finHoy = DateTime(ahora.year, ahora.month, ahora.day, 23, 59, 59);
 
-    // 1. Obtener la cita actual para extender su duración
+    // 1. Obtener la cita actual para extender su duración y usar SU fecha y sede exactas
     final citasActuales = await CitasTable().queryRows(
       queryFn: (q) => q.eq('id', idCitaActual).limit(1),
     );
+    CitasRow? actual;
     if (citasActuales.isNotEmpty) {
-      final actual = citasActuales.first;
-      final nuevaDuracion = (actual.duracionMinutos ?? 30) + minutosExtra;
+      actual = citasActuales.first;
+      final nuevaDuracion = ((actual.duracionMinutos ?? 30) + minutosExtra).clamp(10, 240);
       await CitasTable().update(
         data: {'duracion_minutos': nuevaDuracion},
         matchingRows: (q) => q.eq('id', idCitaActual),
@@ -194,54 +193,62 @@ class EmergencyAppointmentService {
       } catch (_) {}
     }
 
-    // 2. Buscar todas las citas del día posteriores
-    final citasPosteriores = await CitasTable().queryRows(
-      queryFn: (q) => q
-          .eq('id_doctor', idDoctor)
-          .gte('fecha_hora', inicioHoy.toIso8601String())
-          .lte('fecha_hora', finHoy.toIso8601String())
-          .neq('id', idCitaActual)
-          .inFilter('estado', ['solicitada', 'confirmada', 'en_espera']),
+    final fechaRef = (actual?.fechaHora ?? ahora).toLocal();
+    final inicioDia = DateTime(fechaRef.year, fechaRef.month, fechaRef.day, 0, 0, 0);
+    final finDia = DateTime(fechaRef.year, fechaRef.month, fechaRef.day, 23, 59, 59);
+    final actualStart = (actual?.fechaHoraEstimadaActual ?? actual?.fechaHora ?? ahora).toLocal();
+
+    // 2. Buscar únicamente las citas posteriores de ESE mismo día y sede
+    final citasDelDia = await CitasTable().queryRows(
+      queryFn: (q) {
+        var query = q
+            .eq('id_doctor', idDoctor)
+            .gte('fecha_hora', inicioDia.toUtc().toIso8601String())
+            .lte('fecha_hora', finDia.toUtc().toIso8601String())
+            .neq('id', idCitaActual)
+            .inFilter('estado', ['solicitada', 'por_confirmar', 'confirmada', 'en_espera']);
+        if (actual?.idSede != null && actual!.idSede!.isNotEmpty) {
+          query = query.eq('id_sede', actual.idSede!);
+        }
+        return query;
+      },
     );
+
+    final citasPosteriores = citasDelDia.where((c) {
+      final cStart = (c.fechaHoraEstimadaActual ?? c.fechaHora ?? ahora).toLocal();
+      return cStart.isAfter(actualStart) || cStart.isAtSameMomentAs(actualStart);
+    }).toList();
 
     final listaProcedimientosStr = nombresProcedimientos.join(', ');
 
     for (final cita in citasPosteriores) {
-      final fechaOriginal = cita.fechaHoraEstimadaActual ?? cita.fechaHora ?? ahora;
+      final fechaOriginal = (cita.fechaHoraEstimadaActual ?? cita.fechaHora ?? ahora).toLocal();
       final nuevaFechaEstimada = fechaOriginal.add(Duration(minutes: minutosExtra));
       final retrasoTotal = (cita.minutosRetrasoAcumulados ?? 0) + minutosExtra;
 
-      // Actualizar en BD local del doctor
       await CitasTable().update(
         data: {
-          'fecha_hora_estimada_actual': nuevaFechaEstimada.toIso8601String(),
+          'fecha_hora_estimada_actual': nuevaFechaEstimada.toUtc().toIso8601String(),
           'minutos_retraso_acumulados': retrasoTotal,
         },
         matchingRows: (q) => q.eq('id', cita.id),
       );
 
-      // Replicar a base central
-      try {
-        final clientCentral = DualDatabaseConfig.instance.patientClient;
-        await clientCentral.from('citas').update({
-          'fecha_hora': nuevaFechaEstimada.toUtc().toIso8601String(),
-        }).eq('id', cita.id);
-      } catch (_) {}
-
-      // Generar notificación para el paciente
       if (cita.idPaciente != null) {
         final horaFormateada =
             '${nuevaFechaEstimada.hour.toString().padLeft(2, '0')}:${nuevaFechaEstimada.minute.toString().padLeft(2, '0')}';
-        await NotificacionesCitasTable().insert({
-          'id_usuario': cita.idPaciente!,
-          'id_cita': cita.id,
-          'tipo': 'retraso_procedimiento',
-          'titulo': '⏱️ Ajuste de Horario por Procedimiento Médico',
-          'mensaje':
-              'El médico está realizando un procedimiento ($listaProcedimientosStr). Su hora estimada se ha corrido $minutosExtra min. Nueva hora estimada: $horaFormateada.',
-          'minutos_retraso': retrasoTotal,
-          'leido': false,
-        });
+        try {
+          await NotificacionesCitasTable().insert({
+            'id_usuario': cita.idPaciente!,
+            'id_cita': cita.id,
+            'tipo': 'retraso_procedimiento',
+            'titulo': '⏱️ Ajuste de Horario por Procedimiento Médico',
+            'mensaje':
+                'El médico está realizando un procedimiento ($listaProcedimientosStr). Su hora estimada se ha corrido $minutosExtra min. Nueva hora estimada: $horaFormateada.',
+            'minutos_retraso': retrasoTotal,
+            'leido': false,
+          });
+        } catch (_) {}
       }
     }
 

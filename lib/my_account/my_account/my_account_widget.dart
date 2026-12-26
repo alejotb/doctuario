@@ -5,7 +5,6 @@ import '/backend/supabase/supabase.dart';
 import '/components/change_password_dialog.dart';
 import '/components/mfa_setup_dialog.dart';
 import '/doctors/components/doctor_gemini_config_dialog.dart';
-import '/doctors/components/doctor_logo_config_dialog.dart';
 import '/doctors/components/doctor_payment_config_dialog.dart';
 import '/doctors/components/doctor_solo_mode_dialog.dart';
 import '/doctors/components/doctor_studies_config_dialog.dart';
@@ -20,6 +19,7 @@ import '/services/i18n_service.dart';
 import '/services/mfa_security_service.dart';
 import '/services/secretary_management_service.dart';
 import '../dialogs/notification_preferences_dialog.dart';
+import 'components/doctor_medical_identity_tab.dart';
 import 'family_linking_modal.dart';
 import 'my_account_model.dart';
 
@@ -41,6 +41,7 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
   DoctoresRow? _doctorData;
   MfaAccountStatus _mfaStatus = MfaAccountStatus.empty;
   int _conteoPendientesAdmin = 0;
+  int _doctorTabIndex = 0;
   bool _isLoading = true;
 
   @override
@@ -213,56 +214,62 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
                   );
 
                   final isAdmin = AdminTenantService.instance.esUsuarioAdmin(rol, email);
+                  final uid = SupaFlow.client.auth.currentUser?.id ?? currentUserUid;
 
-                  final settingsCol = Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (isAdmin) ...[
-                        _buildSectionHeader(theme, isEs ? 'Administración del sistema' : 'System administration'),
-                        const SizedBox(height: 8.0),
-                        _buildAdminCard(theme, isEs),
-                        const SizedBox(height: 22.0),
-                      ],
-                      if (isDoctor) ...[
-                        _buildSectionHeader(theme, isEs ? 'Identidad médica, IA y consultorio' : 'Medical identity, AI & clinic'),
-                        const SizedBox(height: 8.0),
-                        _buildProfessionalCard(theme, isEs),
-                        const SizedBox(height: 22.0),
-                      ] else ...[
-                        _buildSectionHeader(theme, isEs ? 'Grupo familiar y expedientes' : 'Family group & records'),
-                        const SizedBox(height: 8.0),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: theme.cardSurface,
-                            borderRadius: BorderRadius.circular(12.0),
-                            border: Border.all(color: theme.borderColor),
-                          ),
-                          child: _buildTile(
-                            theme: theme,
-                            icon: Icons.family_restroom_rounded,
-                            iconBg: theme.secondaryContainer,
-                            iconFg: theme.onSecondaryContainer,
-                            title: isEs ? 'Grupo familiar y vincular expediente' : 'Family group & link records',
-                            subtitle: isEs
-                                ? 'Administra hijos, padres o dependientes bajo tu cuenta'
-                                : 'Manage children, parents, or dependents under your account',
-                            onTap: () => FamilyLinkingModal.show(
-                              context,
-                              idUsuario: _usuario?.id ?? currentUserUid,
-                              nombreUsuario: nombre,
-                              cedulaUsuario: _usuario?.cedula,
-                              telefonoUsuario: telefono,
-                              emailUsuario: email,
+                  final settingsCol = isDoctor
+                      ? _buildDoctorTabbedContent(
+                          theme: theme,
+                          isEs: isEs,
+                          isAdmin: isAdmin,
+                          uid: uid,
+                          nombre: nombre,
+                          especialidad: especialidad.isNotEmpty ? especialidad : null,
+                          colegiatura: colegiatura.isNotEmpty ? colegiatura : null,
+                          telefono: telefono.isNotEmpty ? telefono : null,
+                          fotoUrl: fotoUrl,
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (isAdmin) ...[
+                              _buildSectionHeader(theme, isEs ? 'Administración del sistema' : 'System administration'),
+                              const SizedBox(height: 8.0),
+                              _buildAdminCard(theme, isEs),
+                              const SizedBox(height: 22.0),
+                            ],
+                            _buildSectionHeader(theme, isEs ? 'Grupo familiar y expedientes' : 'Family group & records'),
+                            const SizedBox(height: 8.0),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: theme.cardSurface,
+                                borderRadius: BorderRadius.circular(12.0),
+                                border: Border.all(color: theme.borderColor),
+                              ),
+                              child: _buildTile(
+                                theme: theme,
+                                icon: Icons.family_restroom_rounded,
+                                iconBg: theme.secondaryContainer,
+                                iconFg: theme.onSecondaryContainer,
+                                title: isEs ? 'Grupo familiar y vincular expediente' : 'Family group & link records',
+                                subtitle: isEs
+                                    ? 'Administra hijos, padres o dependientes bajo tu cuenta'
+                                    : 'Manage children, parents, or dependents under your account',
+                                onTap: () => FamilyLinkingModal.show(
+                                  context,
+                                  idUsuario: _usuario?.id ?? currentUserUid,
+                                  nombreUsuario: nombre,
+                                  cedulaUsuario: _usuario?.cedula,
+                                  telefonoUsuario: telefono,
+                                  emailUsuario: email,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 22.0),
-                      ],
-                      _buildSectionHeader(theme, isEs ? 'Seguridad y preferencias' : 'Security & preferences'),
-                      const SizedBox(height: 8.0),
-                      _buildPreferencesCard(theme, isEs),
-                    ],
-                  );
+                            const SizedBox(height: 22.0),
+                            _buildSectionHeader(theme, isEs ? 'Seguridad y preferencias' : 'Security & preferences'),
+                            const SizedBox(height: 8.0),
+                            _buildPreferencesCard(theme, isEs),
+                          ],
+                        );
 
                   return SingleChildScrollView(
                     padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
@@ -641,108 +648,397 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
     );
   }
 
-  Widget _buildProfessionalCard(FlutterFlowTheme theme, bool isEs) {
-    final uid = SupaFlow.client.auth.currentUser?.id ?? currentUserUid;
-    final hasGemini = GeminiAiService.instance.hasKey;
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.cardSurface,
-        borderRadius: BorderRadius.circular(12.0),
-        border: Border.all(color: theme.borderColor, width: 1.0),
-      ),
-      child: Column(
-        children: [
-          _buildTile(
-            theme: theme,
-            icon: Icons.auto_awesome_outlined,
-            iconBg: theme.primaryContainer,
-            iconFg: theme.onPrimaryContainer,
-            title: GeminiAiService.instance.activeModelDisplay,
-            subtitle: hasGemini
-                ? (isEs ? 'Clave activa · Modelo más reciente automático' : 'Key active · Auto-latest model')
-                : (isEs ? 'Configura tu clave para el asistente IA' : 'Configure key for AI assistant'),
-            onTap: () async {
-              await DoctorGeminiConfigDialog.show(context);
-              setState(() {});
-            },
+  Widget _buildDoctorTabbedContent({
+    required FlutterFlowTheme theme,
+    required bool isEs,
+    required bool isAdmin,
+    required String uid,
+    required String nombre,
+    String? especialidad,
+    String? colegiatura,
+    String? telefono,
+    required String fotoUrl,
+  }) {
+    final tabs = <({IconData icon, String label})>[
+      (icon: Icons.person_outline_rounded, label: isEs ? 'General' : 'General'),
+      (icon: Icons.badge_outlined, label: isEs ? 'Identidad médica' : 'Medical identity'),
+      (icon: Icons.auto_awesome_outlined, label: isEs ? 'Asistente de IA' : 'AI Assistant'),
+      (icon: Icons.shield_outlined, label: isEs ? 'Seguridad y preferencias' : 'Security & prefs'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Barra de pestañas horizontales estilo Stitch
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: theme.borderColor)),
           ),
-          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
-          _buildTile(
-            theme: theme,
-            icon: Icons.badge_outlined,
-            iconBg: theme.infoContainer,
-            iconFg: theme.onInfoContainer,
-            title: isEs ? 'Membrete y logotipo médico' : 'Medical letterhead / logo',
-            subtitle: isEs ? 'Personaliza encabezados para récipes e informes' : 'Customize headers for reports',
-            onTap: () {
-              if (uid.isNotEmpty) DoctorLogoConfigDialog.show(context, idDoctor: uid);
-            },
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: List.generate(tabs.length, (i) {
+                final selected = _doctorTabIndex == i;
+                final tab = tabs[i];
+                return InkWell(
+                  onTap: () => setState(() => _doctorTabIndex = i),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: selected ? theme.primary : Colors.transparent,
+                          width: 2.5,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          tab.icon,
+                          size: 17,
+                          color: selected ? theme.primary : theme.secondaryText,
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          tab.label,
+                          style: theme.labelLg.copyWith(
+                            color: selected ? theme.primary : theme.secondaryText,
+                            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
           ),
-          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
-          _buildTile(
+        ),
+        const SizedBox(height: 18.0),
+        if (_doctorTabIndex == 0)
+          _buildDoctorGeneralTab(
             theme: theme,
-            icon: Icons.biotech_outlined,
-            iconBg: theme.successContainer,
-            iconFg: theme.onSuccessContainer,
-            title: isEs ? 'Estudios y procedimientos en consulta' : 'In-office studies & procedures',
-            subtitle: isEs ? 'Configura qué estudios realizas y el tiempo que suman' : 'Configure procedures & additional time',
-            onTap: () {
-              if (uid.isNotEmpty) DoctorStudiesConfigDialog.show(context, idDoctor: uid);
-            },
+            isEs: isEs,
+            isAdmin: isAdmin,
+            uid: uid,
+            fotoUrl: fotoUrl,
+          )
+        else if (_doctorTabIndex == 1)
+          DoctorMedicalIdentityTab(
+            idDoctor: uid,
+            doctorNombre: nombre,
+            doctorEspecialidad: especialidad,
+            doctorColegiatura: colegiatura,
+            doctorTelefono: telefono,
+            onBrandingUpdated: _cargarDatos,
+          )
+        else if (_doctorTabIndex == 2)
+          _buildDoctorAiTab(theme: theme, isEs: isEs)
+        else
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSectionHeader(theme, isEs ? 'Seguridad, 2FA y preferencias' : 'Security, 2FA & preferences'),
+              const SizedBox(height: 8.0),
+              _buildPreferencesCard(theme, isEs),
+            ],
           ),
-          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
-          _buildTile(
-            theme: theme,
-            icon: Icons.account_balance_wallet_outlined,
-            iconBg: theme.secondaryContainer,
-            iconFg: theme.onSecondaryContainer,
-            title: isEs ? 'Datos de pago (Pago Móvil / Transferencia / Zelle)' : 'Clinic payment methods',
-            subtitle: isEs ? 'Opcional: cuentas para que el paciente adjunte comprobante' : 'Optional: payment details for patient receipts',
-            onTap: () {
-              if (uid.isNotEmpty) DoctorPaymentConfigDialog.show(context, idDoctor: uid);
-            },
-          ),
-          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
-          _buildTile(
-            theme: theme,
-            icon: (_doctorData?.visibleEnCatalogo ?? true) ? Icons.public_outlined : Icons.visibility_off_outlined,
-            iconBg: theme.surfaceVariant,
-            iconFg: theme.primaryText,
-            title: isEs ? 'Modo Doctor Solo y enlace privado' : 'Solo Doctor Mode & private link',
-            subtitle: (_doctorData?.visibleEnCatalogo ?? true)
-                ? (isEs ? 'Visible en el catálogo público · Toca para configurar' : 'Visible in public catalog · Tap to configure')
-                : (isEs ? 'Modo Solo activo (oculto del catálogo)' : 'Solo Mode active (hidden from catalog)'),
-            onTap: () async {
-              if (uid.isEmpty) return;
-              await DoctorSoloModeDialog.show(
-                context,
-                idDoctor: uid,
-                initialVisible: _doctorData?.visibleEnCatalogo ?? true,
-                doctorUsuario: _usuario,
-                doctorInfo: _doctorData,
-              );
-              _cargarDatos();
-            },
-          ),
-          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
-          _buildTile(
-            theme: theme,
-            icon: Icons.support_agent_rounded,
-            iconBg: theme.secondaryContainer,
-            iconFg: theme.onSecondaryContainer,
-            title: isEs ? 'Soporte técnico y reportes' : 'Technical support & bug reports',
-            subtitle: isEs ? 'Envía un ticket o reporte al administrador' : 'Send a support ticket to admin',
-            onTap: () {
-              if (uid.isEmpty) return;
-              DoctorSupportDialog.show(
-                context,
-                idDoctor: uid,
-                doctorNombre: _usuario?.nombre ?? (isEs ? 'Doctor/a' : 'Doctor'),
-              );
-            },
-          ),
+      ],
+    );
+  }
+
+  Widget _buildDoctorGeneralTab({
+    required FlutterFlowTheme theme,
+    required bool isEs,
+    required bool isAdmin,
+    required String uid,
+    required String fotoUrl,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (isAdmin) ...[
+          _buildSectionHeader(theme, isEs ? 'Administración del sistema' : 'System administration'),
+          const SizedBox(height: 8.0),
+          _buildAdminCard(theme, isEs),
+          const SizedBox(height: 20.0),
         ],
-      ),
+        _buildSectionHeader(theme, isEs ? 'Perfil y foto profesional' : 'Profile & professional photo'),
+        const SizedBox(height: 8.0),
+        Container(
+          decoration: BoxDecoration(
+            color: theme.cardSurface,
+            borderRadius: BorderRadius.circular(12.0),
+            border: Border.all(color: theme.borderColor, width: 1.0),
+          ),
+          child: Column(
+            children: [
+              _buildTile(
+                theme: theme,
+                icon: Icons.camera_alt_outlined,
+                iconBg: theme.primaryContainer,
+                iconFg: theme.onPrimaryContainer,
+                title: isEs ? 'Foto de perfil profesional' : 'Professional profile photo',
+                subtitle: fotoUrl.isNotEmpty
+                    ? (isEs ? 'Foto cargada · Toca para actualizarla' : 'Photo uploaded · Tap to update')
+                    : (isEs ? 'Sube tu foto para que tus pacientes te reconozcan' : 'Upload a photo for patients'),
+                onTap: () async {
+                  await context.pushNamed(ProfileImageWidget.routeName);
+                  _cargarDatos();
+                },
+              ),
+              Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
+              _buildTile(
+                theme: theme,
+                icon: Icons.edit_outlined,
+                iconBg: theme.secondaryContainer,
+                iconFg: theme.onSecondaryContainer,
+                title: isEs ? 'Datos personales, especialidad y consultorio' : 'Personal details, specialty & office',
+                subtitle: isEs
+                    ? 'Actualiza nombre, cédula, ciudad, teléfonos, especialidad y colegiatura'
+                    : 'Update name, ID, city, phone numbers, specialty, and license',
+                onTap: () async {
+                  await context.pushNamed(
+                    CreateProfileWidget.routeName,
+                    queryParameters: {'rol': 'Doctor', 'esEdicion': 'true'},
+                  );
+                  _cargarDatos();
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20.0),
+        _buildSectionHeader(theme, isEs ? 'Operación del consultorio' : 'Clinic operations'),
+        const SizedBox(height: 8.0),
+        Container(
+          decoration: BoxDecoration(
+            color: theme.cardSurface,
+            borderRadius: BorderRadius.circular(12.0),
+            border: Border.all(color: theme.borderColor, width: 1.0),
+          ),
+          child: Column(
+            children: [
+              _buildTile(
+                theme: theme,
+                icon: Icons.biotech_outlined,
+                iconBg: theme.successContainer,
+                iconFg: theme.onSuccessContainer,
+                title: isEs ? 'Estudios y procedimientos en consulta' : 'In-office studies & procedures',
+                subtitle: isEs
+                    ? 'Configura qué estudios realizas y cuántos minutos suman a cada cita'
+                    : 'Configure procedures and additional minutes per appointment',
+                onTap: () {
+                  if (uid.isNotEmpty) DoctorStudiesConfigDialog.show(context, idDoctor: uid);
+                },
+              ),
+              Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
+              _buildTile(
+                theme: theme,
+                icon: Icons.account_balance_wallet_outlined,
+                iconBg: theme.secondaryContainer,
+                iconFg: theme.onSecondaryContainer,
+                title: isEs ? 'Datos de pago (Pago Móvil / Transferencia / Zelle)' : 'Clinic payment methods',
+                subtitle: isEs
+                    ? 'Opcional: cuentas para que el paciente adjunte comprobante'
+                    : 'Optional: payment details for patient receipts',
+                onTap: () {
+                  if (uid.isNotEmpty) DoctorPaymentConfigDialog.show(context, idDoctor: uid);
+                },
+              ),
+              Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
+              _buildTile(
+                theme: theme,
+                icon: (_doctorData?.visibleEnCatalogo ?? true) ? Icons.public_outlined : Icons.visibility_off_outlined,
+                iconBg: theme.surfaceVariant,
+                iconFg: theme.primaryText,
+                title: isEs ? 'Modo Doctor Solo y enlace privado' : 'Solo Doctor Mode & private link',
+                subtitle: (_doctorData?.visibleEnCatalogo ?? true)
+                    ? (isEs ? 'Visible en el catálogo público · Toca para configurar' : 'Visible in public catalog · Tap to configure')
+                    : (isEs ? 'Modo Solo activo (oculto del catálogo)' : 'Solo Mode active (hidden from catalog)'),
+                onTap: () async {
+                  if (uid.isEmpty) return;
+                  await DoctorSoloModeDialog.show(
+                    context,
+                    idDoctor: uid,
+                    initialVisible: _doctorData?.visibleEnCatalogo ?? true,
+                    doctorUsuario: _usuario,
+                    doctorInfo: _doctorData,
+                  );
+                  _cargarDatos();
+                },
+              ),
+              Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
+              _buildTile(
+                theme: theme,
+                icon: Icons.support_agent_rounded,
+                iconBg: theme.infoContainer,
+                iconFg: theme.onInfoContainer,
+                title: isEs ? 'Soporte técnico y reportes' : 'Technical support & bug reports',
+                subtitle: isEs ? 'Envía un ticket o reporte al administrador' : 'Send a support ticket to admin',
+                onTap: () {
+                  if (uid.isEmpty) return;
+                  DoctorSupportDialog.show(
+                    context,
+                    idDoctor: uid,
+                    doctorNombre: _usuario?.nombre ?? (isEs ? 'Doctor/a' : 'Doctor'),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDoctorAiTab({
+    required FlutterFlowTheme theme,
+    required bool isEs,
+  }) {
+    final hasGemini = GeminiAiService.instance.hasKey;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: theme.cardSurface,
+            borderRadius: BorderRadius.circular(12.0),
+            border: Border.all(color: theme.borderColor, width: 1.0),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: theme.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(Icons.auto_awesome_rounded, color: theme.onPrimaryContainer, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isEs ? 'Asistente Clínico con IA (Gemini)' : 'AI Clinical Assistant (Gemini)',
+                          style: theme.titleMd,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          GeminiAiService.instance.activeModelDisplay,
+                          style: theme.bodySm.copyWith(color: theme.secondaryText),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: hasGemini ? theme.successContainer : theme.surfaceVariant,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      hasGemini
+                          ? (isEs ? 'Activo' : 'Active')
+                          : (isEs ? 'Sin clave' : 'Not configured'),
+                      style: theme.labelSm.copyWith(
+                        color: hasGemini ? theme.onSuccessContainer : theme.secondaryText,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: theme.surfaceVariant.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: theme.borderColor),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildAiFeatureBullet(
+                      theme,
+                      Icons.update_rounded,
+                      isEs
+                          ? 'Selección automática del modelo más reciente de Gemini (con respaldo automático si un modelo se retira).'
+                          : 'Automatic latest Gemini model discovery with graceful fallback.',
+                    ),
+                    const SizedBox(height: 8),
+                    _buildAiFeatureBullet(
+                      theme,
+                      Icons.privacy_tip_outlined,
+                      isEs
+                          ? 'Privacidad clínica: anonimiza automáticamente nombre, cédula, teléfono y correo del paciente antes de generar resúmenes.'
+                          : 'Clinical privacy: automatically strips patient PII before generating summaries.',
+                    ),
+                    const SizedBox(height: 8),
+                    _buildAiFeatureBullet(
+                      theme,
+                      Icons.summarize_outlined,
+                      isEs
+                          ? 'Genera resúmenes pre-consulta SOAP, evolución clínica y apoyo de lectura de antecedentes en segundos.'
+                          : 'Generates SOAP pre-consultation summaries and longitudinal clinical recaps.',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    await DoctorGeminiConfigDialog.show(context);
+                    if (mounted) setState(() {});
+                  },
+                  icon: const Icon(Icons.tune_rounded, size: 18),
+                  label: Text(
+                    hasGemini
+                        ? (isEs ? 'Configurar clave y modelo de IA' : 'Configure AI key & model')
+                        : (isEs ? 'Activar asistente de IA (Gemini)' : 'Enable AI assistant (Gemini)'),
+                    style: theme.labelLg.copyWith(color: theme.onPrimary),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: theme.primary,
+                    foregroundColor: theme.onPrimary,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAiFeatureBullet(FlutterFlowTheme theme, IconData icon, String text) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 16, color: theme.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(text, style: theme.bodySm),
+        ),
+      ],
     );
   }
 

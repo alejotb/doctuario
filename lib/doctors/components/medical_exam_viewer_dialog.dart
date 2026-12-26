@@ -6,7 +6,7 @@ import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../services/i18n_service.dart';
 import '../../services/medical_exam_service.dart';
-import '../../services/medical_report_printer_service.dart';
+import '../../services/web_print_helper.dart';
 import 'shared_exam_links_dialog.dart';
 import 'pdf_embed_stub.dart' if (dart.library.html) 'pdf_embed_web.dart';
 
@@ -210,91 +210,30 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
   }
 
   Future<void> _imprimirReporte() async {
-    final fechaStr = widget.examen.fechaEstudio != null
-        ? DateFormat('dd/MM/yyyy').format(widget.examen.fechaEstudio!)
-        : 'No especificada';
-    final targetUrl = _secureUrl ?? widget.examen.archivoUrl;
-    final hallazgos = widget.examen.hallazgos?.trim();
-    final notas = widget.examen.notas?.trim();
-    final textoResumen = [
-      'ESTUDIO: ${widget.examen.titulo ?? "Estudio Clínico"}',
-      'Categoría: ${widget.examen.tipoExamen ?? "General"} • Fecha: $fechaStr',
-      if (hallazgos != null && hallazgos.isNotEmpty) '\nHallazgos:\n$hallazgos',
-      if (notas != null && notas.isNotEmpty && notas != hallazgos) '\nNotas:\n$notas',
-    ].join('\n');
-
-    if (_esPdf && mounted) {
-      setState(() => _ocultarPdfTemporal = true);
-    }
-
-    try {
-      await MedicalReportPrinterService.instance.mostrarReporteImprimible(
-        context: context,
-        tituloDocumento: 'Informe de Estudio Médico',
-        paciente: widget.paciente,
-        doctorUsuario: null,
-        doctorInfo: null,
-        textoLibreInicial: textoResumen,
-        contenidoCuerpo: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'ESTUDIO: ${widget.examen.titulo ?? "Estudio Clínico"}',
-              style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.bold),
+    final isEs = context.isEs;
+    final rawUrl = _secureUrl ?? widget.examen.archivoUrl;
+    if (rawUrl == null || rawUrl.trim().isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isEs
+                  ? 'Este estudio no tiene un archivo adjunto disponible para imprimir.'
+                  : 'This study has no attached file available to print.',
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Categoría: ${widget.examen.tipoExamen ?? "General"} • Fecha: $fechaStr',
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-          if (_esImagen && targetUrl != null && targetUrl.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.network(
-                targetUrl,
-                height: 260,
-                width: double.infinity,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'HALLAZGOS Y CONCLUSIONES:',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _hallazgosActuales.isNotEmpty
-                      ? _hallazgosActuales
-                      : 'Sin observaciones descritas.',
-                  style: const TextStyle(fontSize: 12.5),
-                ),
-              ],
-            ),
+            backgroundColor: FlutterFlowTheme.of(context).error,
           ),
-        ],
-      ),
-      notasPie: 'Documento expedido mediante la plataforma clínica Doctuario / MediConnect.',
-    );
-    } finally {
-      if (_esPdf && mounted) {
-        setState(() => _ocultarPdfTemporal = false);
+        );
       }
+      return;
     }
+
+    final resolved = await MedicalExamService.getSecureExamUrl(rawUrl);
+    await printRawExternalFile(
+      url: resolved,
+      isPdf: _esPdf,
+      title: widget.examen.titulo ?? (isEs ? 'Estudio Médico' : 'Medical Study'),
+    );
   }
 
   @override

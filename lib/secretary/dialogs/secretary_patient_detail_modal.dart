@@ -66,30 +66,37 @@ class SecretaryPatientDetailModal extends StatelessWidget {
   }
 
   Color _colorEstado(String estado) {
-    switch (estado) {
+    switch (estado.toLowerCase()) {
       case 'en_espera':
         return const Color(0xFF0D9488);
       case 'en_consulta':
         return const Color(0xFF0284C7);
       case 'completada':
+      case 'atendida':
         return const Color(0xFF16A34A);
+      case 'ausente':
+      case 'no_asistio':
       case 'cancelada':
         return const Color(0xFFE11D48);
       case 'confirmada':
         return const Color(0xFF4F46E5);
       default:
-        return const Color(0xFFD97706);
+        return const Color(0xFF6366F1);
     }
   }
 
   String _nombreEstado(String estado, bool isEs) {
-    switch (estado) {
+    switch (estado.toLowerCase()) {
       case 'en_espera':
         return isEs ? 'En Sala de Espera' : 'In Waiting Room';
       case 'en_consulta':
         return isEs ? 'En Consulta' : 'In Consultation';
       case 'completada':
+      case 'atendida':
         return isEs ? 'Completada' : 'Completed';
+      case 'ausente':
+      case 'no_asistio':
+        return isEs ? 'Ausente' : 'No-show';
       case 'cancelada':
         return isEs ? 'Cancelada' : 'Cancelled';
       case 'confirmada':
@@ -103,7 +110,7 @@ class SecretaryPatientDetailModal extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
-    final hora = cita.fechaHoraEstimadaActual ?? cita.fechaHora;
+    final hora = (cita.fechaHoraEstimadaActual ?? cita.fechaHora)?.toLocal();
     final horaStr = hora != null
         ? '${hora.hour.toString().padLeft(2, '0')}:${hora.minute.toString().padLeft(2, '0')}'
         : '--:--';

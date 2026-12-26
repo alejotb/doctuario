@@ -57,61 +57,77 @@ class _DoctorPacientesListWidgetState extends State<DoctorPacientesListWidget> {
     super.dispose();
   }
 
-  /// Carga la lista completa de pacientes asociados al doctor
+  /// Carga únicamente los pacientes que han tenido al menos una consulta real con este doctor
   Future<void> _cargarPacientes() async {
     setState(() => _isLoading = true);
+    _conteoCitasPorPaciente.clear();
+    _ultimaCitaPorPaciente.clear();
+    _esPreferencialMap.clear();
+
     try {
       final docClient = DualDatabaseConfig.instance.doctorClient;
 
-      // 1. Obtener todas las citas del doctor
+      // 1. Obtener citas del doctor (solo consultas reales: completadas/atendidas o en_consulta)
       final citas = await CitasTable().queryRows(
         queryFn: (q) => q.eq('id_doctor', widget.idDoctor),
       );
 
-      // 2. Obtener historias clínicas del doctor
+      // 2. Obtener historias clínicas registradas por este doctor
       final historias = await HistoriasClinicasTable().queryRows(
         queryFn: (q) => q.eq('id_doctor', widget.idDoctor),
       );
 
-      // 3. Obtener pacientes registrados directamente en la base privada
-      final pacientesPrivados = await PacientesTable().queryRows(
-        queryFn: (q) => q.eq('id_doctor', widget.idDoctor),
-      );
-
       final Set<String> pacienteIds = {};
-      for (final p in pacientesPrivados) {
-        if (p.id.isNotEmpty && p.id != widget.idDoctor) {
-          pacienteIds.add(p.id);
-        }
-      }
+      final Map<String, Set<String>> citasUnicasContadas = {};
 
       for (final c in citas) {
-        if (c.idPaciente != null &&
-            c.idPaciente!.isNotEmpty &&
-            c.idPaciente != widget.idDoctor) {
-          pacienteIds.add(c.idPaciente!);
-          _conteoCitasPorPaciente[c.idPaciente!] =
-              (_conteoCitasPorPaciente[c.idPaciente!] ?? 0) + 1;
+        final pid = c.idPaciente ?? '';
+        if (pid.isEmpty || pid == widget.idDoctor) continue;
+        final st = (c.estado ?? '').toLowerCase().trim();
+        final esConsultaReal = st == 'completada' || st == 'atendida' || st == 'en_consulta';
+        if (!esConsultaReal) continue;
 
-          final f = c.fechaHora;
-          if (f != null) {
-            final prev = _ultimaCitaPorPaciente[c.idPaciente!];
-            if (prev == null || f.isAfter(prev)) {
-              _ultimaCitaPorPaciente[c.idPaciente!] = f;
-            }
+        pacienteIds.add(pid);
+        citasUnicasContadas.putIfAbsent(pid, () => <String>{}).add(c.id);
+
+        final f = c.fechaHora?.toLocal();
+        if (f != null) {
+          final prev = _ultimaCitaPorPaciente[pid];
+          if (prev == null || f.isAfter(prev)) {
+            _ultimaCitaPorPaciente[pid] = f;
           }
         }
       }
 
       for (final h in historias) {
-        if (h.idPaciente != null &&
-            h.idPaciente!.isNotEmpty &&
-            h.idPaciente != widget.idDoctor) {
-          pacienteIds.add(h.idPaciente!);
+        final pid = h.idPaciente ?? '';
+        if (pid.isEmpty || pid == widget.idDoctor) continue;
+        // Ignorar fichas vacías sin contenido clínico ni cita real
+        final tieneContenido = (h.diagnostico?.trim().isNotEmpty ?? false) ||
+            (h.tratamiento?.trim().isNotEmpty ?? false) ||
+            (h.motivoConsulta?.trim().isNotEmpty ?? false) ||
+            (h.idCita != null && h.idCita!.isNotEmpty);
+        if (!tieneContenido) continue;
+
+        pacienteIds.add(pid);
+        final key = (h.idCita != null && h.idCita!.isNotEmpty) ? h.idCita! : 'hist_${h.id}';
+        citasUnicasContadas.putIfAbsent(pid, () => <String>{}).add(key);
+
+        final f = h.fechaEfectiva;
+        final prev = _ultimaCitaPorPaciente[pid];
+        if (prev == null || f.isAfter(prev)) {
+          _ultimaCitaPorPaciente[pid] = f;
         }
       }
 
-      // 4. Consultar únicamente los pacientes asociados a este doctor (aislamiento estricto)
+      for (final entry in citasUnicasContadas.entries) {
+        _conteoCitasPorPaciente[entry.key] = entry.value.length;
+      }
+
+      // Excluir estrictamente cualquier paciente con 0 consultas reales conmigo
+      pacienteIds.removeWhere((pid) => (_conteoCitasPorPaciente[pid] ?? 0) <= 0);
+
+      // 3. Consultar únicamente los datos de esos pacientes reales
       final Map<String, Map<String, dynamic>> pacienteMap = {};
       if (pacienteIds.isNotEmpty) {
         final idsList = pacienteIds.toList();
@@ -176,7 +192,7 @@ class _DoctorPacientesListWidgetState extends State<DoctorPacientesListWidget> {
           pacienteMap.values.map((d) => UsuariosRow(d)).toList();
       usuarios.removeWhere((u) => u.id == widget.idDoctor);
 
-      // 5. Determinar pacientes preferenciales
+      // 4. Determinar pacientes preferenciales
       for (final u in usuarios) {
         final esPref = await SpecialTreatmentService()
             .esPacientePreferencialDelDoctor(

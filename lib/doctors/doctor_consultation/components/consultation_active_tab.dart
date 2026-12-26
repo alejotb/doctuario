@@ -5,19 +5,25 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/appointment_sync_service.dart';
+import '../../../services/citas_service.dart';
 import '../../../services/clinical_history_service.dart';
 import '../../../services/doctor_consultation_draft_service.dart';
+import '../../../services/doctor_print_template_service.dart';
 import '../../../services/doctor_studies_service.dart';
 import '../../../services/doctor_subscription_service.dart';
 import '../../../services/i18n_service.dart';
 import '../../../services/medical_exam_service.dart';
+import '../../../services/queue_schedule_service.dart';
+import '../../../services/signos_vitales_service.dart';
 import '../../components/medical_exam_viewer_dialog.dart';
 import '../../doctor_agenda_panel/dialogs/medical_print_preview_dialog.dart';
 import '../../doctor_agenda_panel/dialogs/schedule_control_dialog.dart';
 
 /// Pestaña 1: Consulta Actual (Atención de Hoy).
-/// Permite redactar la evolución médica, diagnosticar, prescribir tratamiento,
-/// seleccionar estudios clínicos de la cita, subir resultados al instante y guardar borrador.
+/// Permite redactar la evolución médica, registrar seguimiento horario de signos vitales,
+/// emitir cualquiera de los 6 documentos médicos con vista previa editable, agregar
+/// estudios con recálculo automático de la agenda, subir resultados y guardar borrador.
 class ConsultationActiveTab extends StatefulWidget {
   final String idDoctor;
   final CitasRow cita;
@@ -36,33 +42,67 @@ class ConsultationActiveTab extends StatefulWidget {
   State<ConsultationActiveTab> createState() => _ConsultationActiveTabState();
 }
 
-class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
-  final _motivoCtrl = TextEditingController(), _evolucionCtrl = TextEditingController();
-  final _diagnosticoCtrl = TextEditingController(), _tratamientoCtrl = TextEditingController();
+class _ConsultationActiveTabState extends State<ConsultationActiveTab>
+    with AutomaticKeepAliveClientMixin {
+  final _motivoCtrl = TextEditingController();
+  final _evolucionCtrl = TextEditingController();
+  final _diagnosticoCtrl = TextEditingController();
+  final _tratamientoCtrl = TextEditingController();
   final _textoCompletoCtrl = TextEditingController();
-  final _medicamentosCtrl = TextEditingController(), _tiempoTratamientoCtrl = TextEditingController(), _diasReposoCtrl = TextEditingController();
-  final _paCtrl = TextEditingController(), _fcCtrl = TextEditingController();
-  final _tempCtrl = TextEditingController(), _spo2Ctrl = TextEditingController();
-  final _frCtrl = TextEditingController(), _pesoCtrl = TextEditingController(), _tallaCtrl = TextEditingController();
+  final _medicamentosCtrl = TextEditingController();
+  final _tiempoTratamientoCtrl = TextEditingController();
+  final _diasReposoCtrl = TextEditingController();
+  final _destinatarioCtrl = TextEditingController();
+  final _observacionesDocCtrl = TextEditingController();
+  final _paCtrl = TextEditingController();
+  final _fcCtrl = TextEditingController();
+  final _tempCtrl = TextEditingController();
+  final _spo2Ctrl = TextEditingController();
+  final _frCtrl = TextEditingController();
+  final _glucemiaCtrl = TextEditingController();
+  final _pesoCtrl = TextEditingController();
+  final _tallaCtrl = TextEditingController();
 
-  // Alertas clínicas fijas del paciente (Tarea 3.2)
+  // Alertas clínicas fijas del paciente
   String _tipoSangre = '';
   String _alergias = '';
   String _antecedentes = '';
 
-  // Fecha de caducidad opcional del documento médico (Tarea 3.5)
+  // Estado del documento médico
   DateTime? _fechaValidez;
+  String _reposoUnidad = 'días';
+  late DateTime _reposoInicio;
 
-  List<String> _estudiosDoctor = [], _estudiosSeleccionados = [];
+  // Catálogo de estudios (con duración) y seguimiento horario de vitales
+  DoctoresRow? _doctorInfo;
+  String? _doctorNombre;
+  List<DoctorEstudioConfig> _estudiosConfigDoctor = [];
+  List<String> _estudiosSeleccionados = [];
   List<Map<String, dynamic>> _examenesSubidos = [];
-  bool _isLoading = true, _isSavingDraft = false, _isFinalizing = false, _subiendoArchivo = false, _mostrarEstudios = false;
-  bool _modoTextoCompleto = false, _mostrarDocumentos = false;
-  String _tipoDocumento = 'receta';
+  List<VitalSignReading> _tomasVitales = [];
+  int? _duracionEstimadaMin;
+
+  bool _esConsultaYaFinalizada = false;
+  bool _isLoading = true;
+  bool _isSavingDraft = false;
+  bool _isFinalizing = false;
+  bool _subiendoArchivo = false;
+  bool _recalculandoCola = false;
+  bool _mostrarEstudios = false;
+  bool _modoTextoCompleto = false;
+  bool _mostrarDocumentos = true;
+  String _tipoDocumento = DoctorDocumentTypes.receta;
   Timer? _autoSaveTimer;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
     super.initState();
+    _esConsultaYaFinalizada = CitaEstadoHelper.esFinalizada(widget.cita.estado);
+    _reposoInicio = widget.cita.fechaHora?.toLocal() ?? DateTime.now();
+    _duracionEstimadaMin = widget.cita.duracionMinutos;
     _inicializarDatos();
   }
 
@@ -70,9 +110,24 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   void dispose() {
     _autoSaveTimer?.cancel();
     for (final c in [
-      _motivoCtrl, _evolucionCtrl, _diagnosticoCtrl, _tratamientoCtrl,
-      _textoCompletoCtrl, _medicamentosCtrl, _tiempoTratamientoCtrl, _diasReposoCtrl,
-      _paCtrl, _fcCtrl, _tempCtrl, _spo2Ctrl, _frCtrl, _pesoCtrl, _tallaCtrl,
+      _motivoCtrl,
+      _evolucionCtrl,
+      _diagnosticoCtrl,
+      _tratamientoCtrl,
+      _textoCompletoCtrl,
+      _medicamentosCtrl,
+      _tiempoTratamientoCtrl,
+      _diasReposoCtrl,
+      _destinatarioCtrl,
+      _observacionesDocCtrl,
+      _paCtrl,
+      _fcCtrl,
+      _tempCtrl,
+      _spo2Ctrl,
+      _frCtrl,
+      _glucemiaCtrl,
+      _pesoCtrl,
+      _tallaCtrl,
     ]) {
       c.dispose();
     }
@@ -81,8 +136,11 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
 
   ({double valor, String categoria, Color color})? _calcularImc() {
     final peso = double.tryParse(_pesoCtrl.text.trim().replaceAll(',', '.'));
-    final tallaRaw = double.tryParse(_tallaCtrl.text.trim().replaceAll(',', '.'));
-    if (peso == null || tallaRaw == null || peso <= 0 || tallaRaw <= 0) return null;
+    final tallaRaw =
+        double.tryParse(_tallaCtrl.text.trim().replaceAll(',', '.'));
+    if (peso == null || tallaRaw == null || peso <= 0 || tallaRaw <= 0) {
+      return null;
+    }
     final metros = tallaRaw > 3.0 ? tallaRaw / 100.0 : tallaRaw;
     if (metros <= 0.3 || metros > 2.6) return null;
     final imc = peso / (metros * metros);
@@ -91,7 +149,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     } else if (imc < 25.0) {
       return (valor: imc, categoria: 'Normal', color: const Color(0xFF059669));
     } else if (imc < 30.0) {
-      return (valor: imc, categoria: 'Sobrepeso', color: const Color(0xFFD97706));
+      return (valor: imc, categoria: 'Sobrepeso', color: const Color(0xFF6366F1));
     }
     return (valor: imc, categoria: 'Obesidad', color: const Color(0xFFE11D48));
   }
@@ -104,24 +162,38 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       if (_tempCtrl.text.trim().isNotEmpty) 'T: ${_tempCtrl.text.trim()}',
       if (_spo2Ctrl.text.trim().isNotEmpty) 'SpO2: ${_spo2Ctrl.text.trim()}',
       if (_frCtrl.text.trim().isNotEmpty) 'FR: ${_frCtrl.text.trim()}',
+      if (_glucemiaCtrl.text.trim().isNotEmpty)
+        'Gluc: ${_glucemiaCtrl.text.trim()}',
       if (_pesoCtrl.text.trim().isNotEmpty) 'Peso: ${_pesoCtrl.text.trim()} kg',
-      if (_tallaCtrl.text.trim().isNotEmpty) 'Talla: ${_tallaCtrl.text.trim()} cm',
+      if (_tallaCtrl.text.trim().isNotEmpty)
+        'Talla: ${_tallaCtrl.text.trim()} cm',
       if (imc != null) 'IMC: ${imc.valor.toStringAsFixed(1)} (${imc.categoria})',
     ];
     return parts.join(' | ');
   }
 
   void _programarAutoGuardado() {
-    if (_isLoading || _isFinalizing || DoctorSubscriptionService.instance.isReadOnly) return;
+    if (_isLoading ||
+        _isFinalizing ||
+        _esConsultaYaFinalizada ||
+        DoctorSubscriptionService.instance.isReadOnly) {
+      return;
+    }
     _autoSaveTimer?.cancel();
     _autoSaveTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted && !_isFinalizing && !DoctorSubscriptionService.instance.isReadOnly) {
+      if (mounted &&
+          !_isFinalizing &&
+          !_esConsultaYaFinalizada &&
+          !DoctorSubscriptionService.instance.isReadOnly) {
         _guardarBorradorManual(mostrarSnack: false);
       }
     });
   }
 
-  void _restaurarSignosVitales(ConsultaBorrador? borrador) {
+  void _restaurarSignosVitales(
+    ConsultaBorrador? borrador,
+    HistoriasClinicasRow? historiaExistente,
+  ) {
     if (borrador != null) {
       if (borrador.peso.isNotEmpty) _pesoCtrl.text = borrador.peso;
       if (borrador.talla.isNotEmpty) _tallaCtrl.text = borrador.talla;
@@ -136,24 +208,34 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
         if (t.startsWith('PA:')) _paCtrl.text = t.replaceFirst('PA:', '').trim();
         if (t.startsWith('FC:')) _fcCtrl.text = t.replaceFirst('FC:', '').trim();
         if (t.startsWith('T:')) _tempCtrl.text = t.replaceFirst('T:', '').trim();
-        if (t.startsWith('SpO2:')) _spo2Ctrl.text = t.replaceFirst('SpO2:', '').trim();
-        if (t.startsWith('FR:') && _frCtrl.text.isEmpty) _frCtrl.text = t.replaceFirst('FR:', '').trim();
+        if (t.startsWith('SpO2:')) {
+          _spo2Ctrl.text = t.replaceFirst('SpO2:', '').trim();
+        }
+        if (t.startsWith('FR:') && _frCtrl.text.isEmpty) {
+          _frCtrl.text = t.replaceFirst('FR:', '').trim();
+        }
+        if (t.startsWith('Gluc:') && _glucemiaCtrl.text.isEmpty) {
+          _glucemiaCtrl.text = t.replaceFirst('Gluc:', '').trim();
+        }
         if (t.startsWith('Peso:') && _pesoCtrl.text.isEmpty) {
           _pesoCtrl.text = t.replaceFirst('Peso:', '').replaceAll('kg', '').trim();
         }
         if (t.startsWith('Talla:') && _tallaCtrl.text.isEmpty) {
-          _tallaCtrl.text = t.replaceFirst('Talla:', '').replaceAll('cm', '').trim();
+          _tallaCtrl.text =
+              t.replaceFirst('Talla:', '').replaceAll('cm', '').trim();
         }
       }
       return;
     }
-    final rawSignos = widget.cita.signosVitales;
+
+    final rawSignos = historiaExistente?.signosVitales ?? widget.cita.signosVitales;
     if (rawSignos is Map) {
       _paCtrl.text = rawSignos['pa']?.toString() ?? '';
       _fcCtrl.text = rawSignos['fc']?.toString() ?? '';
       _tempCtrl.text = rawSignos['temp']?.toString() ?? '';
       _spo2Ctrl.text = rawSignos['spo2']?.toString() ?? '';
       _frCtrl.text = rawSignos['fr']?.toString() ?? '';
+      _glucemiaCtrl.text = rawSignos['glucemia']?.toString() ?? '';
       _pesoCtrl.text = rawSignos['peso']?.toString() ?? '';
       _tallaCtrl.text = rawSignos['talla']?.toString() ?? '';
       return;
@@ -163,9 +245,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       try {
         final d = jsonDecode(notas);
         if (d is Map) {
-          _paCtrl.text = d['pa']?.toString() ?? ''; _fcCtrl.text = d['fc']?.toString() ?? '';
-          _tempCtrl.text = d['temp']?.toString() ?? ''; _spo2Ctrl.text = d['spo2']?.toString() ?? '';
+          _paCtrl.text = d['pa']?.toString() ?? '';
+          _fcCtrl.text = d['fc']?.toString() ?? '';
+          _tempCtrl.text = d['temp']?.toString() ?? '';
+          _spo2Ctrl.text = d['spo2']?.toString() ?? '';
           _frCtrl.text = d['fr']?.toString() ?? '';
+          _glucemiaCtrl.text = d['glucemia']?.toString() ?? '';
           _pesoCtrl.text = d['peso']?.toString() ?? '';
           _tallaCtrl.text = d['talla']?.toString() ?? '';
         }
@@ -176,7 +261,8 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   Future<void> _cargarAlertasPaciente() async {
     _tipoSangre = widget.paciente?.data['tipo_sangre']?.toString().trim() ?? '';
     _alergias = widget.paciente?.data['alergias']?.toString().trim() ?? '';
-    _antecedentes = widget.paciente?.data['antecedentes']?.toString().trim() ?? '';
+    _antecedentes =
+        widget.paciente?.data['antecedentes']?.toString().trim() ?? '';
     final pacId = widget.cita.idPaciente ?? widget.paciente?.id;
     if (pacId == null || pacId.isEmpty) return;
     try {
@@ -268,8 +354,10 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   controller: antecedentesCtrl,
                   maxLines: 3,
                   decoration: const InputDecoration(
-                    labelText: 'Antecedentes Patológicos / Crónicos / Quirúrgicos',
-                    hintText: 'Ej. HTA controlada, Diabetes tipo 2, Apendicectomía...',
+                    labelText:
+                        'Antecedentes Patológicos / Crónicos / Quirúrgicos',
+                    hintText:
+                        'Ej. HTA controlada, Diabetes tipo 2, Apendicectomía...',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -313,7 +401,8 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('No se pudieron guardar las alertas: $e'),
+                              content:
+                                  Text('No se pudieron guardar las alertas: $e'),
                               backgroundColor: Colors.redAccent,
                             ),
                           );
@@ -321,8 +410,8 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                       }
                     },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
-                foregroundColor: Colors.white,
+                backgroundColor: dlgTheme.primary,
+                foregroundColor: dlgTheme.onPrimary,
               ),
               child: const Text('Guardar'),
             ),
@@ -334,65 +423,218 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
 
   Future<void> _inicializarDatos() async {
     setState(() => _isLoading = true);
-    await DoctorSubscriptionService.instance.verificarEstadoDoctor(idDoctor: widget.idDoctor);
+    await DoctorSubscriptionService.instance
+        .verificarEstadoDoctor(idDoctor: widget.idDoctor);
     await _cargarAlertasPaciente();
-    final configs = await DoctorStudiesService.instance.obtenerEstudiosConfigurados(widget.idDoctor);
-    final activos = configs.where((c) => c.activo).map((c) => c.titulo).toList();
-    _estudiosDoctor = activos.isNotEmpty ? activos : [
-      'Hemograma Completo', 'Perfil Lipídico', 'Química Sanguínea',
-      'Ecografía Abdominal', 'Radiografía de Tórax', 'Electrocardiograma (ECG)',
-    ];
 
-    final borrador = await DoctorConsultationDraftService.instance.obtenerBorrador(widget.cita.id);
+    // Perfil del doctor para previsualización/impresión real
+    try {
+      final docRows = await DoctoresTable().queryRows(
+        queryFn: (q) => q.eq('id', widget.idDoctor).limit(1),
+      );
+      if (docRows.isNotEmpty) _doctorInfo = docRows.first;
+      final usrRows = await UsuariosTable().queryRows(
+        queryFn: (q) => q.eq('id', widget.idDoctor).limit(1),
+      );
+      if (usrRows.isNotEmpty) _doctorNombre = usrRows.first.nombre;
+    } catch (_) {}
+
+    // Catálogo de estudios conservando la duración configurada de cada uno
+    final configs = await DoctorStudiesService.instance
+        .obtenerEstudiosConfigurados(widget.idDoctor);
+    final activos = configs.where((c) => c.activo).toList();
+    _estudiosConfigDoctor = activos.isNotEmpty
+        ? activos
+        : [
+            DoctorEstudioConfig(
+                id: 'def_1',
+                titulo: 'Hemograma Completo',
+                categoria: 'Laboratorio',
+                duracionMinutos: 15),
+            DoctorEstudioConfig(
+                id: 'def_2',
+                titulo: 'Perfil Lipídico',
+                categoria: 'Laboratorio',
+                duracionMinutos: 15),
+            DoctorEstudioConfig(
+                id: 'def_3',
+                titulo: 'Química Sanguínea',
+                categoria: 'Laboratorio',
+                duracionMinutos: 15),
+            DoctorEstudioConfig(
+                id: 'def_4',
+                titulo: 'Ecografía Abdominal',
+                categoria: 'Imagenología',
+                duracionMinutos: 25),
+            DoctorEstudioConfig(
+                id: 'def_5',
+                titulo: 'Radiografía de Tórax',
+                categoria: 'Imagenología',
+                duracionMinutos: 20),
+            DoctorEstudioConfig(
+                id: 'def_6',
+                titulo: 'Electrocardiograma (ECG)',
+                categoria: 'Cardiología',
+                duracionMinutos: 20),
+          ];
+
+    // Cargar historia clínica ya registrada para esta cita (si existe)
+    final historiaExistente =
+        await ClinicalHistoryService().obtenerHistoriaPorCita(widget.cita.id);
+    final borrador = _esConsultaYaFinalizada
+        ? null
+        : await DoctorConsultationDraftService.instance
+            .obtenerBorrador(widget.cita.id);
+
     if (borrador != null && borrador.tieneContenido) {
-      _motivoCtrl.text = borrador.motivo; _evolucionCtrl.text = borrador.evolucion;
-      _diagnosticoCtrl.text = borrador.diagnostico; _tratamientoCtrl.text = borrador.tratamiento;
+      _motivoCtrl.text = borrador.motivo;
+      _evolucionCtrl.text = borrador.evolucion;
+      _diagnosticoCtrl.text = borrador.diagnostico;
+      _tratamientoCtrl.text = borrador.tratamiento;
       _textoCompletoCtrl.text = borrador.textoCompleto;
       _medicamentosCtrl.text = borrador.medicamentos;
       _tiempoTratamientoCtrl.text = borrador.tiempoTratamiento;
       _diasReposoCtrl.text = borrador.diasReposo;
       _modoTextoCompleto = borrador.modoTextoCompleto;
-      _tipoDocumento = borrador.tipoDocumento;
+      _tipoDocumento = DoctorDocumentTypes.all.contains(borrador.tipoDocumento)
+          ? borrador.tipoDocumento
+          : DoctorDocumentTypes.receta;
       if (borrador.fechaValidez != null && borrador.fechaValidez!.isNotEmpty) {
         _fechaValidez = DateTime.tryParse(borrador.fechaValidez!)?.toLocal();
       }
       _estudiosSeleccionados = List.from(borrador.estudiosSeleccionados);
       _examenesSubidos = List.from(borrador.examenesSubidos);
+    } else if (historiaExistente != null) {
+      final extras = historiaExistente.datosHistoriaJson is Map
+          ? Map<String, dynamic>.from(historiaExistente.datosHistoriaJson as Map)
+          : <String, dynamic>{};
+      _motivoCtrl.text =
+          historiaExistente.motivoConsulta ?? widget.cita.motivo ?? '';
+      _evolucionCtrl.text = historiaExistente.sintomas ?? '';
+      _diagnosticoCtrl.text = historiaExistente.diagnostico ?? '';
+      _tratamientoCtrl.text = historiaExistente.tratamiento ?? '';
+      _modoTextoCompleto = extras['modo_texto_completo'] == true;
+      if (_modoTextoCompleto) {
+        _textoCompletoCtrl.text = historiaExistente.sintomas ?? '';
+      }
+      _medicamentosCtrl.text = extras['medicamentos']?.toString() ?? '';
+      _tiempoTratamientoCtrl.text =
+          extras['tiempo_tratamiento']?.toString() ?? '';
+      _diasReposoCtrl.text = extras['dias_reposo']?.toString() ?? '';
+      if (extras['reposo_unidad'] != null &&
+          DoctorDocumentTypes.unidadesReposo
+              .contains(extras['reposo_unidad'].toString())) {
+        _reposoUnidad = extras['reposo_unidad'].toString();
+      }
+      if (extras['valido_hasta'] != null) {
+        _fechaValidez =
+            DateTime.tryParse(extras['valido_hasta'].toString())?.toLocal();
+      }
+      if (extras['estudios_solicitados'] is List) {
+        _estudiosSeleccionados = (extras['estudios_solicitados'] as List)
+            .map((e) => e.toString())
+            .toList();
+      }
     } else {
       _motivoCtrl.text = widget.cita.motivo ?? 'Consulta Médica';
     }
-    _restaurarSignosVitales(borrador);
 
+    // Restaurar estudios aplicados directamente en la cita (si se agregaron desde la agenda)
+    if (widget.cita.estudiosAplicadosJson is List) {
+      for (final item in (widget.cita.estudiosAplicadosJson as List)) {
+        final s = item?.toString().trim() ?? '';
+        if (s.isNotEmpty &&
+            !_estudiosSeleccionados
+                .any((e) => e.toLowerCase() == s.toLowerCase())) {
+          _estudiosSeleccionados.add(s);
+        }
+      }
+    }
+
+    _restaurarSignosVitales(borrador, historiaExistente);
+
+    // Cargar seguimiento horario de signos vitales de esta consulta
     try {
-      final examenesDb = await MedicalExamService().obtenerExamenesPorCita(widget.cita.id);
+      _tomasVitales = await SignosVitalesService.instance.obtenerTomasPorCita(
+        idCita: widget.cita.id,
+        fallbackCitaSignosJson: widget.cita.signosVitales,
+        idPaciente: widget.cita.idPaciente ?? '',
+        idDoctor: widget.idDoctor,
+      );
+    } catch (_) {}
+
+    // Cargar exámenes subidos vinculados a la cita
+    try {
+      final examenesDb =
+          await MedicalExamService().obtenerExamenesPorCita(widget.cita.id);
       for (final ex in examenesDb) {
         if (!_examenesSubidos.any((e) => e['id'] == ex.id)) {
-          _examenesSubidos.add({'id': ex.id, 'titulo': ex.titulo ?? 'Estudio', 'tipo_examen': ex.tipoExamen ?? 'General', 'archivo_url': ex.archivoUrl ?? '', 'formato': ex.formato ?? 'pdf'});
-          if (ex.tipoExamen != null && !_estudiosSeleccionados.contains(ex.tipoExamen)) _estudiosSeleccionados.add(ex.tipoExamen!);
+          _examenesSubidos.add({
+            'id': ex.id,
+            'titulo': ex.titulo ?? 'Estudio',
+            'tipo_examen': ex.tipoExamen ?? 'General',
+            'archivo_url': ex.archivoUrl ?? '',
+            'formato': ex.formato ?? 'pdf',
+          });
+          if (ex.tipoExamen != null &&
+              !_estudiosSeleccionados.any(
+                  (e) => e.toLowerCase() == ex.tipoExamen!.toLowerCase())) {
+            _estudiosSeleccionados.add(ex.tipoExamen!);
+          }
         }
       }
     } catch (_) {}
 
     for (final c in [
-      _motivoCtrl, _evolucionCtrl, _diagnosticoCtrl, _tratamientoCtrl,
-      _textoCompletoCtrl, _medicamentosCtrl, _tiempoTratamientoCtrl, _diasReposoCtrl,
-      _paCtrl, _fcCtrl, _tempCtrl, _spo2Ctrl, _frCtrl, _pesoCtrl, _tallaCtrl,
+      _motivoCtrl,
+      _evolucionCtrl,
+      _diagnosticoCtrl,
+      _tratamientoCtrl,
+      _textoCompletoCtrl,
+      _medicamentosCtrl,
+      _tiempoTratamientoCtrl,
+      _diasReposoCtrl,
+      _destinatarioCtrl,
+      _observacionesDocCtrl,
+      _paCtrl,
+      _fcCtrl,
+      _tempCtrl,
+      _spo2Ctrl,
+      _frCtrl,
+      _glucemiaCtrl,
+      _pesoCtrl,
+      _tallaCtrl,
     ]) {
       c.addListener(_programarAutoGuardado);
     }
-    _pesoCtrl.addListener(() { if (mounted) setState(() {}); });
-    _tallaCtrl.addListener(() { if (mounted) setState(() {}); });
+    _pesoCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
+    _tallaCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
 
     if (mounted) {
       setState(() {
-        _mostrarEstudios = _estudiosSeleccionados.isNotEmpty || _examenesSubidos.isNotEmpty;
-        _mostrarDocumentos = _medicamentosCtrl.text.trim().isNotEmpty || _diasReposoCtrl.text.trim().isNotEmpty || _fechaValidez != null;
+        _mostrarEstudios =
+            _estudiosSeleccionados.isNotEmpty || _examenesSubidos.isNotEmpty;
         _isLoading = false;
       });
     }
   }
 
   Future<void> _guardarBorradorManual({bool mostrarSnack = true}) async {
+    if (_esConsultaYaFinalizada) {
+      if (mostrarSnack && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+                'Esta consulta ya fue finalizada. Usa "Actualizar historia" para guardar cambios sin alterar su fecha.'),
+          ),
+        );
+      }
+      return;
+    }
     if (DoctorSubscriptionService.instance.isReadOnly) {
       if (mostrarSnack && mounted) {
         DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context);
@@ -404,10 +646,15 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     final vitalsStr = _construirCadenaVitales();
 
     await DoctorConsultationDraftService.instance.guardarBorrador(
-      idCita: widget.cita.id, idPaciente: widget.cita.idPaciente, idDoctor: widget.idDoctor,
-      motivo: _motivoCtrl.text.trim(), evolucion: _evolucionCtrl.text.trim(),
-      diagnostico: _diagnosticoCtrl.text.trim(), tratamiento: _tratamientoCtrl.text.trim(),
-      signosVitales: vitalsStr, estudiosSeleccionados: _estudiosSeleccionados,
+      idCita: widget.cita.id,
+      idPaciente: widget.cita.idPaciente,
+      idDoctor: widget.idDoctor,
+      motivo: _motivoCtrl.text.trim(),
+      evolucion: _evolucionCtrl.text.trim(),
+      diagnostico: _diagnosticoCtrl.text.trim(),
+      tratamiento: _tratamientoCtrl.text.trim(),
+      signosVitales: vitalsStr,
+      estudiosSeleccionados: _estudiosSeleccionados,
       examenesSubidos: _examenesSubidos,
       modoTextoCompleto: _modoTextoCompleto,
       textoCompleto: _textoCompletoCtrl.text.trim(),
@@ -424,12 +671,340 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     if (mounted) {
       setState(() => _isSavingDraft = false);
       if (mostrarSnack) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('💾 Borrador guardado exitosamente. Puedes salir y continuar luego.'),
-          backgroundColor: Color(0xFF0284C7), duration: Duration(seconds: 2),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: const Text(
+              'Borrador guardado. Esta consulta permanece pendiente hasta que la finalices.'),
+          backgroundColor: FlutterFlowTheme.of(context).primary,
+          duration: const Duration(seconds: 2),
         ));
       }
     }
+  }
+
+  /// Sincroniza estudios seleccionados con la tabla `citas`, actualiza duración y empuja citas posteriores.
+  Future<void> _sincronizarEstudiosYCascada() async {
+    if (_recalculandoCola || DoctorSubscriptionService.instance.isReadOnly) {
+      return;
+    }
+    setState(() => _recalculandoCola = true);
+    try {
+      final result =
+          await QueueScheduleService.instance.sincronizarEstudiosYDuracionCita(
+        idDoctor: widget.idDoctor,
+        cita: widget.cita,
+        titulosEstudiosSeleccionados: _estudiosSeleccionados,
+        catalogoDoctor: _estudiosConfigDoctor,
+        notificarPacientes: true,
+      );
+      if (!mounted) return;
+      setState(() {
+        _duracionEstimadaMin = result.nuevaDuracion;
+        _recalculandoCola = false;
+      });
+      final isEs = context.isEs;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.citasDesplazadas > 0
+                ? (isEs
+                    ? 'Duración recalculada a ${result.nuevaDuracion} min · Se reajustaron ${result.citasDesplazadas} citas posteriores.'
+                    : 'Duration updated to ${result.nuevaDuracion} min · ${result.citasDesplazadas} later appointments shifted.')
+                : (isEs
+                    ? 'Duración estimada de esta consulta actualizada a ${result.nuevaDuracion} min.'
+                    : 'Estimated visit duration updated to ${result.nuevaDuracion} min.'),
+          ),
+          backgroundColor: FlutterFlowTheme.of(context).secondary,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    } catch (_) {
+      if (mounted) setState(() => _recalculandoCola = false);
+    }
+  }
+
+  /// Abre el modal para registrar una nueva toma horaria de signos vitales con medicamento/nota.
+  Future<void> _abrirDialogoTomaHoraria() async {
+    if (DoctorSubscriptionService.instance.isReadOnly) {
+      DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context);
+      return;
+    }
+    final pacId = widget.cita.idPaciente ?? widget.paciente?.id ?? '';
+    if (pacId.isEmpty) return;
+
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final pa = TextEditingController(text: _paCtrl.text.trim());
+    final fc = TextEditingController(text: _fcCtrl.text.trim());
+    final fr = TextEditingController(text: _frCtrl.text.trim());
+    final temp = TextEditingController(text: _tempCtrl.text.trim());
+    final spo2 = TextEditingController(text: _spo2Ctrl.text.trim());
+    final gluc = TextEditingController(text: _glucemiaCtrl.text.trim());
+    final nota = TextEditingController();
+    TimeOfDay horaSel = TimeOfDay.now();
+    bool guardando = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDlg) => AlertDialog(
+          backgroundColor: theme.cardSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: theme.borderColor),
+          ),
+          title: Row(
+            children: [
+              Icon(Icons.schedule_rounded, color: theme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isEs
+                      ? 'Registrar toma horaria de vitales'
+                      : 'Log hourly vital signs reading',
+                  style: theme.headlineMd,
+                ),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isEs
+                        ? 'Registra múltiples controles durante la consulta para evaluar respuesta a medicamentos o estabilización.'
+                        : 'Log multiple timestamped readings during the visit to track medication response and stabilization.',
+                    style: theme.bodySm,
+                  ),
+                  const SizedBox(height: 12),
+                  InkWell(
+                    onTap: () async {
+                      final picked = await showTimePicker(
+                        context: context,
+                        initialTime: horaSel,
+                      );
+                      if (picked != null) setDlg(() => horaSel = picked);
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: theme.surfaceVariant,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: theme.borderColor),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.access_time_rounded,
+                              size: 18, color: theme.primary),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${isEs ? "Hora de la toma" : "Reading time"}: ${horaSel.format(context)}',
+                            style: theme.labelLg,
+                          ),
+                          const Spacer(),
+                          Text(
+                            isEs ? 'Cambiar' : 'Change',
+                            style:
+                                theme.labelSm.copyWith(color: theme.primary),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: pa,
+                          decoration: InputDecoration(
+                            labelText: isEs ? 'PA (mmHg)' : 'BP (mmHg)',
+                            hintText: '120/80',
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: fc,
+                          decoration: InputDecoration(
+                            labelText: isEs ? 'FC (lpm)' : 'HR (bpm)',
+                            hintText: '78',
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: temp,
+                          decoration: const InputDecoration(
+                            labelText: 'Temp (°C)',
+                            hintText: '36.6',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: spo2,
+                          decoration: const InputDecoration(
+                            labelText: 'SpO₂ (%)',
+                            hintText: '98',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: fr,
+                          decoration: InputDecoration(
+                            labelText: isEs ? 'FR (rpm)' : 'RR (rpm)',
+                            hintText: '16',
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: gluc,
+                          decoration: InputDecoration(
+                            labelText:
+                                isEs ? 'Glucemia (mg/dL)' : 'Glucose (mg/dL)',
+                            hintText: '110',
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: nota,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      labelText: isEs
+                          ? 'Medicamento administrado / Observación clínica'
+                          : 'Medication given / Clinical note',
+                      hintText: isEs
+                          ? 'Ej: 30 min post Captopril 25mg SL · Paciente refiere mejoría'
+                          : 'E.g., 30 min post Captopril 25mg SL · Patient feeling better',
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: guardando ? null : () => Navigator.pop(ctx),
+              child: Text(isEs ? 'Cancelar' : 'Cancel'),
+            ),
+            ElevatedButton.icon(
+              onPressed: guardando
+                  ? null
+                  : () async {
+                      setDlg(() => guardando = true);
+                      final now = DateTime.now();
+                      final fechaToma = DateTime(
+                        now.year,
+                        now.month,
+                        now.day,
+                        horaSel.hour,
+                        horaSel.minute,
+                      );
+                      final imc = _calcularImc();
+                      final creada =
+                          await SignosVitalesService.instance.registrarToma(
+                        idPaciente: pacId,
+                        idDoctor: widget.idDoctor,
+                        idCita: widget.cita.id,
+                        fechaRegistro: fechaToma,
+                        pa: pa.text.trim(),
+                        fc: fc.text.trim(),
+                        fr: fr.text.trim(),
+                        temp: temp.text.trim(),
+                        spo2: spo2.text.trim(),
+                        glucemia: gluc.text.trim(),
+                        peso: _pesoCtrl.text.trim(),
+                        talla: _tallaCtrl.text.trim(),
+                        imc: imc != null
+                            ? '${imc.valor.toStringAsFixed(1)} (${imc.categoria})'
+                            : null,
+                        medicamentoONota: nota.text.trim(),
+                      );
+                      if (mounted) {
+                        setState(() {
+                          if (pa.text.trim().isNotEmpty) {
+                            _paCtrl.text = pa.text.trim();
+                          }
+                          if (fc.text.trim().isNotEmpty) {
+                            _fcCtrl.text = fc.text.trim();
+                          }
+                          if (fr.text.trim().isNotEmpty) {
+                            _frCtrl.text = fr.text.trim();
+                          }
+                          if (temp.text.trim().isNotEmpty) {
+                            _tempCtrl.text = temp.text.trim();
+                          }
+                          if (spo2.text.trim().isNotEmpty) {
+                            _spo2Ctrl.text = spo2.text.trim();
+                          }
+                          if (gluc.text.trim().isNotEmpty) {
+                            _glucemiaCtrl.text = gluc.text.trim();
+                          }
+                          if (creada != null) {
+                            _tomasVitales = [..._tomasVitales, creada]
+                              ..sort((a, b) =>
+                                  a.fechaRegistro.compareTo(b.fechaRegistro));
+                          }
+                        });
+                      }
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.primary,
+                foregroundColor: theme.onPrimary,
+              ),
+              icon: const Icon(Icons.add_task_rounded, size: 17),
+              label: Text(isEs ? 'Guardar toma' : 'Save reading'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    pa.dispose();
+    fc.dispose();
+    fr.dispose();
+    temp.dispose();
+    spo2.dispose();
+    gluc.dispose();
+    nota.dispose();
   }
 
   Future<void> _subirArchivoParaEstudio(String nombreEstudio) async {
@@ -441,30 +1016,48 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     }
     final pacId = widget.cita.idPaciente;
     if (pacId == null || pacId.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No hay paciente asociado para guardar el examen.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content:
+              Text('No hay paciente asociado para guardar el examen.')));
       return;
     }
 
     try {
       final res = await FilePicker.platform.pickFiles(
-        type: FileType.custom, allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'dcm', 'dicom'], withData: true,
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'dcm', 'dicom'],
+        withData: true,
       );
-      if (res == null || res.files.isEmpty || res.files.first.bytes == null) return;
+      if (res == null || res.files.isEmpty || res.files.first.bytes == null) {
+        return;
+      }
 
       setState(() => _subiendoArchivo = true);
       final file = res.files.first;
+      final fechaCita = widget.cita.fechaHora?.toLocal() ?? DateTime.now();
 
       final nuevoExamen = await MedicalExamService().subirExamen(
-        idPaciente: pacId, subidoPorUsuarioId: widget.idDoctor, idDoctor: widget.idDoctor, idCita: widget.cita.id,
-        titulo: '$nombreEstudio - ${file.name}', tipoExamen: nombreEstudio, fileName: file.name,
-        fileBytes: file.bytes!, fechaEstudio: DateTime.now(), estadoInicial: 'revisado',
-        notas: 'Realizado en consulta del ${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}',
+        idPaciente: pacId,
+        subidoPorUsuarioId: widget.idDoctor,
+        idDoctor: widget.idDoctor,
+        idCita: widget.cita.id,
+        titulo: '$nombreEstudio - ${file.name}',
+        tipoExamen: nombreEstudio,
+        fileName: file.name,
+        fileBytes: file.bytes!,
+        fechaEstudio: fechaCita,
+        estadoInicial: 'revisado',
+        notas:
+            'Realizado en consulta del ${DateFormat('dd/MM/yyyy').format(fechaCita)}',
       );
 
       setState(() {
         _examenesSubidos.add({
-          'id': nuevoExamen.id, 'titulo': nuevoExamen.titulo ?? nombreEstudio,
-          'tipo_examen': nombreEstudio, 'archivo_url': nuevoExamen.archivoUrl ?? '', 'formato': nuevoExamen.formato ?? 'pdf',
+          'id': nuevoExamen.id,
+          'titulo': nuevoExamen.titulo ?? nombreEstudio,
+          'tipo_examen': nombreEstudio,
+          'archivo_url': nuevoExamen.archivoUrl ?? '',
+          'formato': nuevoExamen.formato ?? 'pdf',
         });
         _subiendoArchivo = false;
       });
@@ -472,18 +1065,22 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       await _guardarBorradorManual(mostrarSnack: false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('✅ $nombreEstudio subido y vinculado a esta consulta.'), backgroundColor: const Color(0xFF10B981),
+          content: Text('$nombreEstudio subido y vinculado a esta consulta.'),
+          backgroundColor: const Color(0xFF059669),
         ));
       }
     } catch (e) {
       if (mounted) {
         setState(() => _subiendoArchivo = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al subir examen: $e'), backgroundColor: Colors.red));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Error al subir examen: $e'),
+            backgroundColor: Colors.red));
       }
     }
   }
 
-  Future<void> _eliminarEstudio(String nombreEstudio, Map<String, dynamic> examen) async {
+  Future<void> _eliminarEstudio(
+      String nombreEstudio, Map<String, dynamic> examen) async {
     if (DoctorSubscriptionService.instance.isReadOnly) {
       if (mounted) {
         DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context);
@@ -505,9 +1102,14 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
           style: theme.bodyMd,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: theme.error, foregroundColor: Colors.white, elevation: 0),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: theme.error,
+                foregroundColor: Colors.white,
+                elevation: 0),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Eliminar'),
           ),
@@ -527,84 +1129,136 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       if (!mounted) return;
       setState(() {
         _examenesSubidos.removeWhere((e) => e['id'] == examen['id']);
-        _estudiosSeleccionados.removeWhere((e) => e.toLowerCase() == nombreEstudio.toLowerCase());
+        _estudiosSeleccionados
+            .removeWhere((e) => e.toLowerCase() == nombreEstudio.toLowerCase());
       });
       await _guardarBorradorManual(mostrarSnack: false);
+      await _sincronizarEstudiosYCascada();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Estudio "$nombreEstudio" eliminado.'), backgroundColor: theme.secondaryText),
+          SnackBar(
+              content: Text('Estudio "$nombreEstudio" eliminado.'),
+              backgroundColor: theme.secondaryText),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al eliminar estudio: $e'), backgroundColor: theme.error),
+          SnackBar(
+              content: Text('Error al eliminar estudio: $e'),
+              backgroundColor: theme.error),
         );
       }
     }
   }
 
-  String get _tituloDocumentoActual {
-    switch (_tipoDocumento) {
-      case 'orden':
-        return 'Orden Médica (Estudios / Laboratorio)';
-      case 'reposo':
-        return 'Reposo Médico / Constancia';
-      case 'interconsulta':
-        return 'Interconsulta / Derivación Médica';
-      case 'receta':
-      default:
-        return 'Receta Médica y Plan de Tratamiento';
-    }
-  }
-
-  void _abrirVistaPreviaDocumento() {
+  Future<void> _abrirVistaPreviaDocumento({String? tipoOverride}) async {
+    final isEs = context.isEs;
+    final tipo = tipoOverride ?? _tipoDocumento;
     final diag = _modoTextoCompleto
-        ? (_textoCompletoCtrl.text.trim().isNotEmpty ? _textoCompletoCtrl.text.trim().split('\n').first : '')
+        ? (_textoCompletoCtrl.text.trim().isNotEmpty
+            ? _textoCompletoCtrl.text.trim().split('\n').first
+            : '')
         : _diagnosticoCtrl.text.trim();
     final trat = _tratamientoCtrl.text.trim();
     final meds = _medicamentosCtrl.text.trim();
-    final estudiosTxt = _estudiosSeleccionados.isNotEmpty ? 'Estudios solicitados: ${_estudiosSeleccionados.join(', ')}' : '';
+    final obs = _observacionesDocCtrl.text.trim();
+    final dest = _destinatarioCtrl.text.trim();
+    final mot = _motivoCtrl.text.trim();
+    final evo = _modoTextoCompleto
+        ? _textoCompletoCtrl.text.trim()
+        : _evolucionCtrl.text.trim();
+    final vitalsStr = _construirCadenaVitales();
+    final examenYVit = [
+      if (vitalsStr.isNotEmpty) vitalsStr,
+      if (evo.isNotEmpty) evo,
+    ].join('\n');
+    final estudiosTxt = _estudiosSeleccionados.isNotEmpty
+        ? _estudiosSeleccionados.map((e) => '• $e').join('\n')
+        : '';
 
-    String contenido = '';
-    if (_tipoDocumento == 'orden') {
-      contenido = [if (estudiosTxt.isNotEmpty) estudiosTxt, if (trat.isNotEmpty) trat, if (_modoTextoCompleto && _textoCompletoCtrl.text.trim().isNotEmpty) _textoCompletoCtrl.text.trim()].join('\n\n');
-    } else if (_tipoDocumento == 'reposo') {
-      final dias = _diasReposoCtrl.text.trim();
-      contenido = [
-        if (dias.isNotEmpty) 'Se indica reposo médico por $dias días.',
-        if (diag.isNotEmpty) 'Diagnóstico: $diag',
-        if (trat.isNotEmpty) trat,
-      ].join('\n\n');
-    } else {
-      contenido = _modoTextoCompleto
-          ? _textoCompletoCtrl.text.trim()
-          : [if (trat.isNotEmpty) trat, if (estudiosTxt.isNotEmpty) estudiosTxt].join('\n\n');
+    final String contenidoLimpio;
+    switch (tipo) {
+      case DoctorDocumentTypes.orden:
+        contenidoLimpio = [
+          if (estudiosTxt.isNotEmpty) estudiosTxt,
+          if (obs.isNotEmpty) obs,
+        ].join('\n\n');
+        break;
+      case DoctorDocumentTypes.reposo:
+        contenidoLimpio = obs.isNotEmpty ? obs : trat;
+        break;
+      case DoctorDocumentTypes.constancia:
+        contenidoLimpio = obs.isNotEmpty
+            ? obs
+            : 'Se hace constar que el(la) paciente asistió a consulta médica en la fecha indicada${mot.isNotEmpty ? " por motivo de: $mot" : ""}.';
+        break;
+      case DoctorDocumentTypes.informe:
+        contenidoLimpio = trat.isNotEmpty ? trat : obs;
+        break;
+      case DoctorDocumentTypes.interconsulta:
+        contenidoLimpio = [
+          if (evo.isNotEmpty) evo,
+          if (obs.isNotEmpty) obs,
+        ].join('\n\n');
+        break;
+      case DoctorDocumentTypes.receta:
+      default:
+        contenidoLimpio = obs.isNotEmpty
+            ? obs
+            : (trat.isNotEmpty && trat != meds ? trat : '');
+        break;
     }
 
-    MedicalPrintPreviewDialog.show(
+    await MedicalPrintPreviewDialog.show(
       context,
-      tituloDocumento: _tituloDocumentoActual,
-      doctorNombre: 'Doctor',
+      tituloDocumento: DoctorDocumentTypes.title(tipo, isEs: isEs),
+      tipoDocumento: tipo,
+      idDoctor: widget.idDoctor,
+      idCita: widget.cita.id,
+      doctorNombre: _doctorNombre ?? 'Médico Tratante',
+      doctorEspecialidad: _doctorInfo?.especialidad,
+      doctorLogoUrl: _doctorInfo?.logoUrl,
+      doctorColegiatura: _doctorInfo?.nroColegiatura,
       pacienteNombre: widget.paciente?.nombre ?? 'Paciente',
       pacienteIdentificacion: widget.paciente?.cedula,
       diagnostico: diag.isNotEmpty ? diag : null,
-      contenidoPrincipal: contenido.isNotEmpty ? contenido : 'Emisión de $_tituloDocumentoActual.',
-      medicamentos: meds.isNotEmpty ? meds : (trat.isNotEmpty ? trat : null),
-      tiempoTratamiento: _tiempoTratamientoCtrl.text.trim().isNotEmpty ? _tiempoTratamientoCtrl.text.trim() : null,
-      diasReposo: _diasReposoCtrl.text.trim().isNotEmpty ? _diasReposoCtrl.text.trim() : null,
+      contenidoPrincipal: contenidoLimpio,
+      medicamentos: tipo == DoctorDocumentTypes.receta
+          ? (meds.isNotEmpty ? meds : (trat.isNotEmpty ? trat : null))
+          : null,
+      tiempoTratamiento: tipo == DoctorDocumentTypes.receta &&
+              _tiempoTratamientoCtrl.text.trim().isNotEmpty
+          ? _tiempoTratamientoCtrl.text.trim()
+          : null,
+      indicacionesAdicionales: obs.isNotEmpty ? obs : null,
+      diasReposo: tipo == DoctorDocumentTypes.reposo &&
+              _diasReposoCtrl.text.trim().isNotEmpty
+          ? _diasReposoCtrl.text.trim()
+          : null,
+      reposoUnidad: tipo == DoctorDocumentTypes.reposo ? _reposoUnidad : null,
+      reposoInicio: tipo == DoctorDocumentTypes.reposo ? _reposoInicio : null,
+      destinatario: dest.isNotEmpty ? dest : null,
+      motivoConsulta: mot.isNotEmpty ? mot : null,
+      antecedentes: _antecedentes.isNotEmpty ? _antecedentes : null,
+      examenFisico: examenYVit.isNotEmpty ? examenYVit : null,
+      estudiosResultados: estudiosTxt.isNotEmpty ? estudiosTxt : null,
+      fecha: widget.cita.fechaHora?.toLocal() ?? DateTime.now(),
       fechaValidez: _fechaValidez,
+      iniciarEnTextoLibre: _modoTextoCompleto,
     );
   }
 
   Future<void> _finalizarConsulta() async {
-    await DoctorSubscriptionService.instance.verificarEstadoDoctor(idDoctor: widget.idDoctor);
+    await DoctorSubscriptionService.instance
+        .verificarEstadoDoctor(idDoctor: widget.idDoctor);
     if (!mounted) return;
     if (DoctorSubscriptionService.instance.isReadOnly) {
       DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context);
       return;
     }
     final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final fullText = _textoCompletoCtrl.text.trim();
     final diag = _modoTextoCompleto
         ? (fullText.isNotEmpty ? fullText.split('\n').first : '')
@@ -615,7 +1269,8 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
 
     if (mot.isEmpty && diag.isEmpty && evo.isEmpty && fullText.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: const Text('Por favor ingresa al menos el motivo, evolución o diagnóstico de la consulta.'),
+        content: const Text(
+            'Por favor ingresa al menos el motivo, evolución o diagnóstico de la consulta.'),
         backgroundColor: theme.warning,
       ));
       return;
@@ -629,17 +1284,37 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: theme.borderColor),
         ),
-        title: Text('Finalizar consulta', style: theme.headlineMd),
+        title: Text(
+          _esConsultaYaFinalizada
+              ? (isEs ? 'Actualizar historia clínica' : 'Update clinical record')
+              : (isEs ? 'Finalizar consulta' : 'Finalize consultation'),
+          style: theme.headlineMd,
+        ),
         content: Text(
-          '¿Deseas cerrar y guardar oficialmente esta atención médica? El borrador se consolidará en la historia clínica del paciente.',
+          _esConsultaYaFinalizada
+              ? (isEs
+                  ? 'Se actualizará este registro manteniendo intacta la fecha original de la consulta.'
+                  : 'This record will be updated while preserving its original consultation date.')
+              : (isEs
+                  ? '¿Deseas cerrar y guardar oficialmente esta atención médica? La cita se marcará como completada con la fecha de finalización y podrás elegir qué documentos imprimir.'
+                  : 'Do you want to officially close and save this visit? The appointment will be marked completed and you can choose which documents to print.'),
           style: theme.bodyMd,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Continuar editando')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(isEs ? 'Continuar editando' : 'Keep editing')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: theme.success, foregroundColor: Colors.white, elevation: 0),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: theme.success,
+                foregroundColor: Colors.white,
+                elevation: 0),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Guardar y finalizar'),
+            child: Text(
+              _esConsultaYaFinalizada
+                  ? (isEs ? 'Guardar cambios' : 'Save changes')
+                  : (isEs ? 'Guardar y finalizar' : 'Save & finish'),
+            ),
           ),
         ],
       ),
@@ -650,73 +1325,134 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
     try {
       final pacId = widget.cita.idPaciente;
       final imcCalc = _calcularImc();
+      final ahora = DateTime.now();
       final vitalsMap = <String, dynamic>{
         if (_paCtrl.text.trim().isNotEmpty) 'pa': _paCtrl.text.trim(),
         if (_fcCtrl.text.trim().isNotEmpty) 'fc': _fcCtrl.text.trim(),
         if (_tempCtrl.text.trim().isNotEmpty) 'temp': _tempCtrl.text.trim(),
         if (_spo2Ctrl.text.trim().isNotEmpty) 'spo2': _spo2Ctrl.text.trim(),
         if (_frCtrl.text.trim().isNotEmpty) 'fr': _frCtrl.text.trim(),
+        if (_glucemiaCtrl.text.trim().isNotEmpty)
+          'glucemia': _glucemiaCtrl.text.trim(),
         if (_pesoCtrl.text.trim().isNotEmpty) 'peso': _pesoCtrl.text.trim(),
         if (_tallaCtrl.text.trim().isNotEmpty) 'talla': _tallaCtrl.text.trim(),
         if (imcCalc != null)
           'imc': '${imcCalc.valor.toStringAsFixed(1)} (${imcCalc.categoria})',
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
+        'updated_at': ahora.toUtc().toIso8601String(),
       };
       final tieneVitals = vitalsMap.keys.any((k) => k != 'updated_at');
+
+      // Registrar una toma en el histórico horario si ingresó vitales pero aún no había registrado tomas horarias
+      if (pacId != null && tieneVitals && _tomasVitales.isEmpty) {
+        final primera = await SignosVitalesService.instance.registrarToma(
+          idPaciente: pacId,
+          idDoctor: widget.idDoctor,
+          idCita: widget.cita.id,
+          fechaRegistro: ahora,
+          pa: _paCtrl.text.trim(),
+          fc: _fcCtrl.text.trim(),
+          fr: _frCtrl.text.trim(),
+          temp: _tempCtrl.text.trim(),
+          spo2: _spo2Ctrl.text.trim(),
+          glucemia: _glucemiaCtrl.text.trim(),
+          peso: _pesoCtrl.text.trim(),
+          talla: _tallaCtrl.text.trim(),
+          imc: imcCalc != null
+              ? '${imcCalc.valor.toStringAsFixed(1)} (${imcCalc.categoria})'
+              : null,
+          medicamentoONota: isEs ? 'Toma de consulta' : 'Consultation reading',
+        );
+        if (primera != null) {
+          _tomasVitales = [primera];
+        }
+      }
 
       if (pacId != null) {
         final vitalsStr = _construirCadenaVitales();
         final meds = _medicamentosCtrl.text.trim();
         final tratFinal = [
           if (meds.isNotEmpty) 'Medicamentos: $meds',
-          if (_tiempoTratamientoCtrl.text.trim().isNotEmpty) 'Duración: ${_tiempoTratamientoCtrl.text.trim()}',
+          if (_tiempoTratamientoCtrl.text.trim().isNotEmpty)
+            'Duración: ${_tiempoTratamientoCtrl.text.trim()}',
           if (trat.isNotEmpty) trat,
           if (_modoTextoCompleto && trat.isEmpty && meds.isEmpty) fullText,
         ].join(' | ');
 
         await ClinicalHistoryService().guardarHistoriaClinica(
-          idPaciente: pacId, idDoctor: widget.idDoctor, idCita: widget.cita.id,
-          motivoConsulta: mot.isNotEmpty ? mot : 'Consulta Médica', sintomas: evo,
-          examenFisico: vitalsStr, diagnostico: diag.isNotEmpty ? diag : (mot.isNotEmpty ? mot : 'Consulta Médica'),
+          idPaciente: pacId,
+          idDoctor: widget.idDoctor,
+          idCita: widget.cita.id,
+          motivoConsulta: mot.isNotEmpty ? mot : 'Consulta Médica',
+          sintomas: evo,
+          examenFisico: vitalsStr,
+          diagnostico: diag.isNotEmpty
+              ? diag
+              : (mot.isNotEmpty ? mot : 'Consulta Médica'),
           tratamiento: tratFinal,
           signosVitalesJson: tieneVitals ? vitalsMap : null,
+          fechaConsulta: widget.cita.fechaHora,
+          fechaFinalizacion: ahora,
           datosAdicionalesJson: {
             'tipo_documento': _tipoDocumento,
             'modo_texto_completo': _modoTextoCompleto,
-            if (_diasReposoCtrl.text.trim().isNotEmpty) 'dias_reposo': _diasReposoCtrl.text.trim(),
+            if (_diasReposoCtrl.text.trim().isNotEmpty) ...{
+              'dias_reposo': _diasReposoCtrl.text.trim(),
+              'reposo_unidad': _reposoUnidad,
+            },
             if (meds.isNotEmpty) 'medicamentos': meds,
-            if (_tiempoTratamientoCtrl.text.trim().isNotEmpty) 'tiempo_tratamiento': _tiempoTratamientoCtrl.text.trim(),
-            if (_estudiosSeleccionados.isNotEmpty) 'estudios_solicitados': _estudiosSeleccionados,
-            if (_fechaValidez != null) 'valido_hasta': _fechaValidez!.toIso8601String(),
+            if (_tiempoTratamientoCtrl.text.trim().isNotEmpty)
+              'tiempo_tratamiento': _tiempoTratamientoCtrl.text.trim(),
+            if (_estudiosSeleccionados.isNotEmpty)
+              'estudios_solicitados': _estudiosSeleccionados,
+            if (_fechaValidez != null)
+              'valido_hasta': _fechaValidez!.toIso8601String(),
           },
         );
       }
 
       final docClient = DualDatabaseConfig.instance.doctorClient;
       await docClient.from('citas').update({
-        'estado': 'completada', 'es_borrador': false, 'borrador_consulta': null,
+        'estado': 'completada',
+        'es_borrador': false,
+        'borrador_consulta': null,
         'notas_medicas': diag.isNotEmpty ? 'Dx: $diag' : null,
         if (tieneVitals) 'signos_vitales': vitalsMap,
       }).eq('id', widget.cita.id);
 
-      await DoctorConsultationDraftService.instance.limpiarBorrador(widget.cita.id);
+      await AppointmentSyncService.instance.actualizarEstadoCita(
+        idCita: widget.cita.id,
+        idDoctor: widget.idDoctor,
+        nuevoEstado: 'completada',
+      );
+
+      await DoctorConsultationDraftService.instance
+          .limpiarBorrador(widget.cita.id);
 
       if (mounted) {
-        setState(() => _isFinalizing = false);
+        setState(() {
+          _isFinalizing = false;
+          _esConsultaYaFinalizada = true;
+        });
         _mostrarDialogoExitoImpresion();
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isFinalizing = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al finalizar consulta: $e'), backgroundColor: theme.error));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Error al finalizar consulta: $e'),
+            backgroundColor: theme.error));
       }
     }
   }
 
+  /// Diálogo interactivo tras finalizar: permite al doctor elegir exactamente qué documento(s)
+  /// editar e imprimir antes de pasar automáticamente al siguiente paciente en cola.
   void _mostrarDialogoExitoImpresion() {
     final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     showDialog(
-      context: context, barrierDismissible: false,
+      context: context,
+      barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         backgroundColor: theme.cardSurface,
         shape: RoundedRectangleBorder(
@@ -726,18 +1462,71 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
         title: Row(children: [
           Icon(Icons.check_circle_rounded, color: theme.success, size: 26),
           const SizedBox(width: 8),
-          Text('Consulta guardada', style: theme.headlineMd),
+          Expanded(
+            child: Text(
+              isEs ? 'Consulta finalizada y guardada' : 'Consultation saved',
+              style: theme.headlineMd,
+            ),
+          ),
         ]),
-        content: Text(
-          'La consulta ha sido guardada con éxito en la historia clínica del paciente y los exámenes han sido vinculados a esta fecha.',
-          style: theme.bodyMd,
+        content: SizedBox(
+          width: 480,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isEs
+                    ? 'El registro quedó consolidado en la historia clínica. Selecciona cualquier documento que desees editar, personalizar por bloques e imprimir ahora:'
+                    : 'The visit is saved in the patient\'s clinical history. Pick any document you want to edit and print now:',
+                style: theme.bodyMd,
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: DoctorDocumentTypes.all.map((tipo) {
+                  return OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: theme.primary,
+                      side: BorderSide(color: theme.borderColor),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                    ),
+                    icon: Icon(
+                      tipo == DoctorDocumentTypes.informe
+                          ? Icons.article_outlined
+                          : tipo == DoctorDocumentTypes.reposo
+                              ? Icons.hotel_outlined
+                              : tipo == DoctorDocumentTypes.constancia
+                                  ? Icons.verified_outlined
+                                  : tipo == DoctorDocumentTypes.orden
+                                      ? Icons.biotech_outlined
+                                      : tipo ==
+                                              DoctorDocumentTypes.interconsulta
+                                          ? Icons.alt_route_rounded
+                                          : Icons.medication_outlined,
+                      size: 16,
+                    ),
+                    label: Text(
+                      DoctorDocumentTypes.shortLabel(tipo, isEs: isEs),
+                      style: theme.labelMd.copyWith(color: theme.primary),
+                    ),
+                    onPressed: () async {
+                      await _abrirVistaPreviaDocumento(tipoOverride: tipo);
+                    },
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
         ),
         actionsAlignment: MainAxisAlignment.end,
         actionsOverflowButtonSpacing: 8,
         actions: [
           OutlinedButton.icon(
             icon: const Icon(Icons.event_repeat_rounded, size: 16),
-            label: const Text('Agendar próximo control'),
+            label: Text(isEs ? 'Agendar próximo control' : 'Schedule follow-up'),
             style: OutlinedButton.styleFrom(
               foregroundColor: theme.secondary,
               side: BorderSide(color: theme.borderColor),
@@ -754,45 +1543,20 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
               );
             },
           ),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.print_outlined, size: 16),
-            label: const Text('Imprimir récipe'),
-            onPressed: () async {
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: theme.primary,
+              foregroundColor: theme.onPrimary,
+              elevation: 0,
+            ),
+            icon: const Icon(Icons.skip_next_rounded, size: 18),
+            label: Text(isEs
+                ? 'Ir al siguiente paciente'
+                : 'Next patient / Schedule'),
+            onPressed: () {
               Navigator.pop(ctx);
-              final trat = _tratamientoCtrl.text.trim();
-              final meds = _medicamentosCtrl.text.trim();
-              final diag = _modoTextoCompleto
-                  ? (_textoCompletoCtrl.text.trim().isNotEmpty ? _textoCompletoCtrl.text.trim().split('\n').first : '')
-                  : _diagnosticoCtrl.text.trim();
-              await MedicalPrintPreviewDialog.show(
-                context,
-                tituloDocumento: _tituloDocumentoActual,
-                doctorNombre: 'Doctor',
-                pacienteNombre: widget.paciente?.nombre ?? 'Paciente',
-                pacienteIdentificacion: widget.paciente?.cedula,
-                contenidoPrincipal: trat.isNotEmpty
-                    ? trat
-                    : (_modoTextoCompleto && _textoCompletoCtrl.text.trim().isNotEmpty
-                        ? _textoCompletoCtrl.text.trim()
-                        : 'Tratamiento indicado.'),
-                diagnostico: diag,
-                medicamentos: meds.isNotEmpty ? meds : trat,
-                tiempoTratamiento: _tiempoTratamientoCtrl.text.trim().isNotEmpty
-                    ? _tiempoTratamientoCtrl.text.trim()
-                    : null,
-                diasReposo: _diasReposoCtrl.text.trim().isNotEmpty
-                    ? _diasReposoCtrl.text.trim()
-                    : null,
-                fechaValidez: _fechaValidez,
-              );
-              if (mounted) {
-                widget.onConsultaFinalizada();
-              }
+              widget.onConsultaFinalizada();
             },
-          ),
-          ElevatedButton(
-            onPressed: () { Navigator.pop(ctx); widget.onConsultaFinalizada(); },
-            child: const Text('Volver a la agenda'),
           ),
         ],
       ),
@@ -945,6 +1709,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
     if (_isLoading) return const Center(child: CircularProgressIndicator());
@@ -988,38 +1753,65 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 8,
             children: [
-              Icon(Icons.monitor_heart_outlined,
-                  color: theme.primary, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  isEs
-                      ? 'Signos vitales y antropometría'
-                      : 'Vital signs & anthropometrics',
-                  style: theme.titleMd,
-                ),
-              ),
-              if (imc != null)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: imc.color
-                        .withValues(alpha: theme.isDark ? 0.22 : 0.12),
-                    borderRadius: BorderRadius.circular(999),
-                    border:
-                        Border.all(color: imc.color.withValues(alpha: 0.45)),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.monitor_heart_outlined,
+                      color: theme.primary, size: 20),
+                  const SizedBox(width: 8),
+                  Text(
+                    isEs
+                        ? 'Signos vitales y seguimiento horario'
+                        : 'Vital signs & hourly tracking',
+                    style: theme.titleMd,
                   ),
-                  child: Text(
-                    '${isEs ? "IMC" : "BMI"}: ${imc.valor.toStringAsFixed(1)} · ${imc.categoria}',
-                    style: theme.labelSm.copyWith(
-                      color: imc.color,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (imc != null) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: imc.color
+                            .withValues(alpha: theme.isDark ? 0.22 : 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                            color: imc.color.withValues(alpha: 0.45)),
+                      ),
+                      child: Text(
+                        '${isEs ? "IMC" : "BMI"}: ${imc.valor.toStringAsFixed(1)} · ${imc.categoria}',
+                        style: theme.labelSm.copyWith(
+                          color: imc.color,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  OutlinedButton.icon(
+                    onPressed: _abrirDialogoTomaHoraria,
+                    icon: const Icon(Icons.add_alarm_rounded, size: 16),
+                    label: Text(
+                      isEs ? '+ Toma horaria' : '+ Hourly log',
+                      style: theme.labelMd.copyWith(color: theme.primary),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: theme.primary,
+                      side: BorderSide(color: theme.primary.withValues(alpha: 0.5)),
+                      visualDensity: VisualDensity.compact,
                     ),
                   ),
-                ),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -1069,6 +1861,13 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                           '16 rpm')),
                   SizedBox(
                       width: itemWidth,
+                      child: _buildInput(
+                          theme,
+                          isEs ? 'Glucemia (mg/dL)' : 'Glucose (mg/dL)',
+                          _glucemiaCtrl,
+                          '105')),
+                  SizedBox(
+                      width: itemWidth,
                       child: _buildInput(theme,
                           isEs ? 'Peso (kg)' : 'Weight (kg)', _pesoCtrl, '70.5')),
                   SizedBox(
@@ -1082,6 +1881,122 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
               );
             },
           ),
+          if (_tomasVitales.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Divider(color: theme.borderColor),
+            const SizedBox(height: 8),
+            Text(
+              isEs
+                  ? 'Evolución horaria en esta consulta (${_tomasVitales.length} tomas)'
+                  : 'Hourly evolution in this visit (${_tomasVitales.length} readings)',
+              style: theme.labelLg.copyWith(color: theme.primary),
+            ),
+            const SizedBox(height: 8),
+            Column(
+              children: List.generate(_tomasVitales.length, (idx) {
+                final r = _tomasVitales[idx];
+                final prev = idx > 0 ? _tomasVitales[idx - 1] : null;
+                final deltas = prev != null
+                    ? SignosVitalesService.compararEvolucion(prev, r)
+                    : const <String>[];
+                final horaStr =
+                    DateFormat('hh:mm a', isEs ? 'es' : 'en').format(r.fechaRegistro);
+                final metrics = <String>[
+                  if (r.pa?.isNotEmpty ?? false) 'PA: ${r.pa}',
+                  if (r.fc?.isNotEmpty ?? false) 'FC: ${r.fc}',
+                  if (r.temp?.isNotEmpty ?? false) 'T: ${r.temp}°C',
+                  if (r.spo2?.isNotEmpty ?? false) 'SpO₂: ${r.spo2}%',
+                  if (r.fr?.isNotEmpty ?? false) 'FR: ${r.fr}',
+                  if (r.glucemia?.isNotEmpty ?? false) 'Gluc: ${r.glucemia}',
+                ];
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: theme.surfaceVariant,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: theme.borderColor),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: theme.primaryContainer,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '#${idx + 1} · $horaStr',
+                              style: theme.labelSm.copyWith(
+                                color: theme.onPrimaryContainer,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              metrics.join('  ·  '),
+                              style: theme.bodySm.copyWith(
+                                color: theme.primaryText,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (deltas.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: deltas
+                              .map((d) => Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: theme.secondaryContainer,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      d,
+                                      style: theme.labelSm.copyWith(
+                                        fontSize: 11,
+                                        color: theme.onSecondaryContainer,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures()
+                                        ],
+                                      ),
+                                    ),
+                                  ))
+                              .toList(),
+                        ),
+                      ],
+                      if (r.medicamentoONota != null &&
+                          r.medicamentoONota!.trim().isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          '💊 ${r.medicamentoONota!}',
+                          style: theme.bodySm.copyWith(
+                            color: theme.secondaryText,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              }),
+            ),
+          ],
         ],
       ),
     );
@@ -1139,7 +2054,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   selected: {_modoTextoCompleto},
                   onSelectionChanged: (sel) {
                     setState(() => _modoTextoCompleto = sel.first);
-                    _guardarBorradorManual(mostrarSnack: false);
+                    _programarAutoGuardado();
                   },
                   style: const ButtonStyle(
                     visualDensity: VisualDensity.compact,
@@ -1213,26 +2128,48 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   Widget _buildSeccionDocumentos(FlutterFlowTheme theme, bool isEs) {
     final tipos = <Map<String, dynamic>>[
       {
-        'id': 'receta',
-        'label': isEs ? 'Récipe médico' : 'Prescription',
-        'icon': Icons.medication_outlined
+        'id': DoctorDocumentTypes.receta,
+        'label': DoctorDocumentTypes.shortLabel(DoctorDocumentTypes.receta,
+            isEs: isEs),
+        'icon': Icons.medication_outlined,
       },
       {
-        'id': 'orden',
-        'label': isEs ? 'Orden de exámenes' : 'Lab / Study order',
-        'icon': Icons.assignment_outlined
+        'id': DoctorDocumentTypes.informe,
+        'label': DoctorDocumentTypes.shortLabel(DoctorDocumentTypes.informe,
+            isEs: isEs),
+        'icon': Icons.article_outlined,
       },
       {
-        'id': 'reposo',
-        'label': isEs ? 'Reposo médico' : 'Medical leave',
-        'icon': Icons.hotel_outlined
+        'id': DoctorDocumentTypes.reposo,
+        'label': DoctorDocumentTypes.shortLabel(DoctorDocumentTypes.reposo,
+            isEs: isEs),
+        'icon': Icons.hotel_outlined,
       },
       {
-        'id': 'interconsulta',
-        'label': isEs ? 'Interconsulta' : 'Referral',
-        'icon': Icons.alt_route_rounded
+        'id': DoctorDocumentTypes.constancia,
+        'label': DoctorDocumentTypes.shortLabel(DoctorDocumentTypes.constancia,
+            isEs: isEs),
+        'icon': Icons.verified_outlined,
+      },
+      {
+        'id': DoctorDocumentTypes.orden,
+        'label': DoctorDocumentTypes.shortLabel(DoctorDocumentTypes.orden,
+            isEs: isEs),
+        'icon': Icons.assignment_outlined,
+      },
+      {
+        'id': DoctorDocumentTypes.interconsulta,
+        'label': DoctorDocumentTypes.shortLabel(
+            DoctorDocumentTypes.interconsulta,
+            isEs: isEs),
+        'icon': Icons.alt_route_rounded,
       },
     ];
+
+    final fechaRetorno = _tipoDocumento == DoctorDocumentTypes.reposo
+        ? DoctorDocumentTypes.calculateReturnDate(
+            _reposoInicio, _diasReposoCtrl.text.trim(), _reposoUnidad)
+        : null;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1256,8 +2193,8 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                     Flexible(
                       child: Text(
                         isEs
-                            ? 'Documentos médicos y récipe'
-                            : 'Medical documents & prescription',
+                            ? 'Documentos médicos (Récipe, Informe, Reposo, Constancia...)'
+                            : 'Medical documents (Rx, Report, Leave, Certificate...)',
                         style: theme.titleMd,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1276,8 +2213,8 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
             const SizedBox(height: 6),
             Text(
               isEs
-                  ? 'Prepara e imprime récipes, órdenes de estudios, reposos o interconsultas directamente.'
-                  : 'Prepare and print prescriptions, study orders, medical leaves, or referrals directly.',
+                  ? 'Elige el documento a emitir. En la vista previa podrás editar el texto, elegir formato Por Bloques o Texto Completo y guardar tu propia plantilla.'
+                  : 'Pick the document to issue. In preview you can edit text, switch Blocks vs Full-Text, and save your template.',
               style: theme.bodySm,
             ),
             const SizedBox(height: 12),
@@ -1289,7 +2226,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                 return InkWell(
                   onTap: () {
                     setState(() => _tipoDocumento = t['id'] as String);
-                    _guardarBorradorManual(mostrarSnack: false);
+                    _programarAutoGuardado();
                   },
                   borderRadius: BorderRadius.circular(999),
                   child: Container(
@@ -1329,8 +2266,8 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                 );
               }).toList(),
             ),
-            const SizedBox(height: 12),
-            if (_tipoDocumento == 'receta') ...[
+            const SizedBox(height: 14),
+            if (_tipoDocumento == DoctorDocumentTypes.receta) ...[
               _buildInput(
                 theme,
                 isEs ? 'Medicamentos y posología' : 'Medications & dosage',
@@ -1346,15 +2283,177 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                 isEs ? 'Ej: 30 días' : 'E.g., 30 days',
                 maxLines: 1,
               ),
-            ] else if (_tipoDocumento == 'reposo') ...[
+            ] else if (_tipoDocumento == DoctorDocumentTypes.informe) ...[
               _buildInput(
                 theme,
-                isEs ? 'Días de reposo médico' : 'Days of medical leave',
-                _diasReposoCtrl,
-                'Ej: 3',
+                isEs
+                    ? 'Dirigido a (Seguro / Institución / A quien pueda interesar)'
+                    : 'Addressed to (Insurer / Institution)',
+                _destinatarioCtrl,
+                isEs
+                    ? 'Ej: Seguros Caracas / A quien pueda interesar'
+                    : 'E.g., Insurance Company / To Whom It May Concern',
                 maxLines: 1,
               ),
-            ] else if (_tipoDocumento == 'orden') ...[
+              const SizedBox(height: 10),
+              _buildInput(
+                theme,
+                isEs
+                    ? 'Pronóstico y observaciones para el informe legal'
+                    : 'Prognosis & report remarks',
+                _observacionesDocCtrl,
+                isEs
+                    ? 'Resumen de evolución, pronóstico o solicitud de aval médico...'
+                    : 'Progress summary, prognosis or insurer justification...',
+                maxLines: 2,
+              ),
+            ] else if (_tipoDocumento == DoctorDocumentTypes.reposo) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: _buildInput(
+                      theme,
+                      isEs ? 'Duración del reposo' : 'Leave duration',
+                      _diasReposoCtrl,
+                      'Ej: 5',
+                      maxLines: 1,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(isEs ? 'Unidad' : 'Unit',
+                            style: theme.labelMd
+                                .copyWith(color: theme.secondaryText)),
+                        const SizedBox(height: 5),
+                        DropdownButtonFormField<String>(
+                          initialValue: _reposoUnidad,
+                          decoration: InputDecoration(
+                            filled: true,
+                            fillColor: theme.primaryBackground,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: BorderSide(color: theme.borderColor),
+                            ),
+                          ),
+                          items: DoctorDocumentTypes.unidadesReposo
+                              .map((u) =>
+                                  DropdownMenuItem(value: u, child: Text(u)))
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) setState(() => _reposoUnidad = v);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(isEs ? 'Fecha de inicio' : 'Start date',
+                            style: theme.labelMd
+                                .copyWith(color: theme.secondaryText)),
+                        const SizedBox(height: 5),
+                        InkWell(
+                          onTap: () async {
+                            final picked = await showDatePicker(
+                              context: context,
+                              initialDate: _reposoInicio,
+                              firstDate: DateTime.now()
+                                  .subtract(const Duration(days: 60)),
+                              lastDate:
+                                  DateTime.now().add(const Duration(days: 365)),
+                            );
+                            if (picked != null) {
+                              setState(() => _reposoInicio = picked);
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            height: 44,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: theme.primaryBackground,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: theme.borderColor),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.calendar_today_outlined,
+                                    size: 15, color: theme.primary),
+                                const SizedBox(width: 8),
+                                Text(
+                                  DateFormat('dd/MM/yyyy')
+                                      .format(_reposoInicio),
+                                  style: theme.bodyMd.copyWith(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures()
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (fechaRetorno != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  '${isEs ? "Reposo de" : "Leave"} ${DoctorDocumentTypes.formatReposoDuration(_diasReposoCtrl.text, _reposoUnidad, isEs: isEs)} · ${isEs ? "Reincorporación estimada" : "Return date"}: ${DateFormat('dd/MM/yyyy').format(fechaRetorno)}',
+                  style: theme.labelSm.copyWith(color: theme.primary),
+                ),
+              ],
+              const SizedBox(height: 10),
+              _buildInput(
+                theme,
+                isEs
+                    ? 'Recomendaciones durante el reposo'
+                    : 'Recommendations during leave',
+                _observacionesDocCtrl,
+                isEs
+                    ? 'Reposo relativo, evitar esfuerzo físico, control al finalizar...'
+                    : 'Relative rest, avoid exertion, follow-up on return...',
+                maxLines: 2,
+              ),
+            ] else if (_tipoDocumento == DoctorDocumentTypes.constancia) ...[
+              _buildInput(
+                theme,
+                isEs
+                    ? 'Dirigido a (Empresa / Escuela / A quien pueda interesar)'
+                    : 'Addressed to (Employer / School)',
+                _destinatarioCtrl,
+                isEs
+                    ? 'Ej: A quien pueda interesar'
+                    : 'E.g., To Whom It May Concern',
+                maxLines: 1,
+              ),
+              const SizedBox(height: 10),
+              _buildInput(
+                theme,
+                isEs
+                    ? 'Texto de constancia de asistencia (sin días de reposo)'
+                    : 'Attendance statement (no sick leave days)',
+                _observacionesDocCtrl,
+                isEs
+                    ? 'Ej: Se hace constar que el paciente asistió a consulta médica hoy en horario matutino...'
+                    : 'E.g., This certifies the patient attended a medical consultation today...',
+                maxLines: 2,
+              ),
+            ] else if (_tipoDocumento == DoctorDocumentTypes.orden) ...[
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
@@ -1366,18 +2465,51 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                 child: Text(
                   _estudiosSeleccionados.isEmpty
                       ? (isEs
-                          ? 'Selecciona los estudios abajo en "Estudios y exámenes" para incluirlos automáticamente en la orden.'
-                          : 'Select studies below under "Studies & exams" to automatically include them in this order.')
+                          ? 'Selecciona estudios abajo o escríbelos directamente en la vista previa editable.'
+                          : 'Select studies below or type them directly in the editable preview.')
                       : '${isEs ? "Estudios incluidos en la orden" : "Studies included"}: ${_estudiosSeleccionados.join(', ')}',
                   style: theme.bodySm,
                 ),
+              ),
+              const SizedBox(height: 10),
+              _buildInput(
+                theme,
+                isEs
+                    ? 'Indicaciones / preparación para el estudio'
+                    : 'Preparation / instructions',
+                _observacionesDocCtrl,
+                isEs ? 'Ej: Acudir en ayunas de 8 horas...' : 'E.g., 8h fasting...',
+                maxLines: 2,
+              ),
+            ] else if (_tipoDocumento ==
+                DoctorDocumentTypes.interconsulta) ...[
+              _buildInput(
+                theme,
+                isEs
+                    ? 'Especialidad o médico al que refiere'
+                    : 'Target specialty or physician',
+                _destinatarioCtrl,
+                isEs
+                    ? 'Ej: Servicio de Cardiología / Endocrinología'
+                    : 'E.g., Cardiology / Endocrinology',
+                maxLines: 1,
+              ),
+              const SizedBox(height: 10),
+              _buildInput(
+                theme,
+                isEs ? 'Motivo de referencia / solicitud' : 'Reason for referral',
+                _observacionesDocCtrl,
+                isEs
+                    ? 'Ej: Se refiere para evaluación y conducta especializada...'
+                    : 'E.g., Referred for specialized evaluation...',
+                maxLines: 2,
               ),
             ],
             const SizedBox(height: 14),
             Row(
               children: [
                 Icon(Icons.event_available_outlined,
-                    size: 16, color: theme.warning),
+                    size: 16, color: theme.primary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -1404,7 +2536,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   selected: _fechaValidez == null,
                   onSelected: (_) {
                     setState(() => _fechaValidez = null);
-                    _guardarBorradorManual(mostrarSnack: false);
+                    _programarAutoGuardado();
                   },
                 ),
                 ChoiceChip(
@@ -1415,7 +2547,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   onSelected: (_) {
                     setState(() => _fechaValidez =
                         DateTime.now().add(const Duration(days: 7)));
-                    _guardarBorradorManual(mostrarSnack: false);
+                    _programarAutoGuardado();
                   },
                 ),
                 ChoiceChip(
@@ -1427,7 +2559,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   onSelected: (_) {
                     setState(() => _fechaValidez =
                         DateTime.now().add(const Duration(days: 15)));
-                    _guardarBorradorManual(mostrarSnack: false);
+                    _programarAutoGuardado();
                   },
                 ),
                 ChoiceChip(
@@ -1439,7 +2571,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   onSelected: (_) {
                     setState(() => _fechaValidez =
                         DateTime.now().add(const Duration(days: 30)));
-                    _guardarBorradorManual(mostrarSnack: false);
+                    _programarAutoGuardado();
                   },
                 ),
                 ActionChip(
@@ -1457,7 +2589,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                     );
                     if (picked != null && mounted) {
                       setState(() => _fechaValidez = picked);
-                      _guardarBorradorManual(mostrarSnack: false);
+                      _programarAutoGuardado();
                     }
                   },
                 ),
@@ -1466,23 +2598,24 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
             const SizedBox(height: 14),
             Align(
               alignment: Alignment.centerRight,
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: theme.primary,
-                  side: BorderSide(color: theme.borderColor),
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.primary,
+                  foregroundColor: theme.onPrimary,
+                  elevation: 0,
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8)),
                 ),
                 icon: const Icon(Icons.print_outlined, size: 17),
                 label: Text(
                   isEs
-                      ? 'Vista previa / imprimir'
-                      : 'Preview / print document',
-                  style: theme.labelMd.copyWith(color: theme.primary),
+                      ? 'Editar, elegir bloques e imprimir'
+                      : 'Edit, customize blocks & print',
+                  style: theme.labelMd.copyWith(color: theme.onPrimary),
                 ),
-                onPressed: _abrirVistaPreviaDocumento,
+                onPressed: () => _abrirVistaPreviaDocumento(),
               ),
             ),
           ],
@@ -1520,10 +2653,28 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (_duracionEstimadaMin != null) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: theme.secondaryContainer,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '$_duracionEstimadaMin min',
+                          style: theme.labelSm.copyWith(
+                            color: theme.onSecondaryContainer,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
-              if (_subiendoArchivo)
+              if (_subiendoArchivo || _recalculandoCola)
                 const Padding(
                   padding: EdgeInsets.only(right: 8),
                   child: SizedBox(
@@ -1542,15 +2693,16 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
             const SizedBox(height: 6),
             Text(
               isEs
-                  ? 'Selecciona los estudios solicitados y sube resultados para vincularlos a esta consulta.'
-                  : 'Select ordered studies and upload results directly to link them.',
+                  ? 'Al agregar estudios aquí se suma automáticamente su duración estimada y se reajustan las citas posteriores del día.'
+                  : 'Adding studies here automatically adds their estimated duration and shifts later appointments.',
               style: theme.bodySm,
             ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _estudiosDoctor.map((est) {
+              children: _estudiosConfigDoctor.map((cfg) {
+                final est = cfg.titulo;
                 final sel = _estudiosSeleccionados
                     .any((e) => e.toLowerCase() == est.toLowerCase());
                 final yaSubido = _examenesSubidos.any(
@@ -1567,7 +2719,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   label: Text(
                     yaSubido
                         ? '$est (${isEs ? "Subido" : "Uploaded"})'
-                        : est,
+                        : '$est (+${cfg.duracionMinutos}m)',
                     style: theme.labelMd.copyWith(
                       color: yaSubido
                           ? theme.onSuccessContainer
@@ -1591,7 +2743,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   ),
                   onSelected: yaSubido
                       ? null
-                      : (val) {
+                      : (val) async {
                           setState(() {
                             if (val) {
                               if (!_estudiosSeleccionados.any((e) =>
@@ -1603,7 +2755,8 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                                   e.toLowerCase() == est.toLowerCase());
                             }
                           });
-                          _guardarBorradorManual(mostrarSnack: false);
+                          _programarAutoGuardado();
+                          await _sincronizarEstudiosYCascada();
                         },
                 );
               }).toList(),
@@ -1651,7 +2804,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                           size: 18,
                           color: tieneArchivo
                               ? theme.onSuccessContainer
-                              : theme.warning,
+                              : theme.primary,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -1678,7 +2831,7 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                         ),
                         if (tieneArchivo) ...[
                           IconButton(
-                            tooltip: isEs ? 'Previsualizar' : 'Preview',
+                            tooltip: isEs ? 'Previsualizar / Imprimir PDF' : 'Preview / Print',
                             icon: Icon(Icons.visibility_outlined,
                                 size: 18, color: theme.primary),
                             onPressed: () => MedicalExamViewerDialog.show(
@@ -1689,8 +2842,10 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                                 'tipo_examen': subido.first['tipo_examen'],
                                 'archivo_url': subido.first['archivo_url'],
                                 'formato': subido.first['formato'],
-                                'created_at':
-                                    DateTime.now().toUtc().toIso8601String(),
+                                'created_at': (widget.cita.fechaHora ??
+                                        DateTime.now())
+                                    .toUtc()
+                                    .toIso8601String(),
                               }),
                               paciente: widget.paciente,
                             ),
@@ -1728,12 +2883,13 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                             tooltip: isEs ? 'Quitar' : 'Remove',
                             icon: Icon(Icons.close_rounded,
                                 size: 18, color: theme.secondaryText),
-                            onPressed: () {
+                            onPressed: () async {
                               setState(() {
                                 _estudiosSeleccionados.removeWhere((e) =>
                                     e.toLowerCase() == est.toLowerCase());
                               });
-                              _guardarBorradorManual(mostrarSnack: false);
+                              _programarAutoGuardado();
+                              await _sincronizarEstudiosYCascada();
                             },
                           ),
                         ],
@@ -1752,34 +2908,36 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
   Widget _buildBarraAccionesInferior(FlutterFlowTheme theme, bool isEs) {
     return Row(
       children: [
-        Expanded(
-          flex: 2,
-          child: SizedBox(
-            height: 46,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: theme.borderColor),
-                foregroundColor: theme.primary,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8)),
+        if (!_esConsultaYaFinalizada) ...[
+          Expanded(
+            flex: 2,
+            child: SizedBox(
+              height: 46,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: theme.borderColor),
+                  foregroundColor: theme.primary,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8)),
+                ),
+                icon: _isSavingDraft
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.save_outlined, size: 18),
+                label: Text(
+                  _isSavingDraft
+                      ? (isEs ? 'Guardando...' : 'Saving...')
+                      : (isEs ? 'Guardar borrador' : 'Save draft'),
+                  style: theme.labelLg.copyWith(color: theme.primary),
+                ),
+                onPressed: () => _guardarBorradorManual(mostrarSnack: true),
               ),
-              icon: _isSavingDraft
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.save_outlined, size: 18),
-              label: Text(
-                _isSavingDraft
-                    ? (isEs ? 'Guardando...' : 'Saving...')
-                    : (isEs ? 'Guardar borrador' : 'Save draft'),
-                style: theme.labelLg.copyWith(color: theme.primary),
-              ),
-              onPressed: () => _guardarBorradorManual(mostrarSnack: true),
             ),
           ),
-        ),
-        const SizedBox(width: 14),
+          const SizedBox(width: 14),
+        ],
         Expanded(
           flex: 3,
           child: SizedBox(
@@ -1801,10 +2959,14 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
                   : const Icon(Icons.done_all_rounded, size: 18),
               label: Text(
                 _isFinalizing
-                    ? (isEs ? 'Finalizando...' : 'Finalizing...')
-                    : (isEs
-                        ? 'Finalizar consulta'
-                        : 'Finish consultation'),
+                    ? (isEs ? 'Guardando...' : 'Saving...')
+                    : (_esConsultaYaFinalizada
+                        ? (isEs
+                            ? 'Actualizar historia clínica'
+                            : 'Update clinical record')
+                        : (isEs
+                            ? 'Finalizar consulta'
+                            : 'Finish consultation')),
                 style: theme.labelLg.copyWith(color: theme.onPrimary),
               ),
               onPressed: _finalizarConsulta,
@@ -1850,7 +3012,6 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab> {
               borderSide: BorderSide(color: theme.primary, width: 1.5),
             ),
           ),
-          onChanged: (_) => _guardarBorradorManual(mostrarSnack: false),
         ),
       ],
     );

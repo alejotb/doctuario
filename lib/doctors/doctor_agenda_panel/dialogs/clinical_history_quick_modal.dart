@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/clinical_history_service.dart';
+import '../../../services/doctor_print_template_service.dart';
 import '../../../services/i18n_service.dart';
 import 'schedule_control_dialog.dart';
 import 'medical_print_preview_dialog.dart';
@@ -95,17 +96,7 @@ class _ClinicalHistoryQuickModalState
   }
 
   String _tituloSegunTipo(bool isEs) {
-    switch (_tipoDocumento) {
-      case 'orden':
-        return isEs ? 'Orden Médica (Estudios / Lab)' : 'Medical Order (Labs / Imaging)';
-      case 'reposo':
-        return isEs ? 'Reposo Médico / Permiso' : 'Medical Sick Leave';
-      case 'interconsulta':
-        return isEs ? 'Interconsulta / Derivación' : 'Specialist Referral';
-      case 'receta':
-      default:
-        return isEs ? 'Receta Médica y Ficha' : 'Medical Prescription & Note';
-    }
+    return DoctorDocumentTypes.title(_tipoDocumento, isEs: isEs);
   }
 
   Future<void> _procesarGuardado({required bool conImpresion}) async {
@@ -115,56 +106,95 @@ class _ClinicalHistoryQuickModalState
     setState(() => _isSaving = true);
     try {
       final String sintomasFinal, examenFinal, diagFinal, tratFinal, contenidoParaImprimir;
+      final meds = _medicamentosCtrl.text.trim();
+      final dur = _tiempoTratamientoCtrl.text.trim();
+      final rec = _tratCtrl.text.trim();
+
       if (_modoResumen) {
         final resTexto = _resumenCompletoCtrl.text.trim();
         contenidoParaImprimir = resTexto;
         sintomasFinal = resTexto;
         examenFinal = isEs ? 'Registrado en texto completo' : 'Recorded in full text';
-        diagFinal = resTexto.isNotEmpty ? resTexto.split('\n').first : (widget.cita.motivo ?? tituloDoc);
+        diagFinal = _diagCtrl.text.trim().isNotEmpty
+            ? _diagCtrl.text.trim()
+            : (widget.cita.motivo ?? tituloDoc);
         tratFinal = resTexto;
       } else {
         sintomasFinal = _sintomasCtrl.text.trim();
         examenFinal = _examenCtrl.text.trim();
-        diagFinal = _diagCtrl.text.trim().isNotEmpty ? _diagCtrl.text.trim() : (widget.cita.motivo ?? (isEs ? 'Consulta Médica' : 'Medical Visit'));
-        final meds = _medicamentosCtrl.text.trim(), dur = _tiempoTratamientoCtrl.text.trim(), rec = _tratCtrl.text.trim();
-        tratFinal = [if (meds.isNotEmpty) 'Medicamentos: $meds', if (dur.isNotEmpty) 'Duración: $dur', if (rec.isNotEmpty) 'Indicaciones: $rec'].join(' | ');
-        contenidoParaImprimir = [if (sintomasFinal.isNotEmpty) 'Motivo / Cuadro: $sintomasFinal', if (meds.isNotEmpty) 'Medicamentos: $meds (Tiempo: $dur)', if (rec.isNotEmpty) 'Indicaciones: $rec'].join('\n\n');
+        diagFinal = _diagCtrl.text.trim();
+        tratFinal = [
+          if (meds.isNotEmpty) 'Medicamentos: $meds',
+          if (dur.isNotEmpty) 'Duración: $dur',
+          if (rec.isNotEmpty) 'Indicaciones: $rec',
+        ].join(' | ');
+        contenidoParaImprimir = _tipoDocumento == DoctorDocumentTypes.receta
+            ? meds
+            : (rec.isNotEmpty ? rec : sintomasFinal);
       }
 
+      final docPayload = <String, dynamic>{
+        'tipo': _tipoDocumento,
+        'titulo': tituloDoc,
+        'cuerpo_texto': contenidoParaImprimir,
+        if (_tipoDocumento == DoctorDocumentTypes.reposo && _diasReposoCtrl.text.trim().isNotEmpty)
+          'dias_reposo': _diasReposoCtrl.text.trim(),
+        if (_fechaValidez != null) 'valido_hasta': _fechaValidez!.toIso8601String(),
+      };
+
       await ClinicalHistoryService().guardarHistoriaClinica(
-        idPaciente: widget.cita.idPaciente!, idDoctor: widget.idDoctor, idCita: widget.cita.id,
-        motivoConsulta: widget.cita.motivo ?? tituloDoc, sintomas: sintomasFinal, examenFisico: examenFinal,
-        diagnostico: diagFinal, tratamiento: tratFinal, idPlantilla: _plantillaSeleccionada,
+        idPaciente: widget.cita.idPaciente!,
+        idDoctor: widget.idDoctor,
+        idCita: widget.cita.id,
+        motivoConsulta: widget.cita.motivo ?? tituloDoc,
+        sintomas: sintomasFinal,
+        examenFisico: examenFinal,
+        diagnostico: diagFinal.isNotEmpty ? diagFinal : (widget.cita.motivo ?? tituloDoc),
+        tratamiento: tratFinal,
+        idPlantilla: _plantillaSeleccionada,
+        fechaConsulta: widget.cita.fechaHora,
         datosAdicionalesJson: {
-          'tipo_documento': _tipoDocumento, 'dias_reposo': _diasReposoCtrl.text.trim(),
-          'medicamentos': _medicamentosCtrl.text.trim(), 'tiempo_tratamiento': _tiempoTratamientoCtrl.text.trim(),
+          'tipo_documento': _tipoDocumento,
+          if (_tipoDocumento == DoctorDocumentTypes.reposo && _diasReposoCtrl.text.trim().isNotEmpty)
+            'dias_reposo': _diasReposoCtrl.text.trim(),
+          if (meds.isNotEmpty) 'medicamentos': meds,
+          if (dur.isNotEmpty) 'tiempo_tratamiento': dur,
           if (_fechaValidez != null) 'valido_hasta': _fechaValidez!.toIso8601String(),
         },
+        documentosJson: [docPayload],
       );
 
-      await CitasTable().update(
-        data: {'estado': 'completada'},
-        matchingRows: (q) => q.eq('id', widget.cita.id),
-      );
+      // IMPORTANTE: Emitir un documento médico rápido NO marca la consulta como completada.
+      // La cita solo pasa a 'completada' cuando el médico finaliza formalmente la consulta.
 
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(isEs ? '✅ $tituloDoc guardado con éxito.' : '✅ $tituloDoc saved successfully.'),
-          backgroundColor: Colors.teal,
+          content: Text(isEs ? '✅ $tituloDoc guardado en el expediente.' : '✅ $tituloDoc saved to chart.'),
+          backgroundColor: FlutterFlowTheme.of(context).secondary,
         ));
         widget.onConsultaFinalizada();
         if (conImpresion) {
           MedicalPrintPreviewDialog.show(
-            context, tituloDocumento: tituloDoc, doctorNombre: 'Dr. Médico Tratante', doctorEspecialidad: 'Medicina General',
+            context,
+            tituloDocumento: tituloDoc,
+            tipoDocumento: _tipoDocumento,
+            idDoctor: widget.idDoctor,
+            idCita: widget.cita.id,
+            doctorNombre: 'Dr. Médico Tratante',
             pacienteNombre: widget.paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
-            pacienteIdentificacion: widget.paciente?.data['rut']?.toString() ?? widget.paciente?.data['cedula']?.toString(),
-            diagnostico: diagFinal, contenidoPrincipal: contenidoParaImprimir.isEmpty ? 'Emisión de $tituloDoc autorizada.' : contenidoParaImprimir,
-            medicamentos: _medicamentosCtrl.text.trim().isNotEmpty ? _medicamentosCtrl.text.trim() : null,
-            tiempoTratamiento: _tiempoTratamientoCtrl.text.trim().isNotEmpty ? _tiempoTratamientoCtrl.text.trim() : null,
-            diasReposo: _tipoDocumento == 'reposo' ? _diasReposoCtrl.text.trim() : null,
-            indicacionesAdicionales: _tratCtrl.text.trim().isNotEmpty ? _tratCtrl.text.trim() : null,
+            pacienteIdentificacion: widget.paciente?.data['cedula']?.toString() ?? widget.paciente?.data['rut']?.toString(),
+            diagnostico: diagFinal,
+            contenidoPrincipal: contenidoParaImprimir,
+            medicamentos: meds.isNotEmpty ? meds : null,
+            tiempoTratamiento: dur.isNotEmpty ? dur : null,
+            diasReposo: _tipoDocumento == DoctorDocumentTypes.reposo ? _diasReposoCtrl.text.trim() : null,
+            indicacionesAdicionales: rec.isNotEmpty ? rec : null,
+            motivoConsulta: sintomasFinal.isNotEmpty ? sintomasFinal : widget.cita.motivo,
+            examenFisico: examenFinal.isNotEmpty ? examenFinal : null,
+            fecha: widget.cita.fechaHora ?? DateTime.now(),
             fechaValidez: _fechaValidez,
+            iniciarEnTextoLibre: _modoResumen,
           );
         } else {
           ScheduleControlDialog.show(context, idDoctor: widget.idDoctor, cita: widget.cita, paciente: widget.paciente, onControlAgendado: widget.onConsultaFinalizada);
@@ -187,7 +217,7 @@ class _ClinicalHistoryQuickModalState
     final isEs = context.isEs;
     final tituloDoc = _tituloSegunTipo(isEs);
     final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
-    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E);
+    final amberFg = theme.onWarningContainer;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -225,18 +255,22 @@ class _ClinicalHistoryQuickModalState
             ),
             const SizedBox(height: 12),
 
-            // Selector del tipo de documento médico
+            // Selector del tipo de documento médico (6 tipos separados)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  _buildDocTypeChip(theme, 'receta', Icons.description_rounded, isEs ? 'Receta / Ficha' : 'Prescription'),
+                  _buildDocTypeChip(theme, DoctorDocumentTypes.receta, Icons.medication_outlined, isEs ? 'Récipe / Receta' : 'Prescription'),
                   const SizedBox(width: 6),
-                  _buildDocTypeChip(theme, 'orden', Icons.science_rounded, isEs ? 'Orden Médica' : 'Medical Order'),
+                  _buildDocTypeChip(theme, DoctorDocumentTypes.informe, Icons.assignment_outlined, isEs ? 'Informe Médico' : 'Medical Report'),
                   const SizedBox(width: 6),
-                  _buildDocTypeChip(theme, 'reposo', Icons.hotel_rounded, isEs ? 'Reposo / Permiso' : 'Sick Leave'),
+                  _buildDocTypeChip(theme, DoctorDocumentTypes.reposo, Icons.hotel_rounded, isEs ? 'Reposo Médico' : 'Sick Leave'),
                   const SizedBox(width: 6),
-                  _buildDocTypeChip(theme, 'interconsulta', Icons.alt_route_rounded, isEs ? 'Interconsulta' : 'Referral'),
+                  _buildDocTypeChip(theme, DoctorDocumentTypes.constancia, Icons.verified_outlined, isEs ? 'Constancia' : 'Attendance'),
+                  const SizedBox(width: 6),
+                  _buildDocTypeChip(theme, DoctorDocumentTypes.orden, Icons.science_rounded, isEs ? 'Orden Médica' : 'Lab Order'),
+                  const SizedBox(width: 6),
+                  _buildDocTypeChip(theme, DoctorDocumentTypes.interconsulta, Icons.alt_route_rounded, isEs ? 'Interconsulta' : 'Referral'),
                 ],
               ),
             ),

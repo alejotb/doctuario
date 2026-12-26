@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/doctor_print_template_service.dart';
 import '../../../services/doctor_subscription_service.dart';
 import '../../../services/i18n_service.dart';
 import '../../../services/medical_report_printer_service.dart';
+import '../../doctor_agenda_panel/dialogs/medical_print_preview_dialog.dart';
 
 /// Componente modular: Pestaña de Historia Clínica y Evoluciones con botón de Imprimir y Addendums.
 class PatientHistoryTab extends StatelessWidget {
@@ -181,12 +183,82 @@ class PatientHistoryTab extends StatelessWidget {
     );
   }
 
+  Future<void> _abrirDocumentoDesdeHistoria(
+    BuildContext context,
+    HistoriasClinicasRow h,
+    String tipo, {
+    Map<String, dynamic>? docEmitido,
+  }) async {
+    final isEs = context.isEs;
+    final doctorAtendio = doctoresMap[h.idDoctor] ?? doctorActualUsuario;
+    final doctorEspec = doctoresInfoMap[h.idDoctor] ?? doctorActualInfo;
+    final bloques = docEmitido != null && docEmitido['bloques'] is Map
+        ? Map<String, dynamic>.from(docEmitido['bloques'] as Map)
+        : <String, dynamic>{};
+    final extras = h.datosHistoriaJson is Map
+        ? Map<String, dynamic>.from(h.datosHistoriaJson as Map)
+        : <String, dynamic>{};
+
+    await MedicalPrintPreviewDialog.show(
+      context,
+      tituloDocumento: docEmitido?['titulo']?.toString() ??
+          DoctorDocumentTypes.title(tipo, isEs: isEs),
+      tipoDocumento: tipo,
+      idDoctor: idDoctorActual,
+      idCita: h.idCita,
+      doctorNombre: doctorAtendio?.nombre ?? 'Médico Tratante',
+      doctorEspecialidad: doctorEspec?.especialidad,
+      doctorLogoUrl: doctorEspec?.logoUrl,
+      doctorColegiatura: doctorEspec?.nroColegiatura,
+      pacienteNombre: paciente?.nombre ?? 'Paciente',
+      pacienteIdentificacion: paciente?.cedula,
+      diagnostico: bloques['diagnostico']?.toString() ?? h.diagnostico,
+      contenidoPrincipal: docEmitido?['texto_libre']?.toString() ??
+          bloques['plan']?.toString() ??
+          bloques['indicaciones']?.toString() ??
+          bloques['asistencia']?.toString() ??
+          h.tratamiento ??
+          '',
+      medicamentos: tipo == DoctorDocumentTypes.receta
+          ? (bloques['medicamentos']?.toString() ??
+              extras['medicamentos']?.toString() ??
+              h.tratamiento)
+          : null,
+      tiempoTratamiento: tipo == DoctorDocumentTypes.receta
+          ? (bloques['duracion']?.toString() ??
+              extras['tiempo_tratamiento']?.toString())
+          : null,
+      diasReposo: tipo == DoctorDocumentTypes.reposo
+          ? (docEmitido?['reposo_cantidad']?.toString() ??
+              extras['dias_reposo']?.toString())
+          : null,
+      reposoUnidad: tipo == DoctorDocumentTypes.reposo
+          ? (docEmitido?['reposo_unidad']?.toString() ??
+              extras['reposo_unidad']?.toString())
+          : null,
+      destinatario: bloques['destinatario']?.toString() ??
+          bloques['especialidad_destino']?.toString(),
+      motivoConsulta: bloques['motivo']?.toString() ?? h.motivoConsulta,
+      antecedentes: bloques['antecedentes']?.toString() ??
+          paciente?.data['antecedentes']?.toString(),
+      examenFisico: bloques['examen_fisico']?.toString() ??
+          [
+            if (h.examenFisico?.isNotEmpty ?? false) h.examenFisico!,
+            if (h.sintomas?.isNotEmpty ?? false) h.sintomas!,
+          ].join('\n'),
+      estudiosResultados: bloques['estudios']?.toString(),
+      fecha: h.fechaEfectiva.toLocal(),
+      iniciarEnTextoLibre: docEmitido?['modo'] == 'texto_libre',
+    );
+    onActualizado?.call();
+  }
+
   void _imprimirEvolucionIndividual(
       BuildContext context, HistoriasClinicasRow h) {
     final doctorAtendio = doctoresMap[h.idDoctor] ?? doctorActualUsuario;
     final doctorEspec = doctoresInfoMap[h.idDoctor] ?? doctorActualInfo;
     final fechaStr =
-        DateFormat('dd/MM/yyyy HH:mm').format(h.createdAt.toLocal());
+        DateFormat('dd/MM/yyyy HH:mm').format(h.fechaEfectiva.toLocal());
     final addendums = _parseAddendums(h);
 
     final buffer = StringBuffer();
@@ -275,7 +347,7 @@ class PatientHistoryTab extends StatelessWidget {
     if (historias.isEmpty) return;
 
     final ordenadas = List<HistoriasClinicasRow>.from(historias)
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      ..sort((a, b) => b.fechaEfectiva.compareTo(a.fechaEfectiva));
 
     final buffer = StringBuffer()
       ..writeln(
@@ -285,7 +357,7 @@ class PatientHistoryTab extends StatelessWidget {
     for (int i = 0; i < ordenadas.length; i++) {
       final h = ordenadas[i];
       final fechaStr =
-          DateFormat('dd/MM/yyyy HH:mm').format(h.createdAt.toLocal());
+          DateFormat('dd/MM/yyyy HH:mm').format(h.fechaEfectiva.toLocal());
       final docNombre = doctoresMap[h.idDoctor]?.nombre ??
           doctorActualUsuario?.nombre ??
           'Médico Tratante';
@@ -352,7 +424,7 @@ class PatientHistoryTab extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Consulta #${historias.length - i} - ${DateFormat('dd/MM/yyyy HH:mm').format(historias[i].createdAt.toLocal())}',
+                        'Consulta #${historias.length - i} - ${DateFormat('dd/MM/yyyy HH:mm').format(historias[i].fechaEfectiva.toLocal())}',
                         style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
@@ -548,7 +620,7 @@ class PatientHistoryTab extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final h = historias[index];
                     final fechaStr = DateFormat('dd/MM/yyyy · HH:mm')
-                        .format(h.createdAt.toLocal());
+                        .format(h.fechaEfectiva.toLocal());
                     final doctorAtendio = doctoresMap[h.idDoctor];
                     final doctorEspec = doctoresInfoMap[h.idDoctor];
                     final esSellada = DateTime.now()
@@ -557,6 +629,12 @@ class PatientHistoryTab extends StatelessWidget {
                             .inHours >=
                         24;
                     final addendums = _parseAddendums(h);
+                    final docsEmitidos = h.documentosJson is List
+                        ? (h.documentosJson as List)
+                            .whereType<Map>()
+                            .map((m) => Map<String, dynamic>.from(m))
+                            .toList()
+                        : <Map<String, dynamic>>[];
 
                     return Container(
                       margin: const EdgeInsets.only(bottom: 14),
@@ -653,6 +731,26 @@ class PatientHistoryTab extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 4),
+                                  PopupMenuButton<String>(
+                                    tooltip: isEs
+                                        ? 'Emitir Informe Médico / Documento'
+                                        : 'Issue Medical Report / Document',
+                                    icon: Icon(Icons.description_outlined,
+                                        size: 18, color: theme.secondary),
+                                    onSelected: (tipo) =>
+                                        _abrirDocumentoDesdeHistoria(
+                                            context, h, tipo),
+                                    itemBuilder: (_) => DoctorDocumentTypes.all
+                                        .map((t) => PopupMenuItem<String>(
+                                              value: t,
+                                              child: Text(
+                                                DoctorDocumentTypes.shortLabel(
+                                                    t,
+                                                    isEs: isEs),
+                                              ),
+                                            ))
+                                        .toList(),
+                                  ),
                                   IconButton(
                                     icon: Icon(Icons.print_outlined,
                                         size: 18, color: theme.primary),
@@ -732,6 +830,34 @@ class PatientHistoryTab extends StatelessWidget {
                               containerBg: theme.secondaryContainer.withValues(
                                   alpha: theme.isDark ? 0.35 : 0.45),
                               labelColor: theme.onSecondaryContainer,
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                          if (docsEmitidos.isNotEmpty) ...[
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: docsEmitidos.map((doc) {
+                                final tipo =
+                                    doc['tipo']?.toString() ?? 'receta';
+                                return ActionChip(
+                                  avatar: Icon(Icons.description_outlined,
+                                      size: 14, color: theme.primary),
+                                  label: Text(
+                                    '${DoctorDocumentTypes.shortLabel(tipo, isEs: isEs)} (${isEs ? "Ver / Reimprimir" : "View / Reprint"})',
+                                    style: theme.labelSm
+                                        .copyWith(color: theme.primary),
+                                  ),
+                                  backgroundColor: theme.surfaceVariant,
+                                  side: BorderSide(color: theme.borderColor),
+                                  onPressed: () => _abrirDocumentoDesdeHistoria(
+                                    context,
+                                    h,
+                                    tipo,
+                                    docEmitido: doc,
+                                  ),
+                                );
+                              }).toList(),
                             ),
                             const SizedBox(height: 8),
                           ],
