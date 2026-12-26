@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../backend/supabase/supabase.dart';
 import '../flutter_flow/flutter_flow_theme.dart';
+import 'doctor_print_template_service.dart';
 import 'i18n_service.dart';
 import 'web_print_helper.dart';
 
@@ -63,14 +64,26 @@ class MedicalReportPrinterService {
       } catch (_) {}
     }
 
+    DoctorBrandingProfile branding = DoctorBrandingProfile.empty;
+    if (docId != null && docId.isNotEmpty) {
+      try {
+        branding = await DoctorPrintTemplateService.instance.loadBranding(docId);
+      } catch (_) {}
+    }
+
     final metaLogo = SupaFlow.client.auth.currentUser?.userMetadata?['logo_url']
         ?.toString()
         .trim();
     final effectiveLogo = (logoUrl != null && logoUrl.trim().isNotEmpty)
         ? logoUrl.trim()
-        : ((docInfoEfectivo?.logoUrl?.trim().isNotEmpty ?? false)
-            ? docInfoEfectivo!.logoUrl!.trim()
-            : ((metaLogo != null && metaLogo.isNotEmpty) ? metaLogo : null));
+        : ((branding.logoUrl?.trim().isNotEmpty ?? false)
+            ? branding.logoUrl!.trim()
+            : ((docInfoEfectivo?.logoUrl?.trim().isNotEmpty ?? false)
+                ? docInfoEfectivo!.logoUrl!.trim()
+                : ((metaLogo != null && metaLogo.isNotEmpty) ? metaLogo : null)));
+    final effectivePie = (notasPie != null && notasPie.trim().isNotEmpty)
+        ? notasPie.trim()
+        : branding.piePersonalizado;
 
     bool esMediaHoja = false;
     bool usarTextoLibre = false;
@@ -144,7 +157,7 @@ class MedicalReportPrinterService {
                                     : 'Dr(a). $nombreDoc';
                                 final cuerpo = textoLibreCtrl.text.trim().isNotEmpty
                                     ? textoLibreCtrl.text.trim()
-                                    : (notasPie ?? tituloDocumento);
+                                    : (effectivePie ?? tituloDocumento);
                                 await printHtmlDocument(
                                   tituloDocumento: tituloDocumento,
                                   doctorNombre: docNombreFmt,
@@ -152,6 +165,9 @@ class MedicalReportPrinterService {
                                   doctorColegiatura: docInfoEfectivo?.nroColegiatura,
                                   doctorClinica: docInfoEfectivo?.clinicasReferencia,
                                   logoUrl: effectiveLogo,
+                                  firmaUrl: branding.firmaUrl,
+                                  selloUrl: branding.selloUrl,
+                                  piePersonalizado: effectivePie,
                                   pacienteNombre: paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
                                   pacienteIdentificacion: paciente?.cedula,
                                   fechaStr: DateFormat('dd/MM/yyyy - hh:mm a')
@@ -344,7 +360,12 @@ class MedicalReportPrinterService {
                                   SizedBox(height: esMediaHoja ? 18 : 30),
                                   // 4. PIE DE PÁGINA Y FIRMA MÉDICA
                                   _buildPieDeFirma(
-                                      docUsrEfectivo, docInfoEfectivo, notasPie),
+                                    docUsrEfectivo,
+                                    docInfoEfectivo,
+                                    effectivePie,
+                                    firmaUrl: branding.firmaUrl,
+                                    selloUrl: branding.selloUrl,
+                                  ),
                                 ],
                               ),
                             ),
@@ -531,10 +552,14 @@ class MedicalReportPrinterService {
   Widget _buildPieDeFirma(
     UsuariosRow? doctorUsuario,
     DoctoresRow? doctorInfo,
-    String? notasPie,
-  ) {
+    String? notasPie, {
+    String? firmaUrl,
+    String? selloUrl,
+  }) {
     final nombreDoc = doctorUsuario?.nombre ?? 'Doctor Tratante';
     final colegiatura = doctorInfo?.nroColegiatura ?? '';
+    final tieneFirma = firmaUrl != null && firmaUrl.trim().isNotEmpty;
+    final tieneSello = selloUrl != null && selloUrl.trim().isNotEmpty;
 
     return Column(
       children: [
@@ -547,11 +572,35 @@ class MedicalReportPrinterService {
                 color: Colors.black54),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
         ],
         Center(
           child: Column(
             children: [
+              if (tieneFirma || tieneSello) ...[
+                Wrap(
+                  spacing: 16,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    if (tieneFirma)
+                      Image.network(
+                        firmaUrl,
+                        height: 54,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    if (tieneSello)
+                      Image.network(
+                        selloUrl,
+                        height: 58,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+              ],
               Container(width: 200, height: 1, color: Colors.black87),
               const SizedBox(height: 6),
               Text(

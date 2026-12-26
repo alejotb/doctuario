@@ -74,16 +74,48 @@ class _ClinicalHistoryQuickModalState
   bool _modoResumen = false;
   String? _plantillaSeleccionada;
   DateTime? _fechaValidez;
+  String _reposoUnidad = 'días';
+  late DateTime _reposoInicio;
+  String _doctorNombre = 'Médico Tratante';
   bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
     _tipoDocumento = widget.tipoDocumentoInicial;
+    _reposoInicio = widget.cita.fechaHora?.toLocal() ?? DateTime.now();
+    _diasReposoCtrl.addListener(_onReposoChanged);
+    _cargarNombreDoctor();
+  }
+
+  void _onReposoChanged() {
+    if (mounted && _tipoDocumento == DoctorDocumentTypes.reposo) {
+      setState(() {});
+    }
+  }
+
+  Future<void> _cargarNombreDoctor() async {
+    final metaName = SupaFlow.client.auth.currentUser?.userMetadata?['nombre']
+        ?.toString()
+        .trim();
+    if (metaName != null && metaName.isNotEmpty) {
+      _doctorNombre = metaName;
+    }
+    try {
+      final rows = await UsuariosTable().queryRows(
+        queryFn: (q) => q.eq('id', widget.idDoctor).limit(1),
+      );
+      if (rows.isNotEmpty &&
+          (rows.first.nombre?.trim().isNotEmpty ?? false) &&
+          mounted) {
+        setState(() => _doctorNombre = rows.first.nombre!.trim());
+      }
+    } catch (_) {}
   }
 
   @override
   void dispose() {
+    _diasReposoCtrl.removeListener(_onReposoChanged);
     _sintomasCtrl.dispose();
     _examenCtrl.dispose();
     _diagCtrl.dispose();
@@ -109,6 +141,7 @@ class _ClinicalHistoryQuickModalState
       final meds = _medicamentosCtrl.text.trim();
       final dur = _tiempoTratamientoCtrl.text.trim();
       final rec = _tratCtrl.text.trim();
+      final cantReposo = _diasReposoCtrl.text.trim();
 
       if (_modoResumen) {
         final resTexto = _resumenCompletoCtrl.text.trim();
@@ -126,6 +159,8 @@ class _ClinicalHistoryQuickModalState
         tratFinal = [
           if (meds.isNotEmpty) 'Medicamentos: $meds',
           if (dur.isNotEmpty) 'Duración: $dur',
+          if (_tipoDocumento == DoctorDocumentTypes.reposo && cantReposo.isNotEmpty)
+            'Reposo: ${DoctorDocumentTypes.formatReposoDuration(cantReposo, _reposoUnidad, isEs: isEs)}',
           if (rec.isNotEmpty) 'Indicaciones: $rec',
         ].join(' | ');
         contenidoParaImprimir = _tipoDocumento == DoctorDocumentTypes.receta
@@ -136,13 +171,18 @@ class _ClinicalHistoryQuickModalState
       final docPayload = <String, dynamic>{
         'tipo': _tipoDocumento,
         'titulo': tituloDoc,
+        'modo': _modoResumen ? 'texto_libre' : 'bloques',
         'cuerpo_texto': contenidoParaImprimir,
-        if (_tipoDocumento == DoctorDocumentTypes.reposo && _diasReposoCtrl.text.trim().isNotEmpty)
-          'dias_reposo': _diasReposoCtrl.text.trim(),
+        if (_tipoDocumento == DoctorDocumentTypes.reposo && cantReposo.isNotEmpty) ...{
+          'dias_reposo': cantReposo,
+          'reposo_unidad': _reposoUnidad,
+          'reposo_inicio': _reposoInicio.toIso8601String(),
+        },
         if (_fechaValidez != null) 'valido_hasta': _fechaValidez!.toIso8601String(),
+        'emitido_en': DateTime.now().toUtc().toIso8601String(),
       };
 
-      await ClinicalHistoryService().guardarHistoriaClinica(
+      final savedHist = await ClinicalHistoryService().guardarHistoriaClinica(
         idPaciente: widget.cita.idPaciente!,
         idDoctor: widget.idDoctor,
         idCita: widget.cita.id,
@@ -155,8 +195,11 @@ class _ClinicalHistoryQuickModalState
         fechaConsulta: widget.cita.fechaHora,
         datosAdicionalesJson: {
           'tipo_documento': _tipoDocumento,
-          if (_tipoDocumento == DoctorDocumentTypes.reposo && _diasReposoCtrl.text.trim().isNotEmpty)
-            'dias_reposo': _diasReposoCtrl.text.trim(),
+          if (_tipoDocumento == DoctorDocumentTypes.reposo && cantReposo.isNotEmpty) ...{
+            'dias_reposo': cantReposo,
+            'reposo_unidad': _reposoUnidad,
+            'reposo_inicio': _reposoInicio.toIso8601String(),
+          },
           if (meds.isNotEmpty) 'medicamentos': meds,
           if (dur.isNotEmpty) 'tiempo_tratamiento': dur,
           if (_fechaValidez != null) 'valido_hasta': _fechaValidez!.toIso8601String(),
@@ -168,27 +211,48 @@ class _ClinicalHistoryQuickModalState
       // La cita solo pasa a 'completada' cuando el médico finaliza formalmente la consulta.
 
       if (mounted) {
+        final rootCtx = Navigator.of(context, rootNavigator: true).context;
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        final snackColor = FlutterFlowTheme.of(context).secondary;
+        final pacienteNombre =
+            widget.paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient');
+        final pacienteCedula = widget.paciente?.data['cedula']?.toString() ??
+            widget.paciente?.data['rut']?.toString();
+
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(isEs ? '✅ $tituloDoc guardado en el expediente.' : '✅ $tituloDoc saved to chart.'),
-          backgroundColor: FlutterFlowTheme.of(context).secondary,
+        messenger?.showSnackBar(SnackBar(
+          content: Text(isEs
+              ? '✅ $tituloDoc guardado en el expediente.'
+              : '✅ $tituloDoc saved to chart.'),
+          backgroundColor: snackColor,
         ));
         widget.onConsultaFinalizada();
+
+        if (!rootCtx.mounted) return;
         if (conImpresion) {
           MedicalPrintPreviewDialog.show(
-            context,
+            rootCtx,
             tituloDocumento: tituloDoc,
             tipoDocumento: _tipoDocumento,
             idDoctor: widget.idDoctor,
             idCita: widget.cita.id,
-            doctorNombre: 'Dr. Médico Tratante',
-            pacienteNombre: widget.paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
-            pacienteIdentificacion: widget.paciente?.data['cedula']?.toString() ?? widget.paciente?.data['rut']?.toString(),
+            idHistoria: savedHist.id,
+            doctorNombre: _doctorNombre,
+            pacienteNombre: pacienteNombre,
+            pacienteIdentificacion: pacienteCedula,
             diagnostico: diagFinal,
             contenidoPrincipal: contenidoParaImprimir,
             medicamentos: meds.isNotEmpty ? meds : null,
             tiempoTratamiento: dur.isNotEmpty ? dur : null,
-            diasReposo: _tipoDocumento == DoctorDocumentTypes.reposo ? _diasReposoCtrl.text.trim() : null,
+            diasReposo: _tipoDocumento == DoctorDocumentTypes.reposo && cantReposo.isNotEmpty
+                ? cantReposo
+                : null,
+            reposoUnidad: _tipoDocumento == DoctorDocumentTypes.reposo
+                ? _reposoUnidad
+                : null,
+            reposoInicio: _tipoDocumento == DoctorDocumentTypes.reposo
+                ? _reposoInicio
+                : null,
             indicacionesAdicionales: rec.isNotEmpty ? rec : null,
             motivoConsulta: sintomasFinal.isNotEmpty ? sintomasFinal : widget.cita.motivo,
             examenFisico: examenFinal.isNotEmpty ? examenFinal : null,
@@ -197,7 +261,13 @@ class _ClinicalHistoryQuickModalState
             iniciarEnTextoLibre: _modoResumen,
           );
         } else {
-          ScheduleControlDialog.show(context, idDoctor: widget.idDoctor, cita: widget.cita, paciente: widget.paciente, onControlAgendado: widget.onConsultaFinalizada);
+          ScheduleControlDialog.show(
+            rootCtx,
+            idDoctor: widget.idDoctor,
+            cita: widget.cita,
+            paciente: widget.paciente,
+            onControlAgendado: widget.onConsultaFinalizada,
+          );
         }
       }
     } catch (e) {
@@ -296,15 +366,109 @@ class _ClinicalHistoryQuickModalState
             // Contenido dinámico según el modo
             if (!_modoResumen) ...[
               if (_tipoDocumento == 'reposo') ...[
-                TextField(
-                  controller: _diasReposoCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: isEs ? 'Días de Reposo / Permiso' : 'Days of Sick Leave',
-                    hintText: isEs ? 'Ej: 3' : 'E.g. 3',
-                    border: const OutlineInputBorder(),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: _diasReposoCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText: isEs ? 'Cantidad' : 'Amount',
+                          hintText: isEs ? 'Ej: 3' : 'E.g. 3',
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _reposoUnidad,
+                        decoration: InputDecoration(
+                          labelText: isEs ? 'Unidad' : 'Unit',
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        items: DoctorDocumentTypes.unidadesReposo
+                            .map((u) => DropdownMenuItem<String>(
+                                  value: u,
+                                  child: Text(isEs
+                                      ? u
+                                      : (u == 'meses'
+                                          ? 'months'
+                                          : (u == 'semanas' ? 'weeks' : 'days'))),
+                                ))
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) setState(() => _reposoUnidad = val);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 3,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: _reposoInicio,
+                            firstDate: DateTime.now().subtract(const Duration(days: 60)),
+                            lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
+                          );
+                          if (picked != null && mounted) {
+                            setState(() => _reposoInicio = picked);
+                          }
+                        },
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            labelText: isEs ? 'Desde' : 'Start date',
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                DateFormat('dd/MM/yyyy').format(_reposoInicio),
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
+                              const Icon(Icons.calendar_today_rounded, size: 14),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+                Builder(builder: (_) {
+                  final reintegro = DoctorDocumentTypes.calculateReturnDate(
+                    _reposoInicio,
+                    _diasReposoCtrl.text,
+                    _reposoUnidad,
+                  );
+                  if (reintegro == null) return const SizedBox.shrink();
+                  final durFmt = DoctorDocumentTypes.formatReposoDuration(
+                    _diasReposoCtrl.text,
+                    _reposoUnidad,
+                    isEs: isEs,
+                  );
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      isEs
+                          ? 'Período: $durFmt · Reintegro estimado: ${DateFormat('dd/MM/yyyy').format(reintegro)}'
+                          : 'Period: $durFmt · Estimated return: ${DateFormat('dd/MM/yyyy').format(reintegro)}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: accentBlue,
+                      ),
+                    ),
+                  );
+                }),
                 const SizedBox(height: 10),
               ],
               TextField(

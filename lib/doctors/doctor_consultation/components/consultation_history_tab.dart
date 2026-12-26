@@ -126,6 +126,7 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab>
       tipoDocumento: tipo,
       idDoctor: widget.idDoctor,
       idCita: h?.idCita ?? widget.idCitaActual,
+      idHistoria: h?.id,
       doctorNombre: _doctorNombre ?? 'Médico Tratante',
       doctorEspecialidad: _doctorInfo?.especialidad,
       doctorLogoUrl: _doctorInfo?.logoUrl,
@@ -145,6 +146,9 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab>
       diasReposo: tipo == DoctorDocumentTypes.reposo
           ? extras['dias_reposo']?.toString()
           : null,
+      reposoUnidad: tipo == DoctorDocumentTypes.reposo
+          ? extras['reposo_unidad']?.toString()
+          : null,
       motivoConsulta: h?.motivoConsulta,
       examenFisico: h?.examenFisico ?? h?.sintomas,
       estudiosResultados:
@@ -163,15 +167,21 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab>
   ) async {
     final isEs = context.isEs;
     final tipo = doc['tipo']?.toString() ?? DoctorDocumentTypes.receta;
-    final bloques = doc['bloques'] is Map
-        ? Map<String, dynamic>.from(doc['bloques'] as Map)
-        : <String, dynamic>{};
-    final fechaEmit = doc['fecha_emision'] != null
-        ? DateTime.tryParse(doc['fecha_emision'].toString())?.toLocal()
+    final bloques = DoctorDocumentTypes.extractSavedDocBlocks(doc);
+    final rawEmit = doc['emitido_en'] ?? doc['fecha_emision'];
+    final fechaEmit = rawEmit != null
+        ? DateTime.tryParse(rawEmit.toString())?.toLocal()
         : h.fechaEfectiva.toLocal();
-    final fechaVal = doc['fecha_validez'] != null
-        ? DateTime.tryParse(doc['fecha_validez'].toString())?.toLocal()
+    final rawVal = doc['valido_hasta'] ?? doc['fecha_validez'];
+    final fechaVal = rawVal != null
+        ? DateTime.tryParse(rawVal.toString())?.toLocal()
         : null;
+    final rawRepIni = doc['reposo_inicio'];
+    final reposoIni = rawRepIni != null
+        ? DateTime.tryParse(rawRepIni.toString())?.toLocal()
+        : null;
+    final modoRaw = (doc['modo']?.toString() ?? '').toLowerCase();
+    final esTextoLibre = modoRaw == 'texto_libre' || modoRaw == 'texto';
 
     await MedicalPrintPreviewDialog.show(
       context,
@@ -180,36 +190,44 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab>
       tipoDocumento: tipo,
       idDoctor: widget.idDoctor,
       idCita: h.idCita ?? widget.idCitaActual,
+      idHistoria: h.id,
       doctorNombre: _doctorNombre ?? 'Médico Tratante',
       doctorEspecialidad: _doctorInfo?.especialidad,
       doctorLogoUrl: _doctorInfo?.logoUrl,
       doctorColegiatura: _doctorInfo?.nroColegiatura,
       pacienteNombre: widget.paciente?.nombre ?? 'Paciente',
       pacienteIdentificacion: widget.paciente?.cedula,
-      diagnostico: bloques['diagnostico']?.toString() ?? h.diagnostico,
-      contenidoPrincipal: doc['texto_libre']?.toString() ??
-          bloques['plan']?.toString() ??
-          bloques['indicaciones']?.toString() ??
-          bloques['asistencia']?.toString() ??
-          bloques['resumen']?.toString() ??
+      diagnostico: bloques['diagnostico'] ?? h.diagnostico,
+      contenidoPrincipal: doc['cuerpo_texto']?.toString() ??
+          doc['texto_libre']?.toString() ??
+          bloques['plan'] ??
+          bloques['indicaciones'] ??
+          bloques['asistencia'] ??
+          bloques['resumen'] ??
+          bloques['observaciones'] ??
           '',
-      medicamentos: bloques['medicamentos']?.toString(),
-      tiempoTratamiento: bloques['duracion']?.toString(),
+      medicamentos: bloques['medicamentos'],
+      tiempoTratamiento: bloques['duracion'],
       indicacionesAdicionales:
-          bloques['indicaciones']?.toString() ?? bloques['observaciones']?.toString(),
-      diasReposo: doc['reposo_cantidad']?.toString(),
+          bloques['indicaciones'] ?? bloques['observaciones'],
+      diasReposo: doc['reposo_cantidad']?.toString() ?? doc['dias_reposo']?.toString(),
       reposoUnidad: doc['reposo_unidad']?.toString(),
+      reposoInicio: reposoIni,
       destinatario:
-          bloques['destinatario']?.toString() ?? bloques['especialidad_destino']?.toString(),
+          bloques['destinatario'] ?? bloques['especialidad_destino'],
       motivoConsulta:
-          bloques['motivo']?.toString() ?? bloques['motivo_referencia']?.toString(),
-      antecedentes: bloques['antecedentes']?.toString(),
-      examenFisico: bloques['examen_fisico']?.toString(),
-      estudiosResultados: bloques['estudios']?.toString(),
+          bloques['motivo'] ?? bloques['motivo_referencia'] ?? h.motivoConsulta,
+      antecedentes: bloques['antecedentes'],
+      examenFisico: bloques['examen_fisico'],
+      estudiosResultados: bloques['estudios'],
       fecha: fechaEmit ?? h.fechaEfectiva.toLocal(),
       fechaValidez: fechaVal,
-      iniciarEnTextoLibre: doc['modo'] == 'texto_libre',
+      iniciarEnTextoLibre: esTextoLibre,
     );
+
+    if (mounted) {
+      await _cargarHistorial();
+    }
   }
 
   @override

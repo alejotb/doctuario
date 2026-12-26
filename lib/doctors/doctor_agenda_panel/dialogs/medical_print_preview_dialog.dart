@@ -21,6 +21,7 @@ class MedicalPrintPreviewDialog extends StatefulWidget {
   final String? tipoDocumento;
   final String? idDoctor;
   final String? idCita;
+  final String? idHistoria;
   final String doctorNombre;
   final String? doctorEspecialidad;
   final String? doctorLogoUrl;
@@ -51,6 +52,7 @@ class MedicalPrintPreviewDialog extends StatefulWidget {
     this.tipoDocumento,
     this.idDoctor,
     this.idCita,
+    this.idHistoria,
     required this.doctorNombre,
     this.doctorEspecialidad,
     this.doctorLogoUrl,
@@ -82,6 +84,7 @@ class MedicalPrintPreviewDialog extends StatefulWidget {
     String? tipoDocumento,
     String? idDoctor,
     String? idCita,
+    String? idHistoria,
     required String doctorNombre,
     String? doctorEspecialidad,
     String? doctorLogoUrl,
@@ -114,6 +117,7 @@ class MedicalPrintPreviewDialog extends StatefulWidget {
         tipoDocumento: tipoDocumento,
         idDoctor: idDoctor,
         idCita: idCita,
+        idHistoria: idHistoria,
         doctorNombre: doctorNombre,
         doctorEspecialidad: doctorEspecialidad,
         doctorLogoUrl: doctorLogoUrl,
@@ -370,8 +374,10 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
         _doctorFirmaUrl = branding.firmaUrl;
         _doctorSelloUrl = branding.selloUrl;
         _pieCtrl.text = _template.piePersonalizado ?? branding.piePersonalizado ?? '';
-        if (_template.usarTextoLibre) {
+        if (_template.usarTextoLibre && widget.iniciarEnTextoLibre != true) {
           _textoLibreCtrl.text = _composeFreeTextFromBlocks(isEs: I18nService.instance.isSpanish);
+        } else if (widget.iniciarEnTextoLibre == true && widget.contenidoPrincipal.trim().isNotEmpty) {
+          _textoLibreCtrl.text = widget.contenidoPrincipal.trim();
         }
       });
     } catch (e) {
@@ -501,22 +507,45 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
     }
   }
 
+  bool get _puedeGuardarEnHistoria =>
+      (widget.idCita != null && widget.idCita!.trim().isNotEmpty) ||
+      (widget.idHistoria != null && widget.idHistoria!.trim().isNotEmpty);
+
   Future<void> _guardarEnHistoria({bool silent = false}) async {
-    if (widget.idCita == null || widget.idCita!.isEmpty) return;
+    if (!_puedeGuardarEnHistoria) return;
     final isEs = context.isEs;
     setState(() => _guardandoHistoria = true);
     try {
-      final blocks = _template.usarTextoLibre ? null : _buildVisibleBlocks(isEs: isEs);
+      final allBlockEntries = _buildVisibleBlocks(isEs: isEs);
+      final blocksMap = <String, String>{
+        for (final b in allBlockEntries)
+          if ((b['key'] ?? '').isNotEmpty && (b['contenido'] ?? '').isNotEmpty)
+            b['key']!: b['contenido']!,
+        if (_diagCtrl.text.trim().isNotEmpty) 'diagnostico': _diagCtrl.text.trim(),
+        if (_medsCtrl.text.trim().isNotEmpty) 'medicamentos': _medsCtrl.text.trim(),
+        if (_duracionCtrl.text.trim().isNotEmpty) 'duracion': _duracionCtrl.text.trim(),
+        if (_indicacionesCtrl.text.trim().isNotEmpty) 'indicaciones': _indicacionesCtrl.text.trim(),
+        if (_destinatarioCtrl.text.trim().isNotEmpty) 'destinatario': _destinatarioCtrl.text.trim(),
+        if (_asistenciaCtrl.text.trim().isNotEmpty) 'asistencia': _asistenciaCtrl.text.trim(),
+        if (_motivoCtrl.text.trim().isNotEmpty) 'motivo': _motivoCtrl.text.trim(),
+        if (_antecedentesCtrl.text.trim().isNotEmpty) 'antecedentes': _antecedentesCtrl.text.trim(),
+        if (_examenCtrl.text.trim().isNotEmpty) 'examen_fisico': _examenCtrl.text.trim(),
+        if (_estudiosCtrl.text.trim().isNotEmpty) 'estudios': _estudiosCtrl.text.trim(),
+        if (_observacionesCtrl.text.trim().isNotEmpty) 'observaciones': _observacionesCtrl.text.trim(),
+      };
+      final blocks = _template.usarTextoLibre ? null : allBlockEntries;
       final cuerpo = _template.usarTextoLibre
           ? _textoLibreCtrl.text.trim()
           : _composeFreeTextFromBlocks(isEs: isEs);
       await ClinicalHistoryService().anexarDocumentoAHistoria(
-        idCita: widget.idCita!,
+        idCita: widget.idCita,
+        idHistoria: widget.idHistoria,
         documento: {
           'tipo': _tipoDoc,
           'titulo': DoctorDocumentTypes.title(_tipoDoc, isEs: isEs),
-          'modo': _template.usarTextoLibre ? 'texto' : 'bloques',
+          'modo': _template.usarTextoLibre ? 'texto_libre' : 'bloques',
           'bloques': blocks,
+          'bloques_map': blocksMap,
           'cuerpo_texto': cuerpo,
           if (_tipoDoc == DoctorDocumentTypes.reposo) ...{
             'reposo_cantidad': _reposoCantidadCtrl.text.trim(),
@@ -569,8 +598,8 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
       return;
     }
 
-    // Respaldar automáticamente en la historia de la consulta si existe idCita
-    if (widget.idCita != null && widget.idCita!.isNotEmpty) {
+    // Respaldar automáticamente en la historia de la consulta si existe idCita o idHistoria
+    if (_puedeGuardarEnHistoria) {
       _guardarEnHistoria(silent: true);
     }
 
@@ -1430,7 +1459,7 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
                     icon: const Icon(Icons.copy_rounded, size: 16),
                     label: Text(isEs ? 'Copiar texto' : 'Copy text'),
                   ),
-                  if (widget.idCita != null && widget.idCita!.isNotEmpty)
+                  if (_puedeGuardarEnHistoria)
                     OutlinedButton.icon(
                       onPressed: _guardandoHistoria ? null : () => _guardarEnHistoria(),
                       icon: _guardandoHistoria

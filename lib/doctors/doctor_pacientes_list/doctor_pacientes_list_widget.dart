@@ -84,7 +84,10 @@ class _DoctorPacientesListWidgetState extends State<DoctorPacientesListWidget> {
         final pid = c.idPaciente ?? '';
         if (pid.isEmpty || pid == widget.idDoctor) continue;
         final st = (c.estado ?? '').toLowerCase().trim();
-        final esConsultaReal = st == 'completada' || st == 'atendida' || st == 'en_consulta';
+        final esConsultaReal = st == 'completada' ||
+            st == 'atendida' ||
+            st == 'en_consulta' ||
+            c.esBorrador == true;
         if (!esConsultaReal) continue;
 
         pacienteIds.add(pid);
@@ -192,15 +195,18 @@ class _DoctorPacientesListWidgetState extends State<DoctorPacientesListWidget> {
           pacienteMap.values.map((d) => UsuariosRow(d)).toList();
       usuarios.removeWhere((u) => u.id == widget.idDoctor);
 
-      // 4. Determinar pacientes preferenciales
-      for (final u in usuarios) {
-        final esPref = await SpecialTreatmentService()
-            .esPacientePreferencialDelDoctor(
-          idDoctor: widget.idDoctor,
-          idPaciente: u.id,
-        );
-        _esPreferencialMap[u.id] = esPref;
-      }
+      // 4. Determinar pacientes preferenciales en paralelo
+      final prefEntries = await Future.wait(
+        usuarios.map((u) async {
+          final esPref = await SpecialTreatmentService()
+              .esPacientePreferencialDelDoctor(
+            idDoctor: widget.idDoctor,
+            idPaciente: u.id,
+          );
+          return MapEntry(u.id, esPref);
+        }),
+      );
+      _esPreferencialMap.addEntries(prefEntries);
 
       _pacientes = usuarios;
     } catch (e) {

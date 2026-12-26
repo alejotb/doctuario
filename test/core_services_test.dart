@@ -599,5 +599,41 @@ void main() {
       });
       expect(legacy.fechaEfectiva.toUtc(), created);
     });
+
+    test('extracts saved document blocks seamlessly from both List<Map> and bloques_map formats', () {
+      final listSaved = {
+        'tipo': 'informe',
+        'modo': 'bloques',
+        'bloques': [
+          {'key': 'motivo', 'titulo': 'Motivo', 'contenido': 'Dolor torácico'},
+          {'key': 'diagnostico', 'titulo': 'Diagnóstico', 'contenido': 'Angina estable'},
+          {'key': 'observaciones', 'titulo': 'Observaciones', 'contenido': '   '},
+        ],
+      };
+      final extractedFromList = DoctorDocumentTypes.extractSavedDocBlocks(listSaved);
+      expect(extractedFromList['motivo'], 'Dolor torácico');
+      expect(extractedFromList['diagnostico'], 'Angina estable');
+      expect(extractedFromList.containsKey('observaciones'), isFalse);
+
+      final mapSaved = {
+        'tipo': 'receta',
+        'bloques_map': {
+          'medicamentos': 'Atorvastatina 20mg VO noche',
+          'duracion': '3 meses',
+        },
+      };
+      final extractedFromMap = DoctorDocumentTypes.extractSavedDocBlocks(mapSaved);
+      expect(extractedFromMap['medicamentos'], 'Atorvastatina 20mg VO noche');
+      expect(extractedFromMap['duracion'], '3 meses');
+      expect(DoctorDocumentTypes.extractSavedDocBlocks(null), isEmpty);
+    });
+
+    test('distinguishes canonical ausente and legacy no_asistio from cancelled or completed appointments', () {
+      expect(CitaEstadoHelper.esAusente('AUSENTE'), isTrue);
+      expect(CitaEstadoHelper.esAusente('no_asistio'), isTrue);
+      expect(CitaEstadoHelper.esCanceladaORechazada('ausente'), isFalse);
+      expect(CitaEstadoHelper.esFinalizada('ausente'), isFalse);
+      expect(CitaEstadoHelper.esInactiva('ausente'), isTrue);
+    });
   });
 }

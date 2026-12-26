@@ -5,6 +5,7 @@ import '/services/citas_service.dart';
 import '/services/emergency_appointment_service.dart';
 import '/services/i18n_service.dart';
 import '/medical_records/patient_exams_widget.dart';
+import '/doctors/doctor_agenda_panel/dialogs/edit_vitals_dialog.dart';
 
 /// Tarjeta de gestión de paciente en la cola de la sala de espera para secretarias.
 /// Permite gestionar estados, confirmar citas online ('por_confirmar'), registrar llegada ordenada y avisar demoras.
@@ -17,6 +18,7 @@ class SecretaryPatientQueueCard extends StatelessWidget {
     required this.sedesDoctor,
     required this.onCambiarEstado,
     required this.onMarcarLlegada,
+    this.onActualizar,
   });
 
   final CitasRow cita;
@@ -25,6 +27,7 @@ class SecretaryPatientQueueCard extends StatelessWidget {
   final List<DoctorSedesRow> sedesDoctor;
   final void Function(CitasRow cita, String nuevoEstado) onCambiarEstado;
   final void Function(CitasRow cita) onMarcarLlegada;
+  final VoidCallback? onActualizar;
 
   @override
   Widget build(BuildContext context) {
@@ -431,30 +434,55 @@ class SecretaryPatientQueueCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
 
-            // Acciones secundarias: Subir Examen PDF y Notificación WhatsApp
+            // Acciones secundarias: Signos Vitales, Subir Examen PDF y Notificación WhatsApp
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                TextButton.icon(
-                  icon: Icon(Icons.upload_file_outlined, size: 17, color: theme.primary),
-                  label: Text(
-                    isEs ? 'Subir examen PDF' : 'Upload PDF study',
-                    style: theme.labelMd.copyWith(color: theme.primary),
-                  ),
-                  onPressed: () {
-                    if (cita.idPaciente != null) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => PatientExamsWidget(
-                            idPaciente: cita.idPaciente!,
-                            nombrePaciente: paciente?.nombre,
-                            puedeSubir: true,
-                          ),
+                Expanded(
+                  child: Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      TextButton.icon(
+                        icon: Icon(Icons.monitor_heart_outlined,
+                            size: 17, color: theme.secondary),
+                        label: Text(
+                          isEs ? 'Signos vitales' : 'Vital signs',
+                          style: theme.labelMd.copyWith(color: theme.secondary),
                         ),
-                      );
-                    }
-                  },
+                        onPressed: () {
+                          EditVitalsDialog.show(
+                            context,
+                            cita: cita,
+                            idPaciente: cita.idPaciente,
+                            onVitalsActualizados: () => onActualizar?.call(),
+                          );
+                        },
+                      ),
+                      TextButton.icon(
+                        icon: Icon(Icons.upload_file_outlined,
+                            size: 17, color: theme.primary),
+                        label: Text(
+                          isEs ? 'Subir examen PDF' : 'Upload PDF study',
+                          style: theme.labelMd.copyWith(color: theme.primary),
+                        ),
+                        onPressed: () {
+                          if (cita.idPaciente != null) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => PatientExamsWidget(
+                                  idPaciente: cita.idPaciente!,
+                                  nombrePaciente: paciente?.nombre,
+                                  puedeSubir: true,
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
                 ),
                 if (paciente?.telefono != null && paciente!.telefono!.isNotEmpty)
                   IconButton(

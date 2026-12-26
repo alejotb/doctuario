@@ -73,7 +73,7 @@ class _MyAppointmentWidgetState extends State<MyAppointmentWidget>
 
   @override
   Widget build(BuildContext context) {
-    final isEs = I18nService.instance.isSpanish;
+    final isEs = context.isEs;
     final theme = FlutterFlowTheme.of(context);
     final now = DateTime.now();
     final inicioDeHoy = DateTime(now.year, now.month, now.day);
@@ -90,7 +90,7 @@ class _MyAppointmentWidgetState extends State<MyAppointmentWidget>
       if (CitaEstadoHelper.esCanceladaORechazada(st)) return false;
       return c.dateTime.isBefore(inicioDeHoy) ||
           CitaEstadoHelper.esFinalizada(st) ||
-          st == 'no_asistio';
+          CitaEstadoHelper.esAusente(st);
     }).toList();
 
     final canceladas = _citas.where((c) {
@@ -165,12 +165,12 @@ class _MyAppointmentWidgetState extends State<MyAppointmentWidget>
         child: ListView(
           children: [
             const SizedBox(height: 80),
-            Icon(Icons.event_note_rounded, size: 56, color: Colors.grey.shade400),
+            Icon(Icons.event_note_rounded, size: 56, color: theme.secondaryText),
             const SizedBox(height: 12),
             Center(
               child: Text(
                 isEs ? 'No hay citas en esta sección.' : 'No appointments in this section.',
-                style: GoogleFonts.plusJakartaSans(fontSize: 14, color: Colors.grey.shade600),
+                style: GoogleFonts.plusJakartaSans(fontSize: 14, color: theme.secondaryText),
               ),
             ),
           ],
@@ -187,33 +187,41 @@ class _MyAppointmentWidgetState extends State<MyAppointmentWidget>
         itemBuilder: (ctx, idx) {
           final c = lista[idx];
           final st = CitaEstadoHelper.normalizar(c.status);
-          final esNoAsistio = st == 'no_asistio';
+          final esNoAsistio = CitaEstadoHelper.esAusente(st);
           final esAtendida = CitaEstadoHelper.esFinalizada(st);
           final esCancelada = CitaEstadoHelper.esCanceladaORechazada(st);
 
-          Color badgeColor = const Color(0xFF0284C7);
-          Color badgeBg = const Color(0xFFE0F2FE);
+          Color badgeColor = theme.onPrimaryContainer;
+          Color badgeBg = theme.primaryContainer;
           String badgeLabel = isEs ? 'Programada' : 'Scheduled';
 
           if (esNoAsistio) {
-            badgeColor = const Color(0xFFC2410C);
-            badgeBg = const Color(0xFFFFEDD5);
-            badgeLabel = isEs ? 'No asistió' : 'Missed';
+            badgeColor = theme.onErrorContainer;
+            badgeBg = theme.errorContainer;
+            badgeLabel = isEs ? 'Ausente' : 'Missed';
           } else if (esAtendida) {
-            badgeColor = const Color(0xFF15803D);
-            badgeBg = const Color(0xFFDCFCE7);
+            badgeColor = theme.onSuccessContainer;
+            badgeBg = theme.successContainer;
             badgeLabel = isEs ? 'Atendida' : 'Completed';
           } else if (esCancelada) {
-            badgeColor = const Color(0xFFB91C1C);
-            badgeBg = const Color(0xFFFEE2E2);
+            badgeColor = theme.onErrorContainer;
+            badgeBg = theme.errorContainer;
             badgeLabel = isEs ? 'Cancelada' : 'Cancelled';
-          } else if (st == 'solicitada') {
-            badgeColor = const Color(0xFFB45309);
-            badgeBg = const Color(0xFFFEF3C7);
+          } else if (st == 'solicitada' || st == 'por_confirmar') {
+            badgeColor = theme.onWarningContainer;
+            badgeBg = theme.warningContainer;
             badgeLabel = isEs ? 'Por confirmar' : 'Pending';
+          } else if (st == 'en_espera') {
+            badgeColor = theme.onSecondaryContainer;
+            badgeBg = theme.secondaryContainer;
+            badgeLabel = isEs ? 'En sala de espera' : 'Waiting room';
+          } else if (st == 'en_consulta') {
+            badgeColor = theme.onPrimaryContainer;
+            badgeBg = theme.primaryContainer;
+            badgeLabel = isEs ? 'En consulta' : 'In consultation';
           } else if (st == 'confirmada') {
-            badgeColor = const Color(0xFF0F766E);
-            badgeBg = const Color(0xFFCCFBF1);
+            badgeColor = theme.onSecondaryContainer;
+            badgeBg = theme.secondaryContainer;
             badgeLabel = isEs ? 'Confirmada' : 'Confirmed';
           }
 
@@ -222,7 +230,7 @@ class _MyAppointmentWidgetState extends State<MyAppointmentWidget>
             decoration: BoxDecoration(
               color: theme.secondaryBackground,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: theme.alternate),
+              border: Border.all(color: theme.borderColor),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,12 +239,12 @@ class _MyAppointmentWidgetState extends State<MyAppointmentWidget>
                   children: [
                     CircleAvatar(
                       radius: 22,
-                      backgroundColor: const Color(0xFFE0F2FE),
+                      backgroundColor: theme.primaryContainer,
                       backgroundImage: (c.doctorPhoto != null && c.doctorPhoto!.isNotEmpty)
                           ? NetworkImage(c.doctorPhoto!)
                           : null,
                       child: (c.doctorPhoto == null || c.doctorPhoto!.isEmpty)
-                          ? const Icon(Icons.person, color: Color(0xFF0284C7))
+                          ? Icon(Icons.person, color: theme.onPrimaryContainer)
                           : null,
                     ),
                     const SizedBox(width: 12),

@@ -192,12 +192,18 @@ class PatientHistoryTab extends StatelessWidget {
     final isEs = context.isEs;
     final doctorAtendio = doctoresMap[h.idDoctor] ?? doctorActualUsuario;
     final doctorEspec = doctoresInfoMap[h.idDoctor] ?? doctorActualInfo;
-    final bloques = docEmitido != null && docEmitido['bloques'] is Map
-        ? Map<String, dynamic>.from(docEmitido['bloques'] as Map)
-        : <String, dynamic>{};
+    final bloques = DoctorDocumentTypes.extractSavedDocBlocks(docEmitido);
     final extras = h.datosHistoriaJson is Map
         ? Map<String, dynamic>.from(h.datosHistoriaJson as Map)
         : <String, dynamic>{};
+    final rawVal = docEmitido?['valido_hasta'] ?? docEmitido?['fecha_validez'] ?? extras['valido_hasta'];
+    final fechaVal = rawVal != null ? DateTime.tryParse(rawVal.toString())?.toLocal() : null;
+    final rawRepIni = docEmitido?['reposo_inicio'];
+    final reposoIni = rawRepIni != null ? DateTime.tryParse(rawRepIni.toString())?.toLocal() : null;
+    final modoRaw = (docEmitido?['modo']?.toString() ?? '').toLowerCase();
+    final esTextoLibre = docEmitido != null
+        ? (modoRaw == 'texto_libre' || modoRaw == 'texto')
+        : null;
 
     await MedicalPrintPreviewDialog.show(
       context,
@@ -206,49 +212,57 @@ class PatientHistoryTab extends StatelessWidget {
       tipoDocumento: tipo,
       idDoctor: idDoctorActual,
       idCita: h.idCita,
+      idHistoria: h.id,
       doctorNombre: doctorAtendio?.nombre ?? 'Médico Tratante',
       doctorEspecialidad: doctorEspec?.especialidad,
       doctorLogoUrl: doctorEspec?.logoUrl,
       doctorColegiatura: doctorEspec?.nroColegiatura,
       pacienteNombre: paciente?.nombre ?? 'Paciente',
       pacienteIdentificacion: paciente?.cedula,
-      diagnostico: bloques['diagnostico']?.toString() ?? h.diagnostico,
-      contenidoPrincipal: docEmitido?['texto_libre']?.toString() ??
-          bloques['plan']?.toString() ??
-          bloques['indicaciones']?.toString() ??
-          bloques['asistencia']?.toString() ??
+      diagnostico: bloques['diagnostico'] ?? h.diagnostico,
+      contenidoPrincipal: docEmitido?['cuerpo_texto']?.toString() ??
+          docEmitido?['texto_libre']?.toString() ??
+          bloques['plan'] ??
+          bloques['indicaciones'] ??
+          bloques['asistencia'] ??
+          bloques['observaciones'] ??
           h.tratamiento ??
           '',
       medicamentos: tipo == DoctorDocumentTypes.receta
-          ? (bloques['medicamentos']?.toString() ??
+          ? (bloques['medicamentos'] ??
               extras['medicamentos']?.toString() ??
               h.tratamiento)
           : null,
       tiempoTratamiento: tipo == DoctorDocumentTypes.receta
-          ? (bloques['duracion']?.toString() ??
+          ? (bloques['duracion'] ??
               extras['tiempo_tratamiento']?.toString())
           : null,
+      indicacionesAdicionales: bloques['indicaciones'] ?? bloques['observaciones'],
       diasReposo: tipo == DoctorDocumentTypes.reposo
           ? (docEmitido?['reposo_cantidad']?.toString() ??
+              docEmitido?['dias_reposo']?.toString() ??
               extras['dias_reposo']?.toString())
           : null,
       reposoUnidad: tipo == DoctorDocumentTypes.reposo
           ? (docEmitido?['reposo_unidad']?.toString() ??
               extras['reposo_unidad']?.toString())
           : null,
-      destinatario: bloques['destinatario']?.toString() ??
-          bloques['especialidad_destino']?.toString(),
-      motivoConsulta: bloques['motivo']?.toString() ?? h.motivoConsulta,
-      antecedentes: bloques['antecedentes']?.toString() ??
+      reposoInicio: reposoIni,
+      destinatario: bloques['destinatario'] ??
+          bloques['especialidad_destino'] ??
+          extras['destinatario']?.toString(),
+      motivoConsulta: bloques['motivo'] ?? h.motivoConsulta,
+      antecedentes: bloques['antecedentes'] ??
           paciente?.data['antecedentes']?.toString(),
-      examenFisico: bloques['examen_fisico']?.toString() ??
+      examenFisico: bloques['examen_fisico'] ??
           [
             if (h.examenFisico?.isNotEmpty ?? false) h.examenFisico!,
             if (h.sintomas?.isNotEmpty ?? false) h.sintomas!,
           ].join('\n'),
-      estudiosResultados: bloques['estudios']?.toString(),
+      estudiosResultados: bloques['estudios'],
       fecha: h.fechaEfectiva.toLocal(),
-      iniciarEnTextoLibre: docEmitido?['modo'] == 'texto_libre',
+      fechaValidez: fechaVal,
+      iniciarEnTextoLibre: esTextoLibre,
     );
     onActualizado?.call();
   }

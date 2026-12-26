@@ -44,8 +44,8 @@ class ClinicalHistoryService {
     List<Map<String, dynamic>>? documentosJson,
   }) async {
     final nowUtc = DateTime.now().toUtc();
-    final fFinal = (fechaFinalizacion ?? nowUtc).toUtc();
-    final fConsulta = (fechaConsulta ?? fFinal).toUtc();
+    final fFinal = fechaFinalizacion?.toUtc();
+    final fConsulta = (fechaConsulta ?? fFinal ?? nowUtc).toUtc();
 
     final payload = <String, dynamic>{
       'id_paciente': idPaciente,
@@ -62,7 +62,7 @@ class ClinicalHistoryService {
       if (signosVitalesJson != null && signosVitalesJson.isNotEmpty)
         'signos_vitales': signosVitalesJson,
       'fecha_consulta': fConsulta.toIso8601String(),
-      'fecha_finalizacion': fFinal.toIso8601String(),
+      if (fFinal != null) 'fecha_finalizacion': fFinal.toIso8601String(),
       if (documentosJson != null) 'documentos_json': documentosJson,
       'es_privado': true,
     };
@@ -117,14 +117,26 @@ class ClinicalHistoryService {
   }
 
   /// Anexa un documento emitido (récipe, informe, reposo, constancia, orden, interconsulta)
-  /// a la historia clínica de la consulta para poder consultarlo o reimprimirlo luego.
+  /// a la historia clínica de la consulta (por `idHistoria` o por `idCita`) para consultarlo o reimprimirlo luego.
   Future<void> anexarDocumentoAHistoria({
-    required String idCita,
+    String? idCita,
+    String? idHistoria,
     required Map<String, dynamic> documento,
   }) async {
-    if (idCita.trim().isEmpty) return;
+    final cleanHistoria = idHistoria?.trim() ?? '';
+    final cleanCita = idCita?.trim() ?? '';
+    if (cleanHistoria.isEmpty && cleanCita.isEmpty) return;
     try {
-      final existente = await obtenerHistoriaPorCita(idCita);
+      HistoriasClinicasRow? existente;
+      if (cleanHistoria.isNotEmpty) {
+        final rows = await HistoriasClinicasTable().queryRows(
+          queryFn: (q) => q.eq('id', cleanHistoria).limit(1),
+        );
+        if (rows.isNotEmpty) existente = rows.first;
+      }
+      if (existente == null && cleanCita.isNotEmpty) {
+        existente = await obtenerHistoriaPorCita(cleanCita);
+      }
       if (existente == null) return;
       final prevDocs = existente.documentosJson is List
           ? List<dynamic>.from(existente.documentosJson as List)
@@ -138,7 +150,7 @@ class ClinicalHistoryService {
       ];
       await HistoriasClinicasTable().update(
         data: {'documentos_json': nextDocs},
-        matchingRows: (q) => q.eq('id', existente.id),
+        matchingRows: (q) => q.eq('id', existente!.id),
       );
     } catch (e) {
       debugPrint('Nota anexando documento a historia: $e');

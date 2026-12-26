@@ -815,6 +815,9 @@ class _SecretaryDashboardWidgetState extends State<SecretaryDashboardWidget> {
                         sedesDoctor: _sedesDoctor,
                         onCambiarEstado: _cambiarEstadoCita,
                         onMarcarLlegada: _marcarLlegada,
+                        onActualizar: () => _cargarSedesYCitas().then((_) {
+                          if (mounted) setState(() {});
+                        }),
                       ),
                     );
                   },

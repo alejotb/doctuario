@@ -495,6 +495,11 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab>
       _medicamentosCtrl.text = borrador.medicamentos;
       _tiempoTratamientoCtrl.text = borrador.tiempoTratamiento;
       _diasReposoCtrl.text = borrador.diasReposo;
+      if (DoctorDocumentTypes.unidadesReposo.contains(borrador.reposoUnidad)) {
+        _reposoUnidad = borrador.reposoUnidad;
+      }
+      _destinatarioCtrl.text = borrador.destinatario;
+      _observacionesDocCtrl.text = borrador.observacionesDoc;
       _modoTextoCompleto = borrador.modoTextoCompleto;
       _tipoDocumento = DoctorDocumentTypes.all.contains(borrador.tipoDocumento)
           ? borrador.tipoDocumento
@@ -517,6 +522,11 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab>
       if (_modoTextoCompleto) {
         _textoCompletoCtrl.text = historiaExistente.sintomas ?? '';
       }
+      if (extras['tipo_documento'] != null &&
+          DoctorDocumentTypes.all
+              .contains(extras['tipo_documento'].toString())) {
+        _tipoDocumento = extras['tipo_documento'].toString();
+      }
       _medicamentosCtrl.text = extras['medicamentos']?.toString() ?? '';
       _tiempoTratamientoCtrl.text =
           extras['tiempo_tratamiento']?.toString() ?? '';
@@ -526,6 +536,9 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab>
               .contains(extras['reposo_unidad'].toString())) {
         _reposoUnidad = extras['reposo_unidad'].toString();
       }
+      _destinatarioCtrl.text = extras['destinatario']?.toString() ?? '';
+      _observacionesDocCtrl.text =
+          extras['observaciones_doc']?.toString() ?? '';
       if (extras['valido_hasta'] != null) {
         _fechaValidez =
             DateTime.tryParse(extras['valido_hasta'].toString())?.toLocal();
@@ -662,6 +675,9 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab>
       medicamentos: _medicamentosCtrl.text.trim(),
       tiempoTratamiento: _tiempoTratamientoCtrl.text.trim(),
       diasReposo: _diasReposoCtrl.text.trim(),
+      reposoUnidad: _reposoUnidad,
+      destinatario: _destinatarioCtrl.text.trim(),
+      observacionesDoc: _observacionesDocCtrl.text.trim(),
       peso: _pesoCtrl.text.trim(),
       talla: _tallaCtrl.text.trim(),
       frecuenciaRespiratoria: _frCtrl.text.trim(),
@@ -1340,10 +1356,10 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab>
           'imc': '${imcCalc.valor.toStringAsFixed(1)} (${imcCalc.categoria})',
         'updated_at': ahora.toUtc().toIso8601String(),
       };
-      final tieneVitals = vitalsMap.keys.any((k) => k != 'updated_at');
+      final tieneVitalsCampos = vitalsMap.keys.any((k) => k != 'updated_at');
 
       // Registrar una toma en el histórico horario si ingresó vitales pero aún no había registrado tomas horarias
-      if (pacId != null && tieneVitals && _tomasVitales.isEmpty) {
+      if (pacId != null && tieneVitalsCampos && _tomasVitales.isEmpty) {
         final primera = await SignosVitalesService.instance.registrarToma(
           idPaciente: pacId,
           idDoctor: widget.idDoctor,
@@ -1366,6 +1382,12 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab>
           _tomasVitales = [primera];
         }
       }
+
+      if (_tomasVitales.isNotEmpty) {
+        vitalsMap['historial_horario'] =
+            _tomasVitales.map((t) => t.toJson()).toList();
+      }
+      final tieneVitals = tieneVitalsCampos || _tomasVitales.isNotEmpty;
 
       if (pacId != null) {
         final vitalsStr = _construirCadenaVitales();
@@ -1402,6 +1424,10 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab>
             if (meds.isNotEmpty) 'medicamentos': meds,
             if (_tiempoTratamientoCtrl.text.trim().isNotEmpty)
               'tiempo_tratamiento': _tiempoTratamientoCtrl.text.trim(),
+            if (_destinatarioCtrl.text.trim().isNotEmpty)
+              'destinatario': _destinatarioCtrl.text.trim(),
+            if (_observacionesDocCtrl.text.trim().isNotEmpty)
+              'observaciones_doc': _observacionesDocCtrl.text.trim(),
             if (_estudiosSeleccionados.isNotEmpty)
               'estudios_solicitados': _estudiosSeleccionados,
             if (_fechaValidez != null)
@@ -2053,7 +2079,22 @@ class _ConsultationActiveTabState extends State<ConsultationActiveTab>
                   ],
                   selected: {_modoTextoCompleto},
                   onSelectionChanged: (sel) {
-                    setState(() => _modoTextoCompleto = sel.first);
+                    final activarTexto = sel.first;
+                    if (activarTexto &&
+                        _textoCompletoCtrl.text.trim().isEmpty) {
+                      final partes = <String>[
+                        if (_evolucionCtrl.text.trim().isNotEmpty)
+                          _evolucionCtrl.text.trim(),
+                        if (_diagnosticoCtrl.text.trim().isNotEmpty)
+                          '${isEs ? "Diagnóstico" : "Diagnosis"}: ${_diagnosticoCtrl.text.trim()}',
+                        if (_tratamientoCtrl.text.trim().isNotEmpty)
+                          '${isEs ? "Plan / Indicaciones" : "Plan / Instructions"}: ${_tratamientoCtrl.text.trim()}',
+                      ];
+                      if (partes.isNotEmpty) {
+                        _textoCompletoCtrl.text = partes.join('\n\n');
+                      }
+                    }
+                    setState(() => _modoTextoCompleto = activarTexto);
                     _programarAutoGuardado();
                   },
                   style: const ButtonStyle(

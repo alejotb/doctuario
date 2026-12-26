@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/i18n_service.dart';
 import '../../../services/medical_exam_service.dart';
+import '../../components/medical_exam_viewer_dialog.dart';
 
 /// Diálogo para revisar, dictaminar y validar con firma médica un estudio de laboratorio o imagen.
 class ReviewLabExamDialog extends StatefulWidget {
@@ -54,9 +57,11 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
     _correoFamiliarCtrl = TextEditingController(
       text: widget.examen.getField<String>('correo_familiar') ?? '',
     );
-    _compartirConPaciente = widget.examen.getField<bool>('compartir_con_paciente') ?? true;
+    _compartirConPaciente =
+        widget.examen.getField<bool>('compartir_con_paciente') ?? true;
     _fechaEntrega = widget.examen.fechaEntrega ?? DateTime.now();
-    if (widget.examen.archivoUrl != null && widget.examen.archivoUrl!.isNotEmpty) {
+    if (widget.examen.archivoUrl != null &&
+        widget.examen.archivoUrl!.isNotEmpty) {
       MedicalExamService.getSecureExamUrl(widget.examen.archivoUrl!).then((url) {
         if (mounted) setState(() => _secureImageUrl = url);
       });
@@ -71,6 +76,7 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
   }
 
   Future<void> _guardarYFirmar() async {
+    final isEs = context.isEs;
     setState(() => _isSaving = true);
     try {
       await MedicalExamService().guardarHallazgosYRevisar(
@@ -84,8 +90,10 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('✅ Estudio revisado y firmado correctamente.'),
+          SnackBar(
+            content: Text(isEs
+                ? '✅ Estudio revisado y firmado correctamente.'
+                : '✅ Study reviewed and signed.'),
             backgroundColor: Colors.teal,
           ),
         );
@@ -96,7 +104,8 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al revisar estudio: $e'),
+            content: Text(
+                '${isEs ? "Error al revisar estudio" : "Error reviewing study"}: $e'),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -106,25 +115,36 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      backgroundColor: theme.cardSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: theme.borderColor),
+      ),
       title: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF1F2),
+              color: theme.errorContainer,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.biotech_rounded,
-                color: Color(0xFFE11D48), size: 24),
+            child: Icon(Icons.biotech_rounded,
+                color: theme.onErrorContainer, size: 22),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              widget.examen.titulo ?? 'Revisión de Estudio Médico',
-              style:
-                  GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.bold),
+              widget.examen.titulo ??
+                  (isEs ? 'Revisión de Estudio Médico' : 'Medical Study Review'),
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: theme.primaryText,
+              ),
             ),
           ),
         ],
@@ -135,21 +155,26 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Paciente: ${widget.paciente?.nombre ?? "Paciente"}',
-              style:
-                  const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+              '${isEs ? "Paciente" : "Patient"}: ${widget.paciente?.nombre ?? (isEs ? "Paciente" : "Patient")}',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 13.5,
+                color: theme.primaryText,
+              ),
             ),
             if (widget.examen.tipoExamen != null)
-              Text('Tipo: ${widget.examen.tipoExamen}',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+              Text(
+                '${isEs ? "Tipo" : "Type"}: ${widget.examen.tipoExamen}',
+                style: TextStyle(color: theme.secondaryText, fontSize: 12),
+              ),
             if (widget.examen.fechaEstudio != null)
               Text(
-                'Fecha de Estudio: ${DateFormat('dd/MM/yyyy').format(widget.examen.fechaEstudio!)}',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                '${isEs ? "Fecha de estudio" : "Study date"}: ${DateFormat('dd/MM/yyyy').format(widget.examen.fechaEstudio!)}',
+                style: TextStyle(color: theme.secondaryText, fontSize: 12),
               ),
             const SizedBox(height: 12),
             if (widget.examen.archivoUrl != null &&
-                widget.examen.archivoUrl!.isNotEmpty)
+                widget.examen.archivoUrl!.isNotEmpty) ...[
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: Image.network(
@@ -158,27 +183,71 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Container(
-                    height: 100,
-                    color: Colors.grey.shade100,
-                    child: const Center(
-                      child: Text('Documento adjunto (PDF / Imagen médica)',
-                          style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    height: 92,
+                    decoration: BoxDecoration(
+                      color: theme.surfaceVariant,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: theme.borderColor),
+                    ),
+                    child: Center(
+                      child: Text(
+                        isEs
+                            ? 'Documento adjunto (PDF / Imagen médica)'
+                            : 'Attached document (PDF / Medical image)',
+                        style:
+                            TextStyle(fontSize: 12, color: theme.secondaryText),
+                      ),
                     ),
                   ),
                 ),
               ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.open_in_full_rounded, size: 16),
+                  label: Text(
+                    isEs
+                        ? 'Abrir visor / Imprimir estudio original'
+                        : 'Open viewer / Print raw study',
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.primary,
+                    side: BorderSide(color: theme.borderColor),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8)),
+                  ),
+                  onPressed: () {
+                    MedicalExamViewerDialog.show(
+                      context,
+                      examen: widget.examen,
+                      paciente: widget.paciente,
+                      onActualizado: widget.onExamenRevisado,
+                    );
+                  },
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             TextField(
               controller: _hallazgosCtrl,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Hallazgos Clínicos / Dictamen',
-                hintText: 'Ingresa los hallazgos médicos observados...',
-                border: OutlineInputBorder(),
+              style: TextStyle(color: theme.primaryText, fontSize: 13.5),
+              decoration: InputDecoration(
+                labelText: isEs
+                    ? 'Hallazgos Clínicos / Notas Internas (no se imprimen en el estudio)'
+                    : 'Clinical Findings / Internal Notes (not printed on raw study)',
+                hintText: isEs
+                    ? 'Ingresa los hallazgos médicos observados...'
+                    : 'Enter observed clinical findings...',
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 10),
             InkWell(
+              borderRadius: BorderRadius.circular(8),
               onTap: () async {
                 final picked = await showDatePicker(
                   context: context,
@@ -193,27 +262,29 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
               child: Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade400),
+                  border: Border.all(color: theme.borderColor),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                        'Fecha de Entrega: ${DateFormat('dd/MM/yyyy').format(_fechaEntrega)}',
-                        style: const TextStyle(fontSize: 12)),
-                    const Icon(Icons.calendar_today, size: 16),
+                      '${isEs ? "Fecha de entrega" : "Delivery date"}: ${DateFormat('dd/MM/yyyy').format(_fechaEntrega)}',
+                      style: TextStyle(fontSize: 12, color: theme.primaryText),
+                    ),
+                    Icon(Icons.calendar_today,
+                        size: 16, color: theme.secondaryText),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: theme.surfaceVariant.withValues(alpha: 0.45),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.grey.shade300),
+                border: Border.all(color: theme.borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,18 +292,21 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          '¿Compartir con el paciente?',
+                          isEs
+                              ? '¿Compartir con el paciente?'
+                              : 'Share with patient?',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
+                            color: theme.primaryText,
                           ),
                         ),
                       ),
                       Switch(
                         value: _compartirConPaciente,
-                        activeThumbColor: const Color(0xFF0284C7),
+                        activeThumbColor: theme.primary,
                         onChanged: (val) {
                           setState(() => _compartirConPaciente = val);
                         },
@@ -240,20 +314,25 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Si el paciente es un adulto mayor o menor sin correo, asocia la cuenta del familiar responsable:',
-                    style: TextStyle(fontSize: 11, color: Colors.black54),
+                  Text(
+                    isEs
+                        ? 'Si el paciente es un adulto mayor o menor sin correo, asocia la cuenta del familiar responsable:'
+                        : 'If the patient is a senior or minor without email, link a guardian email:',
+                    style: TextStyle(fontSize: 11, color: theme.secondaryText),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _correoFamiliarCtrl,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Correo del familiar / tutor responsable',
+                    style: TextStyle(color: theme.primaryText, fontSize: 13),
+                    decoration: InputDecoration(
+                      labelText: isEs
+                          ? 'Correo del familiar / tutor responsable'
+                          : 'Guardian / family email',
                       hintText: 'familiar@correo.com',
-                      prefixIcon: Icon(Icons.family_restroom, size: 20),
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(
+                      prefixIcon: const Icon(Icons.family_restroom, size: 20),
+                      border: const OutlineInputBorder(),
+                      contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 10,
                       ),
@@ -268,11 +347,14 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cerrar'),
+          child: Text(isEs ? 'Cerrar' : 'Close',
+              style: TextStyle(color: theme.secondaryText)),
         ),
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF0284C7)),
+            backgroundColor: theme.primary,
+            foregroundColor: theme.onPrimary,
+          ),
           icon: _isSaving
               ? const SizedBox(
                   width: 16,
@@ -282,9 +364,8 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
                     color: Colors.white,
                   ),
                 )
-              : const Icon(Icons.check, size: 16, color: Colors.white),
-          label: const Text('Firmar y Validar',
-              style: TextStyle(color: Colors.white)),
+              : const Icon(Icons.check, size: 16),
+          label: Text(isEs ? 'Firmar y Validar' : 'Sign & Validate'),
           onPressed: _isSaving ? null : _guardarYFirmar,
         ),
       ],

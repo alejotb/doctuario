@@ -21,6 +21,9 @@ class ConsultaBorrador {
   final String medicamentos;
   final String tiempoTratamiento;
   final String diasReposo;
+  final String reposoUnidad;
+  final String destinatario;
+  final String observacionesDoc;
   final String peso;
   final String talla;
   final String frecuenciaRespiratoria;
@@ -44,6 +47,9 @@ class ConsultaBorrador {
     this.medicamentos = '',
     this.tiempoTratamiento = '',
     this.diasReposo = '',
+    this.reposoUnidad = 'días',
+    this.destinatario = '',
+    this.observacionesDoc = '',
     this.peso = '',
     this.talla = '',
     this.frecuenciaRespiratoria = '',
@@ -68,6 +74,9 @@ class ConsultaBorrador {
         'medicamentos': medicamentos,
         'tiempo_tratamiento': tiempoTratamiento,
         'dias_reposo': diasReposo,
+        'reposo_unidad': reposoUnidad,
+        'destinatario': destinatario,
+        'observaciones_doc': observacionesDoc,
         'peso': peso,
         'talla': talla,
         'frecuencia_respiratoria': frecuenciaRespiratoria,
@@ -119,6 +128,9 @@ class ConsultaBorrador {
       medicamentos: map['medicamentos']?.toString() ?? '',
       tiempoTratamiento: map['tiempo_tratamiento']?.toString() ?? '',
       diasReposo: map['dias_reposo']?.toString() ?? '',
+      reposoUnidad: map['reposo_unidad']?.toString() ?? 'días',
+      destinatario: map['destinatario']?.toString() ?? '',
+      observacionesDoc: map['observaciones_doc']?.toString() ?? '',
       peso: map['peso']?.toString() ?? '',
       talla: map['talla']?.toString() ?? '',
       frecuenciaRespiratoria: map['frecuencia_respiratoria']?.toString() ?? '',
@@ -135,6 +147,8 @@ class ConsultaBorrador {
       textoCompleto.trim().isNotEmpty ||
       medicamentos.trim().isNotEmpty ||
       diasReposo.trim().isNotEmpty ||
+      destinatario.trim().isNotEmpty ||
+      observacionesDoc.trim().isNotEmpty ||
       peso.trim().isNotEmpty ||
       talla.trim().isNotEmpty ||
       frecuenciaRespiratoria.trim().isNotEmpty ||
@@ -172,6 +186,9 @@ class DoctorConsultationDraftService {
     String medicamentos = '',
     String tiempoTratamiento = '',
     String diasReposo = '',
+    String reposoUnidad = 'días',
+    String destinatario = '',
+    String observacionesDoc = '',
     String peso = '',
     String talla = '',
     String frecuenciaRespiratoria = '',
@@ -194,6 +211,9 @@ class DoctorConsultationDraftService {
       medicamentos: medicamentos,
       tiempoTratamiento: tiempoTratamiento,
       diasReposo: diasReposo,
+      reposoUnidad: reposoUnidad,
+      destinatario: destinatario,
+      observacionesDoc: observacionesDoc,
       peso: peso,
       talla: talla,
       frecuenciaRespiratoria: frecuenciaRespiratoria,

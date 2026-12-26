@@ -87,6 +87,38 @@ class DoctorDocumentTypes {
     }
     return start.add(Duration(days: cant));
   }
+
+  /// Extrae un mapa uniforme `key -> contenido` desde un documento guardado en `documentos_json`,
+  /// soportando tanto `bloques_map` (Map) como `bloques` (List<Map> o Map).
+  static Map<String, String> extractSavedDocBlocks(Map<String, dynamic>? doc) {
+    if (doc == null) return const {};
+    final out = <String, String>{};
+    final rawMap = doc['bloques_map'];
+    if (rawMap is Map) {
+      rawMap.forEach((k, v) {
+        final val = v?.toString().trim() ?? '';
+        if (val.isNotEmpty) out[k.toString()] = val;
+      });
+    }
+    final rawBloques = doc['bloques'];
+    if (rawBloques is Map) {
+      rawBloques.forEach((k, v) {
+        final val = v?.toString().trim() ?? '';
+        if (val.isNotEmpty) out.putIfAbsent(k.toString(), () => val);
+      });
+    } else if (rawBloques is List) {
+      for (final item in rawBloques) {
+        if (item is Map) {
+          final key = item['key']?.toString().trim() ?? '';
+          final cont = item['contenido']?.toString().trim() ?? '';
+          if (key.isNotEmpty && cont.isNotEmpty) {
+            out.putIfAbsent(key, () => cont);
+          }
+        }
+      }
+    }
+    return out;
+  }
 }
 
 /// Definición de un bloque personalizable dentro de una plantilla de documento.

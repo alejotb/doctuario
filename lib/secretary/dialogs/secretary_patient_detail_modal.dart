@@ -10,6 +10,7 @@ import '/services/emergency_appointment_service.dart';
 import '/services/i18n_service.dart';
 import '/services/payment_proof_service.dart';
 import '/doctors/doctor_agenda_panel/dialogs/appointment_studies_procedures_modal.dart';
+import '/doctors/doctor_agenda_panel/dialogs/edit_vitals_dialog.dart';
 
 /// Modal detallado para que las secretarias visualicen los datos principales
 /// del paciente (nombre, teléfono, cédula, etc.) y ejecuten acciones sobre la cita.
@@ -297,43 +298,60 @@ class SecretaryPatientDetailModal extends StatelessWidget {
                     const SizedBox(height: 18),
 
                     // 5. Botones de Acción Rápida
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
                         if (!llegadaConfirmada && estado != 'completada' && estado != 'cancelada')
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                onMarcarLlegada(cita);
-                                Navigator.pop(context);
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF0D9488),
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              ),
-                              icon: const Icon(Icons.how_to_reg, size: 18),
-                              label: Text(isEs ? 'Marcar Llegada a Sala' : 'Mark Arrival', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              onMarcarLlegada(cita);
+                              Navigator.pop(context);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0D9488),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
+                            icon: const Icon(Icons.how_to_reg, size: 18),
+                            label: Text(isEs ? 'Marcar Llegada a Sala' : 'Mark Arrival', style: const TextStyle(fontWeight: FontWeight.bold)),
                           )
                         else if (estado == 'en_espera')
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                onCambiarEstado(cita, 'en_consulta');
-                                Navigator.pop(context);
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF0284C7),
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              ),
-                              icon: const Icon(Icons.meeting_room_rounded, size: 18),
-                              label: Text(isEs ? 'Pasar a Consultorio' : 'Pass to Doctor', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              onCambiarEstado(cita, 'en_consulta');
+                              Navigator.pop(context);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0284C7),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
+                            icon: const Icon(Icons.meeting_room_rounded, size: 18),
+                            label: Text(isEs ? 'Pasar a Consultorio' : 'Pass to Doctor', style: const TextStyle(fontWeight: FontWeight.bold)),
                           ),
-                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            EditVitalsDialog.show(
+                              context,
+                              cita: cita,
+                              idPaciente: cita.idPaciente,
+                              onVitalsActualizados: () {
+                                if (onActualizar != null) onActualizar!();
+                              },
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: theme.secondary,
+                            side: BorderSide(color: theme.secondary.withValues(alpha: 0.45)),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.monitor_heart_outlined, size: 18),
+                          label: Text(isEs ? 'Signos Vitales' : 'Vital Signs', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        ),
                         OutlinedButton.icon(
                           onPressed: () {
                             AppointmentStudiesProceduresModal.show(

@@ -8,7 +8,10 @@ import '../components/agenda_calendar_header.dart';
 import '../components/agenda_timeline_list.dart';
 import '../components/patient_in_box_card.dart';
 import '../components/pending_labs_card.dart';
+import '../dialogs/clinical_history_quick_modal.dart';
 import '../../components/patient_latest_exams_quick_card.dart';
+import '../../doctor_patient_detail/doctor_patient_detail_widget.dart';
+import '../../../services/doctor_print_template_service.dart';
 
 /// Disposición con selector de pestañas segmentadas para pantallas móviles.
 class DoctorAgendaMobileView extends StatefulWidget {
@@ -251,9 +254,36 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
   }
 
   void _mostrarFichaPacienteBottomSheet(BuildContext context, CitasRow cita) {
+    final parentCtx = context;
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
     final paciente = widget.pacientesMap[cita.idPaciente];
+
+    void abrirDocDirecto(String tipo) {
+      if (!parentCtx.mounted) return;
+      ClinicalHistoryQuickModal.show(
+        parentCtx,
+        idDoctor: widget.idDoctor,
+        cita: cita,
+        paciente: paciente,
+        tipoDocumentoInicial: tipo,
+        onConsultaFinalizada: () => widget.onVitalsActualizados?.call(),
+      );
+    }
+
+    void abrirExpedienteDirecto() {
+      if (!parentCtx.mounted || cita.idPaciente == null) return;
+      Navigator.push(
+        parentCtx,
+        MaterialPageRoute(
+          builder: (_) => DoctorPatientDetailWidget(
+            idDoctor: widget.idDoctor,
+            idPaciente: cita.idPaciente!,
+          ),
+        ),
+      ).then((_) => widget.onVitalsActualizados?.call());
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -400,42 +430,47 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
               PatientInBoxCard(
                 citaSeleccionada: cita,
                 pacienteSeleccionado: paciente,
-                pacienteDetalleSeleccionado: widget.pacienteDetalleSeleccionado,
-                cargandoHistoriaPaciente: widget.cargandoHistoriaPaciente,
-                historiasPreviasPaciente: widget.historiasPreviasPaciente,
+                pacienteDetalleSeleccionado:
+                    widget.citaSeleccionada?.id == cita.id
+                        ? widget.pacienteDetalleSeleccionado
+                        : null,
+                cargandoHistoriaPaciente:
+                    widget.citaSeleccionada?.id == cita.id
+                        ? widget.cargandoHistoriaPaciente
+                        : false,
+                historiasPreviasPaciente:
+                    widget.citaSeleccionada?.id == cita.id
+                        ? widget.historiasPreviasPaciente
+                        : const [],
                 idDoctor: widget.idDoctor,
                 onAbrirFichaReceta: () {
                   Navigator.pop(ctx);
-                  widget.onAbrirFichaReceta();
+                  abrirDocDirecto(DoctorDocumentTypes.receta);
                 },
                 onVerHistoriaCompleta: () {
                   Navigator.pop(ctx);
-                  widget.onVerHistoriaCompleta();
+                  abrirExpedienteDirecto();
                 },
                 onOrdenMedica: () {
                   Navigator.pop(ctx);
-                  widget.onOrdenMedica();
+                  abrirDocDirecto(DoctorDocumentTypes.orden);
                 },
                 onReposoMedico: () {
                   Navigator.pop(ctx);
-                  widget.onReposoMedico();
+                  abrirDocDirecto(DoctorDocumentTypes.reposo);
                 },
                 onInterconsulta: () {
                   Navigator.pop(ctx);
-                  widget.onInterconsulta();
+                  abrirDocDirecto(DoctorDocumentTypes.interconsulta);
                 },
-                onInformeMedico: widget.onInformeMedico != null
-                    ? () {
-                        Navigator.pop(ctx);
-                        widget.onInformeMedico!();
-                      }
-                    : null,
-                onConstanciaMedica: widget.onConstanciaMedica != null
-                    ? () {
-                        Navigator.pop(ctx);
-                        widget.onConstanciaMedica!();
-                      }
-                    : null,
+                onInformeMedico: () {
+                  Navigator.pop(ctx);
+                  abrirDocDirecto(DoctorDocumentTypes.informe);
+                },
+                onConstanciaMedica: () {
+                  Navigator.pop(ctx);
+                  abrirDocDirecto(DoctorDocumentTypes.constancia);
+                },
                 onMarcarLlegada: (c) {
                   Navigator.pop(ctx);
                   widget.onMarcarLlegada(c);
@@ -454,7 +489,7 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
                   idDoctor: widget.idDoctor,
                   onVerTodosEstudios: () {
                     Navigator.pop(ctx);
-                    widget.onVerHistoriaCompleta();
+                    abrirExpedienteDirecto();
                   },
                 ),
               ],

@@ -12,6 +12,7 @@ import '../../doctors/doctor_secretaries/doctor_secretaries_widget.dart';
 import '../../legal/legal_portal_widget.dart';
 import '../../legal/terms_of_service_widget.dart';
 import '../../legal/privacy_policy_widget.dart';
+import '../../services/mfa_security_service.dart';
 import '/index.dart';
 
 export 'package:go_router/go_router.dart';
@@ -36,7 +37,10 @@ class AppStateNotifier extends ChangeNotifier {
   bool get loading => user == null || showSplashImage;
   bool get loggedIn => user?.loggedIn ?? false;
   bool get initiallyLoggedIn => initialUser?.loggedIn ?? false;
-  bool get shouldRedirect => loggedIn && _redirectLocation != null;
+  bool get shouldRedirect =>
+      loggedIn &&
+      _redirectLocation != null &&
+      !MfaSecurityService.instance.needsMfaChallengeSync();
 
   String getRedirectLocation() => _redirectLocation!;
   bool hasRedirect() => _redirectLocation != null;
@@ -100,14 +104,15 @@ GoRouter createRouter(
         FFRoute(name: MyAppointmentWidget.routeName, path: MyAppointmentWidget.routePath, builder: (_, __) => const NavBarPage(initialPage: 'MyAppointment')),
         FFRoute(name: DoctorSpecialitiesWidget.routeName, path: DoctorSpecialitiesWidget.routePath, builder: (_, __) => const DoctorSpecialitiesWidget()),
         FFRoute(name: TopDoctorsWidget.routeName, path: TopDoctorsWidget.routePath, builder: (_, __) => const TopDoctorsWidget()),
-        FFRoute(name: NotificationsWidget.routeName, path: NotificationsWidget.routePath, builder: (_, __) => const NotificationsWidget()),
-        FFRoute(name: MyAccountWidget.routeName, path: MyAccountWidget.routePath, builder: (_, __) => const NavBarPage(initialPage: 'MyAccount')),
+        FFRoute(name: NotificationsWidget.routeName, path: NotificationsWidget.routePath, requireAuth: true, builder: (_, __) => const NotificationsWidget()),
+        FFRoute(name: MyAccountWidget.routeName, path: MyAccountWidget.routePath, requireAuth: true, builder: (_, __) => const NavBarPage(initialPage: 'MyAccount')),
         FFRoute(
           name: EditProfileWidget.routeName,
           path: EditProfileWidget.routePath,
+          requireAuth: true,
           builder: (_, params) => CreateProfileWidget(rol: params.getParam('rol', ParamType.String), esEdicion: true),
         ),
-        FFRoute(name: ProfileImageWidget.routeName, path: ProfileImageWidget.routePath, builder: (_, __) => const ProfileImageWidget()),
+        FFRoute(name: ProfileImageWidget.routeName, path: ProfileImageWidget.routePath, requireAuth: true, builder: (_, __) => const ProfileImageWidget()),
         FFRoute(name: RequestSupportWidget.routeName, path: RequestSupportWidget.routePath, builder: (_, __) => const RequestSupportWidget()),
         FFRoute(name: HelpWidget.routeName, path: HelpWidget.routePath, builder: (_, __) => const HelpWidget()),
         FFRoute(name: FrequentlyAskedQuestionsWidget.routeName, path: FrequentlyAskedQuestionsWidget.routePath, builder: (_, __) => const FrequentlyAskedQuestionsWidget()),
@@ -127,6 +132,7 @@ GoRouter createRouter(
         FFRoute(
           name: CreateProfileWidget.routeName,
           path: CreateProfileWidget.routePath,
+          requireAuth: true,
           builder: (_, params) => CreateProfileWidget(
             rol: params.getParam('rol', ParamType.String),
             esEdicion: params.getParam('esEdicion', ParamType.bool) ?? false,
@@ -357,6 +363,23 @@ class FFRoute {
         name: name,
         path: path,
         redirect: (context, state) {
+          final needsMfa = appStateNotifier.loggedIn &&
+              MfaSecurityService.instance.needsMfaChallengeSync();
+          if (needsMfa) {
+            const mfaExemptPaths = {
+              '/login1',
+              '/logout',
+              '/examen-compartido',
+              '/legal',
+              '/termsOfService',
+              '/privacyPolicy',
+            };
+            if (mfaExemptPaths.contains(path)) {
+              return null;
+            }
+            appStateNotifier.setRedirectLocationIfUnset(state.uri.toString());
+            return '/login1';
+          }
           if (appStateNotifier.shouldRedirect) {
             final redirectLocation = appStateNotifier.getRedirectLocation();
             appStateNotifier.clearRedirectLocation();
