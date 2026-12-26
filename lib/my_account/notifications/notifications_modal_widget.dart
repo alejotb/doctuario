@@ -167,7 +167,7 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
         children: [
           Text(
             isEs ? 'Notificaciones' : 'Notifications',
-            style: GoogleFonts.mooli(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 18.0,
               fontWeight: FontWeight.bold,
               color: theme.primaryText,
@@ -200,7 +200,7 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
                 padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 4.0),
                 child: Text(
                   isEs ? 'Marcar leídas' : 'Mark all read',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 12.0,
                     fontWeight: FontWeight.w600,
                     color: const Color(0xFF0284C7),
@@ -275,7 +275,7 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
                       children: [
                         Text(
                           item.titulo ?? (isEs ? 'Aviso del Sistema' : 'System Notice'),
-                          style: GoogleFonts.mooli(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 13.5,
                             fontWeight: isUnread ? FontWeight.bold : FontWeight.w600,
                             color: theme.primaryText,
@@ -284,7 +284,7 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
                         const SizedBox(height: 3.0),
                         Text(
                           item.mensaje ?? '',
-                          style: GoogleFonts.mooli(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 12.5,
                             color: isUnread ? theme.primaryText.withValues(alpha: 0.88) : theme.secondaryText,
                             height: 1.3,
@@ -347,7 +347,7 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
             const SizedBox(height: 14.0),
             Text(
               isEs ? 'Sin notificaciones' : 'No notifications',
-              style: GoogleFonts.mooli(
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: 16.0,
                 fontWeight: FontWeight.bold,
                 color: theme.primaryText,
@@ -359,7 +359,7 @@ class _NotificationsModalWidgetState extends State<NotificationsModalWidget> {
                   ? 'Aquí verás avisos sobre tus citas, cambios de itinerario y actualizaciones.'
                   : 'You will see notices about appointments and schedule updates here.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.mooli(
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: 12.5,
                 color: theme.secondaryText,
               ),

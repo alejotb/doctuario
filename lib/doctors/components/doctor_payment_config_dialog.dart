@@ -174,7 +174,7 @@ class _DoctorPaymentConfigDialogState extends State<DoctorPaymentConfigDialog> {
           Expanded(
             child: Text(
               isEs ? 'Datos de Pago del Consultorio' : 'Clinic Payment Details',
-              style: GoogleFonts.mooli(
+              style: GoogleFonts.plusJakartaSans(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: theme.primaryText),
@@ -203,7 +203,7 @@ class _DoctorPaymentConfigDialogState extends State<DoctorPaymentConfigDialog> {
                     const SizedBox(height: 14),
                     Text(
                       isEs ? '📱 Pago Móvil' : '📱 Mobile Payment (Pago Móvil)',
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: accentBlue),
@@ -215,7 +215,7 @@ class _DoctorPaymentConfigDialogState extends State<DoctorPaymentConfigDialog> {
                     const SizedBox(height: 10),
                     Text(
                       isEs ? '🏦 Transferencia Bancaria' : '🏦 Bank Wire / Transfer',
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: accentBlue),
@@ -228,7 +228,7 @@ class _DoctorPaymentConfigDialogState extends State<DoctorPaymentConfigDialog> {
                     const SizedBox(height: 10),
                     Text(
                       isEs ? '💵 Zelle (Opcional)' : '💵 Zelle (Optional)',
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: accentPurple),

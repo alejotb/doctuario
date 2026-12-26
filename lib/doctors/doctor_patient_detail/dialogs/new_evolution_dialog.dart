@@ -75,7 +75,7 @@ class _NewEvolutionDialogState extends State<NewEvolutionDialog> {
             children: [
               Text(
                 label,
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: const Color(0xFF334155),
@@ -122,7 +122,7 @@ class _NewEvolutionDialogState extends State<NewEvolutionDialog> {
           const SizedBox(width: 10),
           Text(
             'Nueva Evolución Médica',
-            style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold),
+            style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.bold),
           ),
         ],
       ),

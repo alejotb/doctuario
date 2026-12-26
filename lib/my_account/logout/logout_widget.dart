@@ -70,7 +70,7 @@ class _LogoutWidgetState extends State<LogoutWidget> {
                 Text(
                   isSpanish ? 'Cerrar Sesión' : 'Logout',
                   style: FlutterFlowTheme.of(context).headlineMedium.override(
-                        font: GoogleFonts.mooli(
+                        font: GoogleFonts.plusJakartaSans(
                           fontWeight: FlutterFlowTheme.of(context)
                               .headlineMedium
                               .fontWeight,
@@ -92,7 +92,7 @@ class _LogoutWidgetState extends State<LogoutWidget> {
                       ? '¿Estás seguro de que deseas cerrar sesión?'
                       : 'Are you sure you want to log out?',
                   style: FlutterFlowTheme.of(context).titleSmall.override(
-                        font: GoogleFonts.mooli(
+                        font: GoogleFonts.plusJakartaSans(
                           fontWeight: FontWeight.w500,
                           fontStyle:
                               FlutterFlowTheme.of(context).titleSmall.fontStyle,
@@ -143,7 +143,7 @@ class _LogoutWidgetState extends State<LogoutWidget> {
                           isSpanish ? 'Sí, Cerrar Sesión' : 'Yes, Logout',
                           style:
                               FlutterFlowTheme.of(context).bodyMedium.override(
-                                    font: GoogleFonts.mooli(
+                                    font: GoogleFonts.plusJakartaSans(
                                       fontWeight: FontWeight.w600,
                                       fontStyle: FlutterFlowTheme.of(context)
                                           .bodyMedium
@@ -184,7 +184,7 @@ class _LogoutWidgetState extends State<LogoutWidget> {
                       child: Text(
                         isSpanish ? 'Cancelar' : 'Cancel',
                         style: FlutterFlowTheme.of(context).bodyMedium.override(
-                              font: GoogleFonts.mooli(
+                              font: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.w600,
                                 fontStyle: FlutterFlowTheme.of(context)
                                     .bodyMedium

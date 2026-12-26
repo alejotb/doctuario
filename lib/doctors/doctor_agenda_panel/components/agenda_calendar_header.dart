@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/doctor_vacation_service.dart';
@@ -52,15 +51,8 @@ class AgendaCalendarHeader extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: theme.cardSurface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: theme.borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: theme.isDark ? 0.16 : 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,21 +65,14 @@ class AgendaCalendarHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isEs ? 'Agenda Médica' : 'Medical Schedule',
-                      style: GoogleFonts.mooli(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: theme.primaryText,
-                      ),
+                      isEs ? 'Agenda médica' : 'Medical schedule',
+                      style: theme.titleMd,
                     ),
                     Text(
-                      '$rangoSemanaStr • ${isEs ? "Turno Activo" : "Active Shift"}',
+                      '$rangoSemanaStr · ${isEs ? "Turno activo" : "Active shift"}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: theme.secondaryText,
-                      ),
+                      style: theme.bodySm.copyWith(fontSize: 12),
                     ),
                   ],
                 ),
@@ -97,12 +82,9 @@ class AgendaCalendarHeader extends StatelessWidget {
                 children: [
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: theme.primaryText,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 0,
-                      ),
-                      minimumSize: const Size(44, 28),
+                      foregroundColor: theme.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(44, 30),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -111,33 +93,30 @@ class AgendaCalendarHeader extends StatelessWidget {
                     onPressed: onIrAHoy,
                     child: Text(
                       isEs ? 'Hoy' : 'Today',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: theme.labelMd.copyWith(color: theme.primary),
                     ),
                   ),
                   const SizedBox(width: 4),
                   IconButton(
-                    icon: Icon(Icons.chevron_left_rounded, size: 20, color: theme.primaryText),
+                    icon: Icon(Icons.chevron_left_rounded,
+                        size: 20, color: theme.primaryText),
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                     onPressed: () => onCambiarSemana(-1),
                   ),
-                  const SizedBox(width: 2),
                   IconButton(
-                    icon: Icon(Icons.chevron_right_rounded, size: 20, color: theme.primaryText),
+                    icon: Icon(Icons.chevron_right_rounded,
+                        size: 20, color: theme.primaryText),
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                     onPressed: () => onCambiarSemana(1),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
                   Text(
                     tituloMes,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
+                    style: theme.labelSm.copyWith(
                       color: theme.primaryText,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -154,7 +133,6 @@ class AgendaCalendarHeader extends StatelessWidget {
   Widget _buildWeekDayStrip(FlutterFlowTheme theme, bool isEs) {
     const diasEs = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
     const diasEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
     return Row(
       children: List.generate(7, (i) {
         final dia = inicioSemana.add(Duration(days: i));
@@ -171,75 +149,69 @@ class AgendaCalendarHeader extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 2.0),
             child: InkWell(
               onTap: esBloqueado ? null : () => onSeleccionarDia(dia),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
                   color: esBloqueado
-                      ? theme.surfaceTint
+                      ? theme.surfaceVariant
                       : (esSeleccionado
-                          ? const Color(0xFF0284C7)
-                          : (esHoy
-                              ? const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.2 : 0.1)
-                              : Colors.transparent)),
-                  borderRadius: BorderRadius.circular(12),
+                          ? theme.primary
+                          : (esHoy ? theme.primaryContainer : Colors.transparent)),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: esBloqueado
                         ? theme.borderColor
                         : (esSeleccionado
-                            ? const Color(0xFF0284C7)
+                            ? theme.primary
                             : (esHoy
-                                ? accentBlue.withValues(alpha: 0.45)
+                                ? theme.primary.withValues(alpha: 0.4)
                                 : Colors.transparent)),
                   ),
                 ),
                 child: Column(
                   children: [
                     Text(
-                      nombreDia.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
+                      nombreDia,
+                      style: theme.labelSm.copyWith(
+                        fontSize: 10,
                         color: esBloqueado
                             ? theme.secondaryText.withValues(alpha: 0.65)
                             : (esSeleccionado
-                                ? Colors.white.withValues(alpha: 0.9)
+                                ? theme.onPrimary.withValues(alpha: 0.9)
                                 : (esHoy
-                                    ? accentBlue
+                                    ? theme.onPrimaryContainer
                                     : theme.secondaryText)),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${dia.day}',
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.bold,
+                      style: theme.labelLg.copyWith(
+                        fontWeight: FontWeight.w700,
                         color: esBloqueado
                             ? theme.secondaryText.withValues(alpha: 0.6)
                             : (esSeleccionado
-                                ? Colors.white
+                                ? theme.onPrimary
                                 : (esHoy
-                                    ? accentBlue
+                                    ? theme.onPrimaryContainer
                                     : theme.primaryText)),
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     const SizedBox(height: 2),
                     if (esBloqueado)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 1,
-                        ),
+                            horizontal: 4, vertical: 1),
                         decoration: BoxDecoration(
                           color: theme.borderColor,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
                           isEs ? 'Libre' : 'Off',
-                          style: TextStyle(
+                          style: theme.labelSm.copyWith(
                             fontSize: 8.5,
-                            fontWeight: FontWeight.bold,
                             color: theme.secondaryText,
                           ),
                         ),
@@ -247,29 +219,26 @@ class AgendaCalendarHeader extends StatelessWidget {
                     else if (count > 0)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 1,
-                        ),
+                            horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
                           color: esSeleccionado
-                              ? Colors.white.withValues(alpha: 0.3)
-                              : const Color(0xFF10B981)
-                                  .withValues(alpha: theme.isDark ? 0.22 : 0.15),
-                          borderRadius: BorderRadius.circular(8),
+                              ? theme.onPrimary.withValues(alpha: 0.22)
+                              : theme.successContainer,
+                          borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           '$count',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
+                          style: theme.labelSm.copyWith(
+                            fontSize: 9.5,
                             color: esSeleccionado
-                                ? Colors.white
-                                : (theme.isDark ? const Color(0xFF34D399) : const Color(0xFF059669)),
+                                ? theme.onPrimary
+                                : theme.onSuccessContainer,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       )
                     else
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                   ],
                 ),
               ),

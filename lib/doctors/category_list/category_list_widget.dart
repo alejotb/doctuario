@@ -8,7 +8,6 @@ import '/services/venezuela_locations.dart';
 import '/components/skeleton_shimmer.dart';
 import '/index.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'category_list_model.dart';
 export 'category_list_model.dart';
 
@@ -67,7 +66,6 @@ class _CategoryListWidgetState extends State<CategoryListWidget> {
     }
   }
 
-  /// Extrae todas las subespecialidades disponibles entre los doctores cargados y las sugeridas de la especialidad
   List<String> _extractSubspecialties() {
     final Set<String> subs = {};
     if (widget.specialty != null && widget.specialty!.trim().isNotEmpty) {
@@ -113,13 +111,10 @@ class _CategoryListWidgetState extends State<CategoryListWidget> {
       return true;
     }).toList();
 
-    // Si en la ciudad predeterminada no hay médicos de esta especialidad y el usuario no ha forzado filtro,
-    // ordenamos primero los de la ciudad del usuario y luego el resto
     if (list.isEmpty && _onlyMyCity && _allDoctors.isNotEmpty && _searchQuery.isEmpty && _selectedSubspecialty == null) {
       list = List<DoctorItem>.from(_allDoctors);
     }
 
-    // Ordenar priorizando la ciudad seleccionada por el usuario
     if (currentCityNorm.isNotEmpty) {
       final sameCity = list.where((d) => VenezuelaLocations.normalize(d.city ?? '').contains(currentCityNorm)).toList();
       final otherCity = list.where((d) => !VenezuelaLocations.normalize(d.city ?? '').contains(currentCityNorm)).toList();
@@ -132,212 +127,181 @@ class _CategoryListWidgetState extends State<CategoryListWidget> {
     final isSpanish = context.isEs;
     final theme = FlutterFlowTheme.of(context);
     final parsed = SpecialtiesService.parseEspecialidadesCompuestas(doctor.specialty);
-    final allDocSubs = <String>[];
-    for (final sList in parsed.subespecialidades.values) {
-      allDocSubs.addAll(sList);
-    }
+    final allDocSubs = parsed.subespecialidades.values.expand((e) => e).toList();
+    final locationLabel = [
+      if (doctor.clinics != null && doctor.clinics!.trim().isNotEmpty) doctor.clinics!.trim(),
+      if (doctor.city != null && doctor.city!.trim().isNotEmpty) doctor.city!.trim(),
+    ].join(' · ');
 
     return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12.0),
+      padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
         color: theme.cardSurface,
-        borderRadius: BorderRadius.circular(14.0),
+        borderRadius: BorderRadius.circular(12.0),
         border: Border.all(color: theme.borderColor, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            blurRadius: 4.0,
-            color: Colors.black.withValues(alpha: theme.isDark ? 0.16 : 0.06),
-            offset: const Offset(0.0, 2.0),
-          ),
-        ],
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14.0),
-        onTap: () {
-          context.pushNamed(
-            DoctorPublicProfileWidget.routeName,
-            queryParameters: {
-              'alias': serializeParam(doctor.alias, ParamType.String),
-              'nombreDoctor': serializeParam(doctor.name, ParamType.String),
-              'especialidadDoctor': serializeParam(doctor.specialty, ParamType.String),
-              'fotoUrlDoctor': serializeParam(doctor.photoUrl, ParamType.String),
-            }.withoutNulls,
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10.0),
-                child: Container(
-                  width: 84.0,
-                  height: 84.0,
-                  color: theme.primaryBackground,
-                  child: doctor.photoUrl != null && doctor.photoUrl!.isNotEmpty
-                      ? Image.network(
-                          doctor.photoUrl!,
-                          width: 84.0,
-                          height: 84.0,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Icon(
-                            Icons.person_rounded,
-                            size: 42.0,
-                            color: theme.secondaryText,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(8.0),
+            onTap: () {
+              context.pushNamed(
+                DoctorPublicProfileWidget.routeName,
+                queryParameters: {
+                  'alias': serializeParam(doctor.alias, ParamType.String),
+                  'nombreDoctor': serializeParam(doctor.name, ParamType.String),
+                  'especialidadDoctor': serializeParam(doctor.specialty, ParamType.String),
+                  'fotoUrlDoctor': serializeParam(doctor.photoUrl, ParamType.String),
+                }.withoutNulls,
+              );
+            },
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10.0),
+                  child: Container(
+                    width: 84.0,
+                    height: 98.0,
+                    color: theme.surfaceVariant,
+                    child: doctor.photoUrl != null && doctor.photoUrl!.isNotEmpty
+                        ? Image.network(
+                            doctor.photoUrl!,
+                            fit: BoxFit.cover,
+                            alignment: Alignment.topCenter,
+                            errorBuilder: (_, __, ___) => Center(
+                              child: Icon(Icons.person_outline_rounded, size: 38.0, color: theme.secondaryText),
+                            ),
+                          )
+                        : Center(
+                            child: Icon(Icons.person_outline_rounded, size: 38.0, color: theme.secondaryText),
                           ),
-                        )
-                      : Icon(
-                          Icons.person_rounded,
-                          size: 42.0,
-                          color: theme.secondaryText,
+                  ),
+                ),
+                const SizedBox(width: 14.0),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        doctor.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.titleMd,
+                      ),
+                      const SizedBox(height: 2.0),
+                      Text(
+                        parsed.especialidades.isNotEmpty
+                            ? parsed.especialidades.join(' • ')
+                            : doctor.specialty,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.labelLg.copyWith(fontSize: 13.0, color: theme.primary),
+                      ),
+                      if (allDocSubs.isNotEmpty) ...[
+                        const SizedBox(height: 5.0),
+                        Wrap(
+                          spacing: 6.0,
+                          runSpacing: 4.0,
+                          children: allDocSubs.take(3).map((sub) {
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
+                              decoration: BoxDecoration(
+                                color: theme.surfaceVariant,
+                                borderRadius: BorderRadius.circular(6.0),
+                              ),
+                              child: Text(
+                                sub,
+                                style: theme.labelSm.copyWith(fontSize: 11.0, color: theme.secondaryText),
+                              ),
+                            );
+                          }).toList(),
                         ),
+                      ],
+                      if (locationLabel.isNotEmpty) ...[
+                        const SizedBox(height: 6.0),
+                        Row(
+                          children: [
+                            Icon(Icons.apartment_rounded, size: 13.5, color: theme.secondaryText),
+                            const SizedBox(width: 4.0),
+                            Expanded(
+                              child: Text(
+                                locationLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.bodySm,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12.0),
+          Divider(height: 1.0, color: theme.borderColor),
+          const SizedBox(height: 10.0),
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 36.0,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      context.pushNamed(
+                        DoctorPublicProfileWidget.routeName,
+                        queryParameters: {
+                          'alias': serializeParam(doctor.alias, ParamType.String),
+                          'nombreDoctor': serializeParam(doctor.name, ParamType.String),
+                          'especialidadDoctor': serializeParam(doctor.specialty, ParamType.String),
+                          'fotoUrlDoctor': serializeParam(doctor.photoUrl, ParamType.String),
+                        }.withoutNulls,
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: theme.primaryText,
+                      side: BorderSide(color: theme.borderColor),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.0)),
+                    ),
+                    child: Text(isSpanish ? 'Ver perfil' : 'View profile', style: theme.labelMd.copyWith(color: theme.primaryText)),
+                  ),
                 ),
               ),
-              const SizedBox(width: 14.0),
+              const SizedBox(width: 8.0),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      doctor.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.bodyMedium.override(
-                        font: GoogleFonts.mooli(fontWeight: FontWeight.bold),
-                        color: theme.primaryText,
-                        fontSize: 15.0,
-                      ),
+                child: SizedBox(
+                  height: 36.0,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      context.pushNamed(
+                        RequestAppointmentWidget.routeName,
+                        queryParameters: {
+                          'alias': serializeParam(doctor.alias, ParamType.String),
+                          'nombreDoctor': serializeParam(doctor.name, ParamType.String),
+                          'especialidadDoctor': serializeParam(doctor.specialty, ParamType.String),
+                        }.withoutNulls,
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.primary,
+                      foregroundColor: theme.onPrimary,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.0)),
                     ),
-                    const SizedBox(height: 2.0),
-                    Text(
-                      parsed.especialidades.isNotEmpty
-                          ? parsed.especialidades.join(' • ')
-                          : doctor.specialty,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.bodyMedium.override(
-                        font: GoogleFonts.mooli(fontWeight: FontWeight.w600),
-                        color: theme.primary,
-                        fontSize: 12.5,
-                      ),
+                    child: Text(
+                      isSpanish ? 'Agendar cita' : 'Book',
+                      style: theme.labelMd.copyWith(color: theme.onPrimary),
                     ),
-                    if (allDocSubs.isNotEmpty) ...[
-                      const SizedBox(height: 4.0),
-                      Wrap(
-                        spacing: 4.0,
-                        runSpacing: 4.0,
-                        children: allDocSubs.take(3).map((sub) {
-                          return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.0),
-                            decoration: BoxDecoration(
-                              color: theme.primary.withValues(alpha: theme.isDark ? 0.20 : 0.1),
-                              borderRadius: BorderRadius.circular(8.0),
-                            ),
-                            child: Text(
-                              sub,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: theme.primary,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ],
-                    const SizedBox(height: 5.0),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.location_on_outlined,
-                          size: 13.5,
-                          color: theme.secondaryText,
-                        ),
-                        const SizedBox(width: 3.0),
-                        Expanded(
-                          child: Text(
-                            doctor.city ?? doctor.clinics ?? 'Venezuela',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.bodySmall.override(
-                              font: GoogleFonts.mooli(),
-                              color: theme.secondaryText,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8.0),
-                    Row(
-                      children: [
-                        InkWell(
-                          onTap: () {
-                            context.pushNamed(
-                              RequestAppointmentWidget.routeName,
-                              queryParameters: {
-                                'alias': serializeParam(doctor.alias, ParamType.String),
-                                'nombreDoctor': serializeParam(doctor.name, ParamType.String),
-                                'especialidadDoctor': serializeParam(doctor.specialty, ParamType.String),
-                              }.withoutNulls,
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(16.0),
-                          child: Container(
-                            height: 30.0,
-                            padding: const EdgeInsets.symmetric(horizontal: 14.0),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [theme.secondary, theme.primary],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(16.0),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              isSpanish ? 'Agendar Cita' : 'Book Appointment',
-                              style: theme.bodySmall.override(
-                                font: GoogleFonts.mooli(fontWeight: FontWeight.w600),
-                                color: Colors.white,
-                                fontSize: 11.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8.0),
-                        TextButton(
-                          onPressed: () {
-                            context.pushNamed(
-                              DoctorPublicProfileWidget.routeName,
-                              queryParameters: {
-                                'alias': serializeParam(doctor.alias, ParamType.String),
-                                'nombreDoctor': serializeParam(doctor.name, ParamType.String),
-                                'especialidadDoctor': serializeParam(doctor.specialty, ParamType.String),
-                                'fotoUrlDoctor': serializeParam(doctor.photoUrl, ParamType.String),
-                              }.withoutNulls,
-                            );
-                          },
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
-                            minimumSize: const Size(0, 30),
-                          ),
-                          child: Text(
-                            isSpanish ? 'Ver perfil' : 'View profile',
-                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: theme.primary),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
@@ -346,6 +310,8 @@ class _CategoryListWidgetState extends State<CategoryListWidget> {
   Widget build(BuildContext context) {
     final isSpanish = context.isEs;
     final theme = FlutterFlowTheme.of(context);
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isDesktop = screenWidth >= 900;
     final subspecialties = _extractSubspecialties();
     final titleText = (widget.specialty != null && widget.specialty!.trim().isNotEmpty)
         ? widget.specialty!
@@ -368,231 +334,244 @@ class _CategoryListWidgetState extends State<CategoryListWidget> {
           child: Scaffold(
             key: scaffoldKey,
             backgroundColor: theme.primaryBackground,
-            body: SafeArea(
-              top: true,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              InkWell(
-                                onTap: () {
-                                  if (Navigator.of(context).canPop()) {
-                                    context.safePop();
-                                  } else {
-                                    context.goNamed(HomeWidget.routeName);
-                                  }
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.only(right: 10.0),
-                                  child: Icon(
-                                    Icons.arrow_back_rounded,
-                                    color: theme.primaryText,
-                                    size: 24.0,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  titleText,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.titleMedium.override(
-                                    font: GoogleFonts.mooli(fontWeight: FontWeight.bold),
-                                    fontSize: 18.0,
-                                    color: theme.primaryText,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        // Selector de ubicación predeterminada del usuario
-                        InkWell(
-                          onTap: () => PatientLocationService.instance.mostrarSelectorUbicacion(context),
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: theme.cardSurface,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: theme.borderColor),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.location_on_rounded, size: 15, color: theme.primary),
-                                const SizedBox(width: 4),
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: 130),
-                                  child: Text(
-                                    cityOnly,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.mooli(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: theme.primaryText,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: theme.primary),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12.0),
-                    // Buscador tolerante a acentos + Filtro de ciudad
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: theme.cardSurface,
-                              borderRadius: BorderRadius.circular(12.0),
-                              border: Border.all(color: theme.borderColor),
-                            ),
-                            child: TextField(
-                              onChanged: (val) => safeSetState(() => _searchQuery = val),
-                              style: TextStyle(color: theme.primaryText),
-                              decoration: InputDecoration(
-                                isDense: true,
-                                hintText: isSpanish
-                                    ? 'Buscar médico o subespecialidad...'
-                                    : 'Search doctor or subspecialty...',
-                                hintStyle: TextStyle(fontSize: 12.5, color: theme.secondaryText),
-                                prefixIcon: Icon(Icons.search_rounded, size: 19, color: theme.primary),
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(vertical: 11.0, horizontal: 12.0),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8.0),
-                        FilterChip(
-                          label: Text(
-                            _onlyMyCity && hasDoctorsInMyCity
-                                ? cityOnly
-                                : (isSpanish ? 'Todas las ciudades' : 'All cities'),
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: (_onlyMyCity && hasDoctorsInMyCity) ? Colors.white : theme.primaryText,
-                            ),
-                          ),
-                          selected: _onlyMyCity && hasDoctorsInMyCity,
-                          selectedColor: theme.primary,
-                          checkmarkColor: Colors.white,
-                          backgroundColor: theme.secondaryBackground,
-                          onSelected: (val) => safeSetState(() => _onlyMyCity = val),
-                        ),
-                      ],
-                    ),
-                    // Barra horizontal de Subespecialidades
-                    if (subspecialties.isNotEmpty) ...[
-                      const SizedBox(height: 10.0),
-                      SizedBox(
-                        height: 34.0,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
+            appBar: PreferredSize(
+              preferredSize: const Size.fromHeight(60),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: theme.cardSurface,
+                  border: Border(bottom: BorderSide(color: theme.borderColor)),
+                ),
+                child: SafeArea(
+                  bottom: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: isDesktop ? 24 : 12),
+                        child: Row(
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6.0),
-                              child: ChoiceChip(
-                                label: Text(
-                                  isSpanish ? 'Todas' : 'All',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: _selectedSubspecialty == null ? Colors.white : theme.primaryText,
-                                  ),
-                                ),
-                                selected: _selectedSubspecialty == null,
-                                selectedColor: theme.primary,
-                                backgroundColor: theme.secondaryBackground,
-                                onSelected: (_) => safeSetState(() => _selectedSubspecialty = null),
+                            IconButton(
+                              icon: Icon(Icons.arrow_back_rounded, color: theme.primaryText),
+                              onPressed: () {
+                                if (Navigator.of(context).canPop()) {
+                                  context.safePop();
+                                } else {
+                                  context.goNamed(HomeWidget.routeName);
+                                }
+                              },
+                            ),
+                            Expanded(
+                              child: Text(
+                                titleText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.headlineMd,
                               ),
                             ),
-                            ...subspecialties.map((sub) {
-                              final isSel = _selectedSubspecialty == sub;
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 6.0),
-                                child: ChoiceChip(
-                                  label: Text(
-                                    sub,
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: isSel ? Colors.white : theme.primaryText,
-                                    ),
-                                  ),
-                                  selected: isSel,
-                                  selectedColor: theme.primary,
-                                  backgroundColor: theme.secondaryBackground,
-                                  onSelected: (selected) => safeSetState(() {
-                                    _selectedSubspecialty = selected ? sub : null;
-                                  }),
+                            InkWell(
+                              onTap: () => PatientLocationService.instance.mostrarSelectorUbicacion(context),
+                              borderRadius: BorderRadius.circular(9999),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: theme.surfaceVariant,
+                                  borderRadius: BorderRadius.circular(9999),
                                 ),
-                              );
-                            }),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.location_on_outlined, size: 15, color: theme.primary),
+                                    const SizedBox(width: 4),
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(maxWidth: 130),
+                                      child: Text(
+                                        cityOnly,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.labelMd.copyWith(color: theme.primaryText),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: theme.secondaryText),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 12.0),
-                    Expanded(
-                      child: _isLoading
-                          ? SkeletonDoctorCard.list(count: 4)
-                          : filteredDoctors.isEmpty
-                              ? Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.person_search_rounded, size: 46, color: theme.secondaryText),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        isSpanish
-                                            ? 'No se encontraron especialistas con estos filtros.'
-                                            : 'No specialists found with these filters.',
-                                        textAlign: TextAlign.center,
-                                        style: theme.bodyMedium.override(
-                                          font: GoogleFonts.mooli(),
-                                          color: theme.secondaryText,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            body: SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isDesktop ? 24.0 : 16.0,
+                      vertical: 20.0,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SizedBox(
+                                height: 44.0,
+                                child: TextField(
+                                  onChanged: (val) => safeSetState(() => _searchQuery = val),
+                                  style: theme.bodyMd,
+                                  decoration: InputDecoration(
+                                    hintText: isSpanish
+                                        ? 'Buscar médico o subespecialidad...'
+                                        : 'Search doctor or subspecialty...',
+                                    hintStyle: theme.bodyMd.copyWith(color: theme.secondaryText),
+                                    prefixIcon: Icon(Icons.search_rounded, size: 19, color: theme.secondaryText),
+                                    filled: true,
+                                    fillColor: theme.cardSurface,
+                                    contentPadding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 12.0),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8.0),
+                                      borderSide: BorderSide(color: theme.borderColor),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8.0),
+                                      borderSide: BorderSide(color: theme.borderColor),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10.0),
+                            FilterChip(
+                              label: Text(
+                                _onlyMyCity && hasDoctorsInMyCity
+                                    ? cityOnly
+                                    : (isSpanish ? 'Todas las ciudades' : 'All cities'),
+                                style: theme.labelMd.copyWith(
+                                  color: (_onlyMyCity && hasDoctorsInMyCity) ? theme.onPrimary : theme.primaryText,
+                                ),
+                              ),
+                              selected: _onlyMyCity && hasDoctorsInMyCity,
+                              selectedColor: theme.primary,
+                              checkmarkColor: theme.onPrimary,
+                              backgroundColor: theme.cardSurface,
+                              side: BorderSide(color: theme.borderColor),
+                              onSelected: (val) => safeSetState(() => _onlyMyCity = val),
+                            ),
+                          ],
+                        ),
+                        if (subspecialties.isNotEmpty) ...[
+                          const SizedBox(height: 12.0),
+                          SizedBox(
+                            height: 36.0,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 6.0),
+                                  child: ChoiceChip(
+                                    label: Text(
+                                      isSpanish ? 'Todas' : 'All',
+                                      style: theme.labelMd.copyWith(
+                                        color: _selectedSubspecialty == null ? theme.onPrimary : theme.primaryText,
+                                      ),
+                                    ),
+                                    selected: _selectedSubspecialty == null,
+                                    selectedColor: theme.primary,
+                                    backgroundColor: theme.cardSurface,
+                                    side: BorderSide(color: theme.borderColor),
+                                    onSelected: (_) => safeSetState(() => _selectedSubspecialty = null),
+                                  ),
+                                ),
+                                ...subspecialties.map((sub) {
+                                  final isSel = _selectedSubspecialty == sub;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 6.0),
+                                    child: ChoiceChip(
+                                      label: Text(
+                                        sub,
+                                        style: theme.labelMd.copyWith(
+                                          color: isSel ? theme.onPrimary : theme.primaryText,
                                         ),
                                       ),
-                                      if (_onlyMyCity || _selectedSubspecialty != null) ...[
-                                        const SizedBox(height: 10),
-                                        TextButton.icon(
-                                          onPressed: () => safeSetState(() {
-                                            _onlyMyCity = false;
-                                            _selectedSubspecialty = null;
-                                            _searchQuery = '';
-                                          }),
-                                          icon: const Icon(Icons.filter_alt_off_rounded, size: 16),
-                                          label: Text(isSpanish ? 'Ver en todas las ciudades' : 'View in all cities'),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                )
-                              : ListView.builder(
-                                  itemCount: filteredDoctors.length,
-                                  itemBuilder: (context, index) {
-                                    return _buildDoctorTile(context, filteredDoctors[index]);
-                                  },
-                                ),
+                                      selected: isSel,
+                                      selectedColor: theme.primary,
+                                      backgroundColor: theme.cardSurface,
+                                      side: BorderSide(color: theme.borderColor),
+                                      onSelected: (selected) => safeSetState(() {
+                                        _selectedSubspecialty = selected ? sub : null;
+                                      }),
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16.0),
+                        Expanded(
+                          child: _isLoading
+                              ? SkeletonDoctorCard.list(count: 4)
+                              : filteredDoctors.isEmpty
+                                  ? Center(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.person_search_rounded, size: 44, color: theme.secondaryText),
+                                          const SizedBox(height: 10),
+                                          Text(
+                                            isSpanish
+                                                ? 'No se encontraron especialistas con estos filtros.'
+                                                : 'No specialists found with these filters.',
+                                            textAlign: TextAlign.center,
+                                            style: theme.bodyMd.copyWith(color: theme.secondaryText),
+                                          ),
+                                          if (_onlyMyCity || _selectedSubspecialty != null) ...[
+                                            const SizedBox(height: 10),
+                                            TextButton.icon(
+                                              onPressed: () => safeSetState(() {
+                                                _onlyMyCity = false;
+                                                _selectedSubspecialty = null;
+                                                _searchQuery = '';
+                                              }),
+                                              icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
+                                              label: Text(isSpanish ? 'Ver en todas las ciudades' : 'View in all cities'),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    )
+                                  : LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        if (constraints.maxWidth >= 780) {
+                                          final w = (constraints.maxWidth - 20.0) / 2;
+                                          return SingleChildScrollView(
+                                            child: Wrap(
+                                              spacing: 20.0,
+                                              runSpacing: 16.0,
+                                              children: filteredDoctors
+                                                  .map((doc) => SizedBox(width: w, child: _buildDoctorTile(context, doc)))
+                                                  .toList(),
+                                            ),
+                                          );
+                                        }
+                                        return ListView.separated(
+                                          itemCount: filteredDoctors.length,
+                                          separatorBuilder: (_, __) => const SizedBox(height: 12.0),
+                                          itemBuilder: (context, index) => _buildDoctorTile(context, filteredDoctors[index]),
+                                        );
+                                      },
+                                    ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

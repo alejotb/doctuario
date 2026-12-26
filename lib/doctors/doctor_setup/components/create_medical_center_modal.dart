@@ -48,7 +48,7 @@ class CreateMedicalCenterModal {
                 Expanded(
                   child: Text(
                     isEs ? 'Agregar Nueva Institución Médica' : 'Add New Medical Facility',
-                    style: GoogleFonts.mooli(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: theme.primaryText,

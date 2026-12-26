@@ -106,7 +106,7 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Text(
               isEs ? 'Agregar Nuevo Estudio / Procedimiento' : 'Add New Study / Procedure',
-              style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
+              style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
             ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -230,7 +230,7 @@ class _DoctorStudiesConfigDialogState extends State<DoctorStudiesConfigDialog> {
                           children: [
                             Text(
                               isEs ? 'Estudios y Procedimientos' : 'Studies & Procedures',
-                              style: GoogleFonts.mooli(fontSize: 16.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                              style: GoogleFonts.plusJakartaSans(fontSize: 16.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                             ),
                             Text(
                               isEs ? 'Personaliza qué estudios realizas y sus tiempos' : 'Customize the studies you perform and their durations',

@@ -205,7 +205,7 @@ class _DoctorSupportDialogState extends State<DoctorSupportDialog> {
             children: [
               Text(
                 isEs ? 'Soporte y Sugerencias' : 'Support & Feedback',
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 18.0,
                   fontWeight: FontWeight.bold,
                   color: theme.primaryText,
@@ -215,7 +215,7 @@ class _DoctorSupportDialogState extends State<DoctorSupportDialog> {
                 isEs
                     ? 'Canal prioritario para doctores Doctuario'
                     : 'Priority channel for Doctuario physicians',
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 12.0,
                   color: theme.secondaryText,
                 ),
@@ -240,7 +240,7 @@ class _DoctorSupportDialogState extends State<DoctorSupportDialog> {
             icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16.0, color: Color(0xFF16A34A)),
             label: Text(
               'WhatsApp',
-              style: GoogleFonts.mooli(fontWeight: FontWeight.w600, fontSize: 12.5),
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 12.5),
             ),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 10.0),
@@ -256,7 +256,7 @@ class _DoctorSupportDialogState extends State<DoctorSupportDialog> {
             icon: const Icon(Icons.email_outlined, size: 16.0, color: Color(0xFF0284C7)),
             label: Text(
               'Email Soporte',
-              style: GoogleFonts.mooli(fontWeight: FontWeight.w600, fontSize: 12.5),
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 12.5),
             ),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 10.0),
@@ -275,7 +275,7 @@ class _DoctorSupportDialogState extends State<DoctorSupportDialog> {
       children: [
         Text(
           isEs ? 'Motivo del contacto:' : 'Contact reason:',
-          style: GoogleFonts.mooli(fontSize: 13.0, fontWeight: FontWeight.w600, color: theme.primaryText),
+          style: GoogleFonts.plusJakartaSans(fontSize: 13.0, fontWeight: FontWeight.w600, color: theme.primaryText),
         ),
         const SizedBox(height: 8.0),
         Wrap(
@@ -317,7 +317,7 @@ class _DoctorSupportDialogState extends State<DoctorSupportDialog> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.0)),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
           ),
-          style: GoogleFonts.mooli(fontSize: 13.5),
+          style: GoogleFonts.plusJakartaSans(fontSize: 13.5),
           validator: (v) => (v == null || v.trim().isEmpty) ? (isEs ? 'Ingresa el asunto' : 'Enter subject') : null,
         ),
         const SizedBox(height: 12.0),
@@ -330,7 +330,7 @@ class _DoctorSupportDialogState extends State<DoctorSupportDialog> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.0)),
             contentPadding: const EdgeInsets.all(14.0),
           ),
-          style: GoogleFonts.mooli(fontSize: 13.5),
+          style: GoogleFonts.plusJakartaSans(fontSize: 13.5),
           validator: (v) => (v == null || v.trim().length < 8) ? (isEs ? 'Escribe al menos 8 caracteres' : 'At least 8 chars') : null,
         ),
       ],
@@ -354,7 +354,7 @@ class _DoctorSupportDialogState extends State<DoctorSupportDialog> {
             )
           : Text(
               isEs ? 'Enviar Reporte al Equipo' : 'Submit Ticket',
-              style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold),
+              style: GoogleFonts.plusJakartaSans(fontSize: 14.5, fontWeight: FontWeight.bold),
             ),
     );
   }

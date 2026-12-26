@@ -179,7 +179,7 @@ class _AppointmentStudiesProceduresModalState
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(isEs ? 'Estudios y Procedimientos' : 'Studies & Procedures', style: GoogleFonts.mooli(fontSize: 17, fontWeight: FontWeight.bold, color: theme.primaryText)),
+                        Text(isEs ? 'Estudios y Procedimientos' : 'Studies & Procedures', style: GoogleFonts.plusJakartaSans(fontSize: 17, fontWeight: FontWeight.bold, color: theme.primaryText)),
                         Text('${isEs ? "Paciente" : "Patient"}: $pacienteNombre', style: TextStyle(fontSize: 12, color: accentBlue, fontWeight: FontWeight.w600)),
                       ],
                     ),
@@ -350,7 +350,7 @@ class _AppointmentStudiesProceduresModalState
               const SizedBox(height: 18),
               Text(
                 isEs ? 'Subir Documentos / Resultados por Estudio:' : 'Upload Documents / Results per Study:',
-                style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText),
+                style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText),
               ),
               const SizedBox(height: 10),
               ..._seleccionados.map((item) => _buildCardSubidaEstudio(theme, isEs, item)),

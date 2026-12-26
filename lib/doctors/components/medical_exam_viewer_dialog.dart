@@ -213,6 +213,7 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
       {'label': '90 Días (3 Meses)', 'seconds': 90 * 24 * 3600},
     ];
 
+    final theme = FlutterFlowTheme.of(context);
     if (mounted) setState(() => _ocultarPdfTemporal = true);
     try {
       await showDialog(
@@ -220,26 +221,30 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
         barrierDismissible: true,
         builder: (ctx) => StatefulBuilder(
           builder: (context, setModalState) => AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            backgroundColor: theme.cardSurface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: theme.borderColor),
+            ),
             title: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE0F2FE),
+                    color: theme.primaryContainer,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.share_rounded, color: Color(0xFF0284C7), size: 20),
+                  child: Icon(Icons.share_rounded, color: theme.onPrimaryContainer, size: 20),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Compartir Examen Médico',
-                    style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold),
+                    'Compartir examen médico',
+                    style: theme.titleMd,
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20),
+                  icon: Icon(Icons.close_rounded, size: 20, color: theme.secondaryText),
                   tooltip: 'Cerrar',
                   onPressed: () => Navigator.of(ctx).pop(),
                 ),
@@ -251,22 +256,33 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Si deseas enviar este examen a un médico externo o familiar, elige la vigencia del enlace:',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                    style: theme.bodySm.copyWith(color: theme.secondaryText),
                   ),
                   const SizedBox(height: 14),
                   DropdownButtonFormField<int>(
                     initialValue: duracionSegundos,
+                    dropdownColor: theme.cardSurface,
+                    style: theme.bodyMd,
                     decoration: InputDecoration(
                       labelText: 'Vigencia del enlace compartido',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      filled: true,
+                      fillColor: theme.primaryBackground,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: theme.borderColor),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: theme.borderColor),
+                      ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
                     items: opcionesDuracion
                         .map((o) => DropdownMenuItem<int>(
                               value: o['seconds'] as int,
-                              child: Text(o['label'] as String, style: const TextStyle(fontSize: 13)),
+                              child: Text(o['label'] as String, style: theme.bodyMd),
                             ))
                         .toList(),
                     onChanged: (val) {
@@ -283,10 +299,11 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0284C7),
-                        foregroundColor: Colors.white,
+                        backgroundColor: theme.primary,
+                        foregroundColor: theme.onPrimary,
+                        elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       onPressed: generando
                           ? null
@@ -303,32 +320,32 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                               });
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('🔗 Enlace seguro copiado al portapapeles.'),
-                                    backgroundColor: Colors.teal,
+                                  SnackBar(
+                                    content: const Text('Enlace seguro copiado al portapapeles.'),
+                                    backgroundColor: theme.secondary,
                                   ),
                                 );
                               }
                             },
                       icon: generando
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: theme.onPrimary),
                             )
                           : const Icon(Icons.copy_rounded, size: 17),
                       label: Text(
                         enlaceGenerado == null
-                            ? 'Generar y Copiar Enlace Seguro'
-                            : '¡Enlace Copiado! (Clic para copiar de nuevo)',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                            ? 'Generar y copiar enlace seguro'
+                            : 'Enlace copiado (clic para copiar de nuevo)',
+                        style: theme.labelLg.copyWith(color: theme.onPrimary),
                       ),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Nota: El paciente y su médico siempre tendrán acceso.',
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF0369A1), fontWeight: FontWeight.w600),
+                  Text(
+                    'Nota: El paciente y su médico asignado siempre tendrán acceso seguro dentro de Doctuario.',
+                    style: theme.labelSm.copyWith(color: theme.primary),
                   ),
                 ],
               ),
@@ -336,7 +353,7 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Cerrar'),
+                child: Text('Cerrar', style: theme.labelLg),
               ),
             ],
           ),
@@ -378,7 +395,7 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
           children: [
             Text(
               'ESTUDIO: ${widget.examen.titulo ?? "Estudio Clínico"}',
-              style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold),
+              style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             Text(
@@ -484,7 +501,7 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                       children: [
                         Text(
                           widget.examen.titulo ?? (isEs ? 'Visor de Estudio Médico' : 'Medical Study Viewer'),
-                          style: GoogleFonts.mooli(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
@@ -574,7 +591,7 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
                                       const SizedBox(width: 8),
                                       Text(
                                         isEs ? 'Hallazgos Clínicos y Dictamen' : 'Clinical Findings',
-                                        style: GoogleFonts.mooli(
+                                        style: GoogleFonts.plusJakartaSans(
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.bold,
                                           color: theme.primaryText,
@@ -905,7 +922,7 @@ class _MedicalExamViewerDialogState extends State<MedicalExamViewerDialog> {
           const SizedBox(height: 16),
           Text(
             widget.examen.titulo ?? (isEs ? 'Archivo de Estudio Médico Especializado' : 'Specialized Medical Study File'),
-            style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
+            style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),

@@ -283,7 +283,7 @@ class _DoctorSetupWidgetState extends State<DoctorSetupWidget> {
               Flexible(
                 child: Text(
                   isEs ? 'Configuración de Consultorios y Sedes' : 'Clinics & Offices Setup',
-                  style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -322,7 +322,7 @@ class _DoctorSetupWidgetState extends State<DoctorSetupWidget> {
                                     isEs
                                         ? '1. Sedes y Consultorios Médicos (${_sedes.length})'
                                         : '1. Medical Clinics & Offices (${_sedes.length})',
-                                    style: GoogleFonts.mooli(
+                                    style: GoogleFonts.plusJakartaSans(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
                                       color: theme.primaryText,
@@ -380,7 +380,7 @@ class _DoctorSetupWidgetState extends State<DoctorSetupWidget> {
                             icon: Icon(Icons.add_location_alt_rounded, color: accentBlue, size: 20),
                             label: Text(
                               isEs ? '+ Agregar otra Sede / Consultorio' : '+ Add another Clinic / Office',
-                              style: GoogleFonts.mooli(
+                              style: GoogleFonts.plusJakartaSans(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
                                 color: accentBlue,

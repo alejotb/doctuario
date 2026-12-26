@@ -220,7 +220,7 @@ class _FamilyLinkingModalState extends State<FamilyLinkingModal> {
                   Expanded(
                     child: Text(
                       isEs ? 'Grupo Familiar y Expediente' : 'Family Group & Records',
-                      style: theme.titleMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                      style: theme.titleMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
                     ),
                   ),
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),

@@ -1,7 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../flutter_flow/flutter_flow_util.dart';
@@ -419,571 +418,752 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isDesktop = screenWidth >= 900;
     final sedeActual = _sedeSeleccionada;
     final esOrdenLlegada = (widget.modalidadInicial ?? sedeActual?.modalidadAtencion) == 'orden_llegada';
 
+    final quickReasons = isEs
+        ? ['Control preventivo', 'Seguimiento médico', 'Revisión de exámenes']
+        : ['Preventive checkup', 'Medical follow-up', 'Lab review'];
+
     return Scaffold(
       backgroundColor: theme.primaryBackground,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: isEs ? 'Volver' : 'Back',
-          onPressed: _volverAtras,
-        ),
-        title: Text(
-          isEs ? 'Confirmar Solicitud de Cita' : 'Confirm Appointment Request',
-          style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 17),
-        ),
-        backgroundColor: theme.secondaryBackground,
-        foregroundColor: theme.primaryText,
-        elevation: 0.5,
-      ),
-      body: _isLoading
-          ? _buildFormSkeleton()
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.16 : 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.35)),
-                    ),
-                    child: Row(
-                      children: [
-                        const CircleAvatar(backgroundColor: Color(0xFF0284C7), child: Icon(Icons.person, color: Colors.white)),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Dr(a). ${widget.nombreDoctor ?? (isEs ? "Especialista" : "Specialist")}',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: theme.primaryText),
-                              ),
-                              Text(
-                                widget.especialidadDoctor ?? (isEs ? 'Medicina General' : 'General Medicine'),
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Selector "¿Para quién es la cita?" (Tarea 3.1)
-                  if (SupaFlow.client.auth.currentUser != null) ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          isEs ? '¿Para quién es la cita?' : 'Who is this appointment for?',
-                          style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primaryText),
-                        ),
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            foregroundColor: const Color(0xFF0284C7),
-                          ),
-                          icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
-                          label: Text(
-                            isEs ? 'Agregar familiar' : 'Add relative',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
-                          onPressed: () async {
-                            final uid = SupaFlow.client.auth.currentUser?.id;
-                            if (uid == null) return;
-                            await FamilyLinkingModal.show(
-                              context,
-                              idUsuario: uid,
-                              nombreUsuario: _usuarioTitular?.nombre ?? (isEs ? 'Titular' : 'Primary'),
-                              cedulaUsuario: _usuarioTitular?.cedula,
-                              telefonoUsuario: _usuarioTitular?.telefono,
-                              emailUsuario: _usuarioTitular?.email,
-                            );
-                            await _cargarFamiliares(uid);
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        ChoiceChip(
-                          avatar: const Icon(Icons.person_rounded, size: 16),
-                          label: Text(isEs ? 'Para mí' : 'For me', style: const TextStyle(fontSize: 12.5)),
-                          selected: _pacienteSeleccionadoId == null ||
-                              _pacienteSeleccionadoId == SupaFlow.client.auth.currentUser?.id,
-                          selectedColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.35 : 0.16),
-                          onSelected: (_) => setState(
-                            () => _pacienteSeleccionadoId = SupaFlow.client.auth.currentUser?.id,
-                          ),
-                        ),
-                        ..._familiares.map((fam) {
-                          final sel = _pacienteSeleccionadoId == fam.idPaciente;
-                          return ChoiceChip(
-                            avatar: const Icon(Icons.family_restroom_rounded, size: 16),
-                            label: Text(
-                              '${fam.nombre}${fam.parentesco != null && fam.parentesco!.isNotEmpty ? " (${fam.parentesco})" : ""}',
-                              style: const TextStyle(fontSize: 12.5),
-                            ),
-                            selected: sel,
-                            selectedColor: const Color(0xFF7C3AED).withValues(alpha: theme.isDark ? 0.35 : 0.16),
-                            onSelected: (_) => setState(
-                              () => _pacienteSeleccionadoId = fam.idPaciente,
-                            ),
-                          );
-                        }),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  Text(
-                    esOrdenLlegada
-                        ? (isEs ? '1. Fecha de Consulta:' : '1. Consultation Date:')
-                        : (isEs ? '1. Fecha y Horario de Atención:' : '1. Date & Appointment Time:'),
-                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primaryText),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(60),
+        child: Container(
+          decoration: BoxDecoration(
+            color: theme.cardSurface,
+            border: Border(bottom: BorderSide(color: theme.borderColor)),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
                     children: [
+                      IconButton(
+                        icon: Icon(Icons.arrow_back_rounded, color: theme.primaryText),
+                        tooltip: isEs ? 'Volver' : 'Back',
+                        onPressed: _volverAtras,
+                      ),
+                      const SizedBox(width: 4),
                       Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                          icon: const Icon(Icons.calendar_month, size: 18),
-                          label: Text('${_fechaSeleccionada.day}/${_fechaSeleccionada.month}/${_fechaSeleccionada.year}'),
-                          onPressed: () async {
-                            final f = await showDatePicker(context: context, initialDate: _fechaSeleccionada, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 90)));
-                            if (f != null) {
-                              setState(() {
-                                _fechaSeleccionada = f;
-                                _detectarSedeParaFecha(f);
-                              });
-                            }
-                          },
+                        child: Text(
+                          isEs ? 'Solicitar Cita Médica' : 'Request Medical Appointment',
+                          style: theme.headlineMd,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (!esOrdenLlegada) ...[
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                            icon: const Icon(Icons.access_time, size: 18),
-                            label: Text(_horaSeleccionada.format(context)),
-                            onPressed: () async {
-                              final h = await showTimePicker(context: context, initialTime: _horaSeleccionada);
-                              if (h != null) setState(() => _horaSeleccionada = h);
-                            },
-                          ),
-                        ),
-                      ],
                     ],
                   ),
-                  if (esOrdenLlegada) ...[
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.18 : 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.4)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.groups_rounded, size: 16, color: Color(0xFF16A34A)),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              isEs
-                                  ? 'Atención por orden de llegada (no requiere seleccionar hora).'
-                                  : 'Walk-in / First-come first-served (no time slot needed).',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: theme.isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  if (sedeActual != null) ...[
-                    const SizedBox(height: 18),
-                    Text(
-                      isEs ? '2. Lugar de Consulta:' : '2. Clinic Location:',
-                      style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primaryText),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: theme.cardSurface,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: theme.borderColor),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.location_on_rounded, size: 20, color: Color(0xFF0284C7)),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  sedeActual.nombreSede ?? (isEs ? 'Consultorio' : 'Clinic'),
-                                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.primaryText),
-                                ),
-                                if ((sedeActual.direccion ?? '').trim().isNotEmpty || (sedeActual.ciudad ?? '').trim().isNotEmpty)
-                                  Text(
-                                    [
-                                      if ((sedeActual.direccion ?? '').trim().isNotEmpty) sedeActual.direccion!.trim(),
-                                      if ((sedeActual.ciudad ?? '').trim().isNotEmpty) sedeActual.ciudad!.trim(),
-                                    ].join(' • '),
-                                    style: TextStyle(fontSize: 12, color: theme.secondaryText),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          if ((sedeActual.direccion != null && sedeActual.direccion!.isNotEmpty) || (sedeActual.latitud != null && sedeActual.longitud != null))
-                            TextButton(
-                              onPressed: () => LocationMapsService.abrirGoogleMaps(direccion: sedeActual.direccion, ciudad: sedeActual.ciudad, estado: sedeActual.estado, latitud: sedeActual.latitud, longitud: sedeActual.longitud),
-                              child: Text(isEs ? 'Ver Mapa' : 'View Map', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  Text(
-                    isEs ? '3. ¿Qué sientes o cuál es el motivo de tu consulta?' : '3. What are your symptoms or reason for visit?',
-                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primaryText),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _motivoCtrl,
-                    maxLines: 3,
-                    onChanged: _evaluarSintomas,
-                    decoration: InputDecoration(
-                      labelText: isEs ? 'Describe tus síntomas o motivo' : 'Describe your symptoms or reason',
-                      hintText: isEs ? 'Ej. Fiebre desde hace 2 días, dolor de garganta, control...' : 'E.g., Fever for 2 days, sore throat, checkup...',
-                      filled: true,
-                      fillColor: theme.cardSurface,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-                  if (_triageResult != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8.0),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: (_triageResult!.requiereHospital ? Colors.red : Colors.teal)
-                              .withValues(alpha: theme.isDark ? 0.18 : 0.08),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: _triageResult!.requiereHospital ? Colors.redAccent : Colors.teal),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(_triageResult!.requiereHospital ? Icons.warning : Icons.info_outline, color: _triageResult!.requiereHospital ? Colors.redAccent : Colors.teal, size: 20),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                _triageResult!.mensajeOrientacion,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: theme.primaryText,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 18),
-                  Text(
-                    isEs ? '4. Cortesía Profesional:' : '4. Professional Courtesy:',
-                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primaryText),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: _isLoading
+          ? Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: _buildFormSkeleton(),
+              ),
+            )
+          : SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: isDesktop ? 24.0 : 16.0,
+                vertical: isDesktop ? 28.0 : 16.0,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Container(
+                    padding: EdgeInsets.all(isDesktop ? 24.0 : 16.0),
                     decoration: BoxDecoration(
                       color: theme.cardSurface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16.0),
                       border: Border.all(color: theme.borderColor),
                     ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        CheckboxListTile(
-                          title: Text(
-                            isEs ? '🩺 ¿Es familiar de un médico o colega?' : '🩺 Relative of a physician or colleague?',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText),
+                        // Specialist summary banner
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: theme.primaryContainer.withValues(alpha: theme.isDark ? 0.45 : 0.6),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: theme.primary.withValues(alpha: 0.25)),
                           ),
-                          subtitle: Text(
-                            isEs ? 'Para consideración de cortesía profesional.' : 'For professional courtesy consideration.',
-                            style: TextStyle(fontSize: 11, color: theme.secondaryText),
-                          ),
-                          value: _esFamiliarMedico,
-                          activeColor: theme.primary,
-                          onChanged: (val) => setState(() => _esFamiliarMedico = val ?? false),
-                        ),
-                        if (_esFamiliarMedico) ...[
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _lazoFamiliar,
-                              decoration: InputDecoration(
-                                labelText: isEs ? 'Lazo Familiar con el Médico' : 'Relationship with Physician',
-                                border: const OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                              items: [
-                                DropdownMenuItem(value: 'Hijo(a)', child: Text(isEs ? 'Hijo(a)' : 'Child')),
-                                DropdownMenuItem(value: 'Padre/Madre', child: Text(isEs ? 'Padre/Madre' : 'Parent')),
-                                DropdownMenuItem(value: 'Cónyuge', child: Text(isEs ? 'Cónyuge / Pareja' : 'Spouse / Partner')),
-                                DropdownMenuItem(value: 'Hermano(a)', child: Text(isEs ? 'Hermano(a)' : 'Sibling')),
-                                DropdownMenuItem(value: 'Otro', child: Text(isEs ? 'Otro familiar' : 'Other relative')),
-                              ],
-                              onChanged: (val) => (val != null) ? setState(() => _lazoFamiliar = val) : null,
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                            child: TextField(
-                              controller: _doctorRefCtrl,
-                              decoration: InputDecoration(
-                                labelText: isEs ? 'Nombre del Médico Colega' : 'Colleague Physician Name',
-                                hintText: 'Ej. Dr. Carlos Mendoza',
-                                border: const OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (_datosPagoDoctor != null) ...[
-                    const SizedBox(height: 18),
-                    Text(
-                      isEs ? '5. Datos de Pago y Comprobante (Opcional):' : '5. Payment Details & Receipt (Optional):',
-                      style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primaryText),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: theme.cardSurface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.4)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                          child: Row(
                             children: [
-                              const Icon(Icons.account_balance_wallet_outlined,
-                                  size: 18, color: Color(0xFF0284C7)),
-                              const SizedBox(width: 8),
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: theme.primary,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(Icons.medical_services_outlined, color: theme.onPrimary, size: 22),
+                              ),
+                              const SizedBox(width: 14),
                               Expanded(
-                                child: Text(
-                                  isEs
-                                      ? 'Si ya realizaste el pago o abono, puedes adjuntar tu captura o referencia para que recepción lo verifique.'
-                                      : 'If you already made a payment or deposit, attach your screenshot or reference number for reception to verify.',
-                                  style: TextStyle(fontSize: 12, color: theme.secondaryText),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Dr(a). ${widget.nombreDoctor ?? (isEs ? "Especialista" : "Specialist")}',
+                                      style: theme.titleMd,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      widget.especialidadDoctor ?? (isEs ? 'Medicina General' : 'General Medicine'),
+                                      style: theme.labelLg.copyWith(color: theme.primary, fontSize: 13),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 10),
-                          if (_datosPagoDoctor!.tienePagoMovil)
-                            _buildPaymentInfoBox(
-                              'Pago Móvil',
-                              [
-                                if (_datosPagoDoctor!.pagoMovilBanco.isNotEmpty)
-                                  '${isEs ? "Banco" : "Bank"}: ${_datosPagoDoctor!.pagoMovilBanco}',
-                                '${isEs ? "Teléfono" : "Phone"}: ${_datosPagoDoctor!.pagoMovilTelefono}',
-                                '${isEs ? "Cédula / RIF" : "ID"}: ${_datosPagoDoctor!.pagoMovilCedula}',
-                              ].join('  •  '),
-                            ),
-                          if (_datosPagoDoctor!.tieneTransferencia)
-                            _buildPaymentInfoBox(
-                              isEs ? 'Transferencia Bancaria' : 'Bank Transfer',
-                              [
-                                if (_datosPagoDoctor!.transferenciaBanco.isNotEmpty)
-                                  '${isEs ? "Banco" : "Bank"}: ${_datosPagoDoctor!.transferenciaBanco}',
-                                '${isEs ? "Cuenta" : "Account"}: ${_datosPagoDoctor!.transferenciaCuenta}',
-                                if (_datosPagoDoctor!.transferenciaTitular.isNotEmpty)
-                                  '${isEs ? "Titular" : "Holder"}: ${_datosPagoDoctor!.transferenciaTitular}',
-                                if (_datosPagoDoctor!.transferenciaRif.isNotEmpty)
-                                  'CI/RIF: ${_datosPagoDoctor!.transferenciaRif}',
-                              ].join('  •  '),
-                            ),
-                          if (_datosPagoDoctor!.tieneZelle)
-                            _buildPaymentInfoBox(
-                              'Zelle',
-                              [
-                                '${isEs ? "Correo" : "Email"}: ${_datosPagoDoctor!.zelleCorreo}',
-                                if (_datosPagoDoctor!.zelleTitular.isNotEmpty)
-                                  '${isEs ? "Titular" : "Holder"}: ${_datosPagoDoctor!.zelleTitular}',
-                              ].join('  •  '),
-                            ),
-                          if (_datosPagoDoctor!.aceptaEfectivo)
-                            _buildPaymentInfoBox(
-                              isEs ? 'Efectivo' : 'Cash',
-                              isEs
-                                  ? 'Acepta pago en efectivo directamente en consultorio.'
-                                  : 'Accepts cash payment directly at the clinic.',
-                            ),
-                          if (_datosPagoDoctor!.notasAdicionales.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Text(
-                                '${isEs ? "Nota del consultorio" : "Clinic note"}: ${_datosPagoDoctor!.notasAdicionales}',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontStyle: FontStyle.italic,
-                                  color: theme.secondaryText,
-                                ),
+                        ),
+                        const SizedBox(height: 20),
+
+                        // Selector "¿Para quién es la cita?"
+                        if (SupaFlow.client.auth.currentUser != null) ...[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                isEs ? '¿Para quién es la cita?' : 'Who is this appointment for?',
+                                style: theme.titleMd.copyWith(fontSize: 15),
                               ),
-                            ),
-                          const SizedBox(height: 6),
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  foregroundColor: theme.primary,
+                                ),
+                                icon: const Icon(Icons.person_add_alt_1_outlined, size: 16),
+                                label: Text(
+                                  isEs ? 'Agregar familiar' : 'Add relative',
+                                  style: theme.labelMd.copyWith(color: theme.primary),
+                                ),
+                                onPressed: () async {
+                                  final uid = SupaFlow.client.auth.currentUser?.id;
+                                  if (uid == null) return;
+                                  await FamilyLinkingModal.show(
+                                    context,
+                                    idUsuario: uid,
+                                    nombreUsuario: _usuarioTitular?.nombre ?? (isEs ? 'Titular' : 'Primary'),
+                                    cedulaUsuario: _usuarioTitular?.cedula,
+                                    telefonoUsuario: _usuarioTitular?.telefono,
+                                    emailUsuario: _usuarioTitular?.email,
+                                  );
+                                  await _cargarFamiliares(uid);
+                                },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
-                            runSpacing: 6,
+                            runSpacing: 8,
                             children: [
-                              if (_datosPagoDoctor!.tienePagoMovil) 'Pago Móvil',
-                              if (_datosPagoDoctor!.tieneTransferencia) 'Transferencia',
-                              if (_datosPagoDoctor!.tieneZelle) 'Zelle',
-                              if (_datosPagoDoctor!.aceptaEfectivo) 'Efectivo en consultorio',
-                            ].map((metodo) {
-                              final sel = _metodoPagoSeleccionado == metodo;
-                              final label = metodo == 'Efectivo en consultorio'
-                                  ? (isEs ? 'Efectivo en consultorio' : 'Cash at clinic')
-                                  : (metodo == 'Transferencia'
-                                      ? (isEs ? 'Transferencia' : 'Bank Transfer')
-                                      : metodo);
-                              return ChoiceChip(
+                              ChoiceChip(
+                                avatar: Icon(
+                                  Icons.person_outline_rounded,
+                                  size: 16,
+                                  color: (_pacienteSeleccionadoId == null ||
+                                          _pacienteSeleccionadoId == SupaFlow.client.auth.currentUser?.id)
+                                      ? theme.onPrimary
+                                      : theme.secondaryText,
+                                ),
                                 label: Text(
-                                  label,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: sel ? Colors.white : theme.primaryText,
+                                  isEs ? 'Para mí' : 'For me',
+                                  style: theme.labelMd.copyWith(
+                                    color: (_pacienteSeleccionadoId == null ||
+                                            _pacienteSeleccionadoId == SupaFlow.client.auth.currentUser?.id)
+                                        ? theme.onPrimary
+                                        : theme.primaryText,
                                   ),
                                 ),
-                                selected: sel,
-                                selectedColor: const Color(0xFF0284C7),
-                                onSelected: (_) => setState(() => _metodoPagoSeleccionado = metodo),
-                              );
-                            }).toList(),
+                                selected: _pacienteSeleccionadoId == null ||
+                                    _pacienteSeleccionadoId == SupaFlow.client.auth.currentUser?.id,
+                                selectedColor: theme.primary,
+                                backgroundColor: theme.surfaceVariant,
+                                side: BorderSide(color: theme.borderColor),
+                                onSelected: (_) => setState(
+                                  () => _pacienteSeleccionadoId = SupaFlow.client.auth.currentUser?.id,
+                                ),
+                              ),
+                              ..._familiares.map((fam) {
+                                final sel = _pacienteSeleccionadoId == fam.idPaciente;
+                                return ChoiceChip(
+                                  avatar: Icon(
+                                    Icons.family_restroom_rounded,
+                                    size: 16,
+                                    color: sel ? theme.onSecondary : theme.secondaryText,
+                                  ),
+                                  label: Text(
+                                    '${fam.nombre}${fam.parentesco != null && fam.parentesco!.isNotEmpty ? " (${fam.parentesco})" : ""}',
+                                    style: theme.labelMd.copyWith(
+                                      color: sel ? theme.onSecondary : theme.primaryText,
+                                    ),
+                                  ),
+                                  selected: sel,
+                                  selectedColor: theme.secondary,
+                                  backgroundColor: theme.surfaceVariant,
+                                  side: BorderSide(color: theme.borderColor),
+                                  onSelected: (_) => setState(
+                                    () => _pacienteSeleccionadoId = fam.idPaciente,
+                                  ),
+                                );
+                              }),
+                            ],
                           ),
-                          if (_metodoPagoSeleccionado != 'Efectivo en consultorio') ...[
-                            const SizedBox(height: 12),
-                            TextField(
-                              controller: _referenciaPagoCtrl,
-                              decoration: InputDecoration(
-                                labelText: isEs ? 'Nro. de Referencia (Opcional)' : 'Reference Number (Optional)',
-                                hintText: 'Ej. 00458912',
-                                prefixIcon: const Icon(Icons.tag_rounded, size: 18),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                                isDense: true,
+                          const SizedBox(height: 20),
+                        ],
+
+                        // Paso 1: Fecha y Hora
+                        Text(
+                          esOrdenLlegada
+                              ? (isEs ? '1. Fecha de consulta' : '1. Consultation date')
+                              : (isEs ? '1. Fecha y horario de atención' : '1. Date & appointment time'),
+                          style: theme.titleMd.copyWith(fontSize: 15),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: theme.primaryText,
+                                  backgroundColor: theme.primaryBackground,
+                                  side: BorderSide(color: theme.borderColor),
+                                  padding: const EdgeInsets.symmetric(vertical: 13),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                ),
+                                icon: Icon(Icons.calendar_month_outlined, size: 18, color: theme.primary),
+                                label: Text(
+                                  '${_fechaSeleccionada.day.toString().padLeft(2, '0')}/${_fechaSeleccionada.month.toString().padLeft(2, '0')}/${_fechaSeleccionada.year}',
+                                  style: theme.labelLg.copyWith(
+                                    fontFeatures: const [FontFeature.tabularFigures()],
+                                  ),
+                                ),
+                                onPressed: () async {
+                                  final f = await showDatePicker(
+                                    context: context,
+                                    initialDate: _fechaSeleccionada,
+                                    firstDate: DateTime.now(),
+                                    lastDate: DateTime.now().add(const Duration(days: 90)),
+                                  );
+                                  if (f != null) {
+                                    setState(() {
+                                      _fechaSeleccionada = f;
+                                      _detectarSedeParaFecha(f);
+                                    });
+                                  }
+                                },
                               ),
                             ),
-                            const SizedBox(height: 10),
-                            Row(
+                            if (!esOrdenLlegada) ...[
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: theme.primaryText,
+                                    backgroundColor: theme.primaryBackground,
+                                    side: BorderSide(color: theme.borderColor),
+                                    padding: const EdgeInsets.symmetric(vertical: 13),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  ),
+                                  icon: Icon(Icons.access_time_rounded, size: 18, color: theme.primary),
+                                  label: Text(
+                                    _horaSeleccionada.format(context),
+                                    style: theme.labelLg.copyWith(
+                                      fontFeatures: const [FontFeature.tabularFigures()],
+                                    ),
+                                  ),
+                                  onPressed: () async {
+                                    final h = await showTimePicker(context: context, initialTime: _horaSeleccionada);
+                                    if (h != null) setState(() => _horaSeleccionada = h);
+                                  },
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (esOrdenLlegada) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: theme.successContainer,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
                               children: [
+                                Icon(Icons.groups_outlined, size: 17, color: theme.onSuccessContainer),
+                                const SizedBox(width: 8),
                                 Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: _seleccionarComprobante,
-                                    icon: Icon(
-                                      _comprobanteBytes != null
-                                          ? Icons.check_circle_rounded
-                                          : Icons.upload_file_rounded,
-                                      size: 18,
-                                      color: _comprobanteBytes != null
-                                          ? const Color(0xFF059669)
-                                          : const Color(0xFF0284C7),
+                                  child: Text(
+                                    isEs
+                                        ? 'Atención por orden de llegada (no requiere seleccionar hora).'
+                                        : 'Walk-in / First-come first-served (no time slot needed).',
+                                    style: theme.labelMd.copyWith(color: theme.onSuccessContainer),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        // Paso 2: Sede
+                        if (sedeActual != null) ...[
+                          const SizedBox(height: 20),
+                          Text(
+                            isEs ? '2. Lugar de consulta' : '2. Clinic location',
+                            style: theme.titleMd.copyWith(fontSize: 15),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: theme.primaryBackground,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: theme.borderColor),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.location_on_outlined, size: 20, color: theme.primary),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        sedeActual.nombreSede ?? (isEs ? 'Consultorio' : 'Clinic'),
+                                        style: theme.labelLg,
+                                      ),
+                                      if ((sedeActual.direccion ?? '').trim().isNotEmpty ||
+                                          (sedeActual.ciudad ?? '').trim().isNotEmpty)
+                                        Text(
+                                          [
+                                            if ((sedeActual.direccion ?? '').trim().isNotEmpty)
+                                              sedeActual.direccion!.trim(),
+                                            if ((sedeActual.ciudad ?? '').trim().isNotEmpty)
+                                              sedeActual.ciudad!.trim(),
+                                          ].join(' · '),
+                                          style: theme.bodySm,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                if ((sedeActual.direccion != null && sedeActual.direccion!.isNotEmpty) ||
+                                    (sedeActual.latitud != null && sedeActual.longitud != null))
+                                  TextButton(
+                                    onPressed: () => LocationMapsService.abrirGoogleMaps(
+                                      direccion: sedeActual.direccion,
+                                      ciudad: sedeActual.ciudad,
+                                      estado: sedeActual.estado,
+                                      latitud: sedeActual.latitud,
+                                      longitud: sedeActual.longitud,
                                     ),
-                                    label: Text(
-                                      _comprobanteFileName != null
-                                          ? '${isEs ? "Captura" : "Receipt"}: $_comprobanteFileName'
-                                          : (isEs
-                                              ? 'Adjuntar Captura o PDF (máx. 5 MB)'
-                                              : 'Attach Screenshot or PDF (max 5 MB)'),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: _comprobanteBytes != null
-                                            ? const Color(0xFF059669)
-                                            : const Color(0xFF0284C7),
+                                    child: Text(
+                                      isEs ? 'Ver mapa' : 'View map',
+                                      style: theme.labelMd.copyWith(color: theme.primary),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        // Paso 3: Motivo de consulta + chips rápidos + triage de síntomas
+                        const SizedBox(height: 20),
+                        Text(
+                          isEs ? '3. Motivo de consulta o síntomas' : '3. Reason for visit or symptoms',
+                          style: theme.titleMd.copyWith(fontSize: 15),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: quickReasons.map((chipText) {
+                            final active = _motivoCtrl.text.trim() == chipText;
+                            return ActionChip(
+                              label: Text(
+                                chipText,
+                                style: theme.labelSm.copyWith(
+                                  color: active ? theme.onPrimaryContainer : theme.secondaryText,
+                                ),
+                              ),
+                              backgroundColor: active ? theme.primaryContainer : theme.surfaceVariant,
+                              side: BorderSide(color: active ? theme.primary.withValues(alpha: 0.4) : theme.borderColor),
+                              onPressed: () {
+                                _motivoCtrl.text = chipText;
+                                _evaluarSintomas(chipText);
+                                setState(() {});
+                              },
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _motivoCtrl,
+                          maxLines: 3,
+                          onChanged: _evaluarSintomas,
+                          style: theme.bodyMd,
+                          decoration: InputDecoration(
+                            hintText: isEs
+                                ? 'Describe brevemente tus síntomas o motivo (ej. control, fiebre, dolor de cabeza)...'
+                                : 'Briefly describe your symptoms or reason (e.g. checkup, fever, headache)...',
+                            hintStyle: theme.bodyMd.copyWith(color: theme.secondaryText),
+                            filled: true,
+                            fillColor: theme.primaryBackground,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: BorderSide(color: theme.borderColor),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: BorderSide(color: theme.borderColor),
+                            ),
+                          ),
+                        ),
+                        if (_triageResult != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10.0),
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: _triageResult!.requiereHospital
+                                    ? theme.errorContainer
+                                    : theme.secondaryContainer,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    _triageResult!.requiereHospital ? Icons.warning_amber_rounded : Icons.info_outline,
+                                    color: _triageResult!.requiereHospital
+                                        ? theme.onErrorContainer
+                                        : theme.onSecondaryContainer,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      _triageResult!.mensajeOrientacion,
+                                      style: theme.labelMd.copyWith(
+                                        color: _triageResult!.requiereHospital
+                                            ? theme.onErrorContainer
+                                            : theme.onSecondaryContainer,
                                       ),
                                     ),
-                                    style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                                      side: BorderSide(
-                                        color: _comprobanteBytes != null
-                                            ? const Color(0xFF34D399)
-                                            : const Color(0xFF0284C7).withValues(alpha: 0.45),
-                                      ),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                        // Paso 4: Cortesía profesional
+                        const SizedBox(height: 20),
+                        Text(
+                          isEs ? '4. Cortesía profesional' : '4. Professional courtesy',
+                          style: theme.titleMd.copyWith(fontSize: 15),
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: theme.primaryBackground,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: theme.borderColor),
+                          ),
+                          child: Column(
+                            children: [
+                              CheckboxListTile(
+                                title: Text(
+                                  isEs ? '¿Es familiar de un médico o colega?' : 'Relative of a physician or colleague?',
+                                  style: theme.labelLg,
+                                ),
+                                subtitle: Text(
+                                  isEs
+                                      ? 'Para consideración de cortesía profesional en consulta.'
+                                      : 'For professional courtesy consideration.',
+                                  style: theme.bodySm,
+                                ),
+                                value: _esFamiliarMedico,
+                                activeColor: theme.primary,
+                                onChanged: (val) => setState(() => _esFamiliarMedico = val ?? false),
+                              ),
+                              if (_esFamiliarMedico) ...[
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                                  child: DropdownButtonFormField<String>(
+                                    initialValue: _lazoFamiliar,
+                                    dropdownColor: theme.cardSurface,
+                                    style: theme.bodyMd,
+                                    decoration: InputDecoration(
+                                      labelText: isEs ? 'Lazo familiar con el médico' : 'Relationship with physician',
+                                      filled: true,
+                                      fillColor: theme.cardSurface,
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                                      isDense: true,
+                                    ),
+                                    items: [
+                                      DropdownMenuItem(value: 'Hijo(a)', child: Text(isEs ? 'Hijo(a)' : 'Child')),
+                                      DropdownMenuItem(value: 'Padre/Madre', child: Text(isEs ? 'Padre/Madre' : 'Parent')),
+                                      DropdownMenuItem(value: 'Cónyuge', child: Text(isEs ? 'Cónyuge / Pareja' : 'Spouse / Partner')),
+                                      DropdownMenuItem(value: 'Hermano(a)', child: Text(isEs ? 'Hermano(a)' : 'Sibling')),
+                                      DropdownMenuItem(value: 'Otro', child: Text(isEs ? 'Otro familiar' : 'Other relative')),
+                                    ],
+                                    onChanged: (val) => (val != null) ? setState(() => _lazoFamiliar = val) : null,
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                                  child: TextField(
+                                    controller: _doctorRefCtrl,
+                                    style: theme.bodyMd,
+                                    decoration: InputDecoration(
+                                      labelText: isEs ? 'Nombre del médico colega' : 'Colleague physician name',
+                                      hintText: 'Ej. Dr. Carlos Mendoza',
+                                      filled: true,
+                                      fillColor: theme.cardSurface,
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                                      isDense: true,
                                     ),
                                   ),
                                 ),
-                                if (_comprobanteBytes != null) ...[
-                                  const SizedBox(width: 6),
-                                  IconButton(
-                                    tooltip: isEs ? 'Quitar comprobante' : 'Remove receipt',
-                                    icon: const Icon(Icons.close_rounded, color: Colors.redAccent, size: 20),
-                                    onPressed: () => setState(() {
-                                      _comprobanteBytes = null;
-                                      _comprobanteFileName = null;
-                                    }),
+                              ],
+                            ],
+                          ),
+                        ),
+
+                        // Paso 5: Datos de pago y comprobante opcional
+                        if (_datosPagoDoctor != null) ...[
+                          const SizedBox(height: 20),
+                          Text(
+                            isEs ? '5. Datos de pago y comprobante (Opcional)' : '5. Payment details & receipt (Optional)',
+                            style: theme.titleMd.copyWith(fontSize: 15),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: theme.primaryBackground,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: theme.borderColor),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(Icons.account_balance_wallet_outlined, size: 18, color: theme.primary),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        isEs
+                                            ? 'Si ya realizaste el pago o abono, puedes adjuntar tu captura o referencia para que recepción lo verifique.'
+                                            : 'If you already made a payment or deposit, attach your screenshot or reference number for reception to verify.',
+                                        style: theme.bodySm,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                if (_datosPagoDoctor!.tienePagoMovil)
+                                  _buildPaymentInfoBox(
+                                    'Pago Móvil',
+                                    [
+                                      if (_datosPagoDoctor!.pagoMovilBanco.isNotEmpty)
+                                        '${isEs ? "Banco" : "Bank"}: ${_datosPagoDoctor!.pagoMovilBanco}',
+                                      '${isEs ? "Teléfono" : "Phone"}: ${_datosPagoDoctor!.pagoMovilTelefono}',
+                                      '${isEs ? "Cédula / RIF" : "ID"}: ${_datosPagoDoctor!.pagoMovilCedula}',
+                                    ].join('  ·  '),
+                                  ),
+                                if (_datosPagoDoctor!.tieneTransferencia)
+                                  _buildPaymentInfoBox(
+                                    isEs ? 'Transferencia Bancaria' : 'Bank Transfer',
+                                    [
+                                      if (_datosPagoDoctor!.transferenciaBanco.isNotEmpty)
+                                        '${isEs ? "Banco" : "Bank"}: ${_datosPagoDoctor!.transferenciaBanco}',
+                                      '${isEs ? "Cuenta" : "Account"}: ${_datosPagoDoctor!.transferenciaCuenta}',
+                                      if (_datosPagoDoctor!.transferenciaTitular.isNotEmpty)
+                                        '${isEs ? "Titular" : "Holder"}: ${_datosPagoDoctor!.transferenciaTitular}',
+                                      if (_datosPagoDoctor!.transferenciaRif.isNotEmpty)
+                                        'CI/RIF: ${_datosPagoDoctor!.transferenciaRif}',
+                                    ].join('  ·  '),
+                                  ),
+                                if (_datosPagoDoctor!.tieneZelle)
+                                  _buildPaymentInfoBox(
+                                    'Zelle',
+                                    [
+                                      '${isEs ? "Correo" : "Email"}: ${_datosPagoDoctor!.zelleCorreo}',
+                                      if (_datosPagoDoctor!.zelleTitular.isNotEmpty)
+                                        '${isEs ? "Titular" : "Holder"}: ${_datosPagoDoctor!.zelleTitular}',
+                                    ].join('  ·  '),
+                                  ),
+                                if (_datosPagoDoctor!.aceptaEfectivo)
+                                  _buildPaymentInfoBox(
+                                    isEs ? 'Efectivo' : 'Cash',
+                                    isEs
+                                        ? 'Acepta pago en efectivo directamente en consultorio.'
+                                        : 'Accepts cash payment directly at the clinic.',
+                                  ),
+                                if (_datosPagoDoctor!.notasAdicionales.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Text(
+                                      '${isEs ? "Nota del consultorio" : "Clinic note"}: ${_datosPagoDoctor!.notasAdicionales}',
+                                      style: theme.bodySm.copyWith(fontStyle: FontStyle.italic),
+                                    ),
+                                  ),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: [
+                                    if (_datosPagoDoctor!.tienePagoMovil) 'Pago Móvil',
+                                    if (_datosPagoDoctor!.tieneTransferencia) 'Transferencia',
+                                    if (_datosPagoDoctor!.tieneZelle) 'Zelle',
+                                    if (_datosPagoDoctor!.aceptaEfectivo) 'Efectivo en consultorio',
+                                  ].map((metodo) {
+                                    final sel = _metodoPagoSeleccionado == metodo;
+                                    final label = metodo == 'Efectivo en consultorio'
+                                        ? (isEs ? 'Efectivo en consultorio' : 'Cash at clinic')
+                                        : (metodo == 'Transferencia'
+                                            ? (isEs ? 'Transferencia' : 'Bank Transfer')
+                                            : metodo);
+                                    return ChoiceChip(
+                                      label: Text(
+                                        label,
+                                        style: theme.labelMd.copyWith(
+                                          color: sel ? theme.onPrimary : theme.primaryText,
+                                        ),
+                                      ),
+                                      selected: sel,
+                                      selectedColor: theme.primary,
+                                      backgroundColor: theme.cardSurface,
+                                      side: BorderSide(color: theme.borderColor),
+                                      onSelected: (_) => setState(() => _metodoPagoSeleccionado = metodo),
+                                    );
+                                  }).toList(),
+                                ),
+                                if (_metodoPagoSeleccionado != 'Efectivo en consultorio') ...[
+                                  const SizedBox(height: 12),
+                                  TextField(
+                                    controller: _referenciaPagoCtrl,
+                                    style: theme.bodyMd,
+                                    decoration: InputDecoration(
+                                      labelText: isEs ? 'Nro. de referencia (Opcional)' : 'Reference number (Optional)',
+                                      hintText: 'Ej. 00458912',
+                                      prefixIcon: const Icon(Icons.tag_rounded, size: 18),
+                                      filled: true,
+                                      fillColor: theme.cardSurface,
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                                      isDense: true,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          onPressed: _seleccionarComprobante,
+                                          icon: Icon(
+                                            _comprobanteBytes != null
+                                                ? Icons.check_circle_outline_rounded
+                                                : Icons.upload_file_outlined,
+                                            size: 18,
+                                            color: _comprobanteBytes != null ? theme.success : theme.primary,
+                                          ),
+                                          label: Text(
+                                            _comprobanteFileName != null
+                                                ? '${isEs ? "Captura" : "Receipt"}: $_comprobanteFileName'
+                                                : (isEs
+                                                    ? 'Adjuntar captura o PDF (máx. 5 MB)'
+                                                    : 'Attach screenshot or PDF (max 5 MB)'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.labelMd.copyWith(
+                                              color: _comprobanteBytes != null ? theme.success : theme.primary,
+                                            ),
+                                          ),
+                                          style: OutlinedButton.styleFrom(
+                                            backgroundColor: theme.cardSurface,
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                            side: BorderSide(
+                                              color: _comprobanteBytes != null ? theme.success : theme.borderColor,
+                                            ),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                          ),
+                                        ),
+                                      ),
+                                      if (_comprobanteBytes != null) ...[
+                                        const SizedBox(width: 6),
+                                        IconButton(
+                                          tooltip: isEs ? 'Quitar comprobante' : 'Remove receipt',
+                                          icon: Icon(Icons.close_rounded, color: theme.error, size: 20),
+                                          onPressed: () => setState(() {
+                                            _comprobanteBytes = null;
+                                            _comprobanteFileName = null;
+                                          }),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ],
                               ],
                             ),
-                          ],
+                          ),
                         ],
-                      ),
+
+                        const SizedBox(height: 24),
+                        Divider(height: 1, color: theme.borderColor),
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: OutlinedButton(
+                                onPressed: _isSaving ? null : _volverAtras,
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: theme.primaryText,
+                                  side: BorderSide(color: theme.borderColor),
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                ),
+                                child: Text(
+                                  isEs ? 'Cancelar' : 'Cancel',
+                                  style: theme.labelLg,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 4,
+                              child: LoadingButton.fullWidth(
+                                label: isEs ? 'Enviar solicitud de cita' : 'Submit appointment request',
+                                loadingLabel: isEs ? 'Enviando solicitud...' : 'Submitting request...',
+                                isLoading: _isSaving,
+                                backgroundColor: theme.primary,
+                                borderRadius: 8.0,
+                                icon: Icon(Icons.send_rounded, color: theme.onPrimary, size: 17),
+                                onPressed: _solicitarCita,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ],
-                  const SizedBox(height: 24),
-                  LoadingButton.fullWidth(
-                    label: isEs ? 'Enviar Solicitud de Cita' : 'Submit Appointment Request',
-                    loadingLabel: isEs ? 'Enviando solicitud...' : 'Submitting request...',
-                    isLoading: _isSaving,
-                    backgroundColor: const Color(0xFF0284C7),
-                    borderRadius: 12.0,
-                    icon: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
-                    onPressed: _solicitarCita,
                   ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: _isSaving ? null : _volverAtras,
-                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                      label: Text(isEs ? 'Cancelar y Volver' : 'Cancel & Go Back'),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
     );
@@ -994,11 +1174,11 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
     final isEs = context.isEs;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.14 : 0.07),
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.3)),
+        border: Border.all(color: theme.borderColor),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1007,25 +1187,15 @@ class _RequestAppointmentWidgetState extends State<RequestAppointmentWidget> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
-                    color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1),
-                  ),
-                ),
+                Text(title, style: theme.labelMd.copyWith(color: theme.primary)),
                 const SizedBox(height: 2),
-                Text(
-                  details,
-                  style: TextStyle(fontSize: 12, color: theme.primaryText),
-                ),
+                Text(details, style: theme.bodySm.copyWith(color: theme.primaryText)),
               ],
             ),
           ),
           IconButton(
             tooltip: isEs ? 'Copiar datos' : 'Copy details',
-            icon: const Icon(Icons.copy_rounded, size: 16, color: Color(0xFF0284C7)),
+            icon: Icon(Icons.copy_rounded, size: 16, color: theme.primary),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),

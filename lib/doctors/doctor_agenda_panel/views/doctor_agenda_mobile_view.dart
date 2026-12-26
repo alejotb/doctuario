@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../backend/supabase/supabase.dart';
@@ -116,7 +115,7 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
   void didUpdateWidget(DoctorAgendaMobileView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.modoSeleccionTurno && !oldWidget.modoSeleccionTurno) {
-      _activeTab = 0; // Volver a pestaña Agenda automáticamente
+      _activeTab = 0;
     }
   }
 
@@ -129,8 +128,8 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: theme.cardSurface,
-            borderRadius: BorderRadius.circular(14),
+            color: theme.surfaceVariant,
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: theme.borderColor),
           ),
           child: Row(
@@ -139,7 +138,7 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
                 child: _buildTabButton(
                   theme: theme,
                   index: 0,
-                  icon: Icons.calendar_month_rounded,
+                  icon: Icons.calendar_today_rounded,
                   label: '${isEs ? "Agenda" : "Schedule"} (${widget.citasDelDia.length})',
                 ),
               ),
@@ -147,7 +146,7 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
                 child: _buildTabButton(
                   theme: theme,
                   index: 1,
-                  icon: Icons.person_search_rounded,
+                  icon: Icons.person_outline_rounded,
                   label: isEs ? 'Paciente' : 'Patient',
                 ),
               ),
@@ -155,7 +154,7 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
                 child: _buildTabButton(
                   theme: theme,
                   index: 2,
-                  icon: Icons.science_rounded,
+                  icon: Icons.biotech_rounded,
                   label: '${isEs ? "Exámenes" : "Labs"} (${widget.examenesPendientes.length})',
                 ),
               ),
@@ -203,8 +202,12 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
           ),
         ] else if (_activeTab == 1) ...[
           PatientInBoxCard(
-            citaSeleccionada: widget.citaSeleccionada ?? (widget.citasDelDia.isNotEmpty ? widget.citasDelDia.first : null),
-            pacienteSeleccionado: widget.pacienteSeleccionado ?? (widget.citasDelDia.isNotEmpty ? widget.pacientesMap[widget.citasDelDia.first.idPaciente] : null),
+            citaSeleccionada: widget.citaSeleccionada ??
+                (widget.citasDelDia.isNotEmpty ? widget.citasDelDia.first : null),
+            pacienteSeleccionado: widget.pacienteSeleccionado ??
+                (widget.citasDelDia.isNotEmpty
+                    ? widget.pacientesMap[widget.citasDelDia.first.idPaciente]
+                    : null),
             pacienteDetalleSeleccionado: widget.pacienteDetalleSeleccionado,
             cargandoHistoriaPaciente: widget.cargandoHistoriaPaciente,
             historiasPreviasPaciente: widget.historiasPreviasPaciente,
@@ -237,7 +240,6 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
     final paciente = widget.pacientesMap[cita.idPaciente];
-    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -250,6 +252,7 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
           decoration: BoxDecoration(
             color: theme.cardSurface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            border: Border(top: BorderSide(color: theme.borderColor)),
           ),
           child: ListView(
             controller: scrollCtrl,
@@ -257,20 +260,32 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
             children: [
               Center(
                 child: Container(
-                  width: 40, height: 4,
-                  decoration: BoxDecoration(color: theme.borderColor, borderRadius: BorderRadius.circular(2)),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: theme.outlineStrong,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
                   CircleAvatar(
-                    radius: 26,
-                    backgroundColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
-                    backgroundImage: paciente?.fotoUrl != null && paciente!.fotoUrl!.isNotEmpty ? NetworkImage(paciente.fotoUrl!) : null,
+                    radius: 24,
+                    backgroundColor: theme.primaryContainer,
+                    backgroundImage: paciente?.fotoUrl != null &&
+                            paciente!.fotoUrl!.isNotEmpty
+                        ? NetworkImage(paciente.fotoUrl!)
+                        : null,
                     child: paciente?.fotoUrl == null || paciente!.fotoUrl!.isEmpty
-                        ? Text(paciente?.nombre?.isNotEmpty == true ? paciente!.nombre![0].toUpperCase() : 'P',
-                            style: TextStyle(color: accentBlue, fontWeight: FontWeight.bold, fontSize: 18))
+                        ? Text(
+                            paciente?.nombre?.isNotEmpty == true
+                                ? paciente!.nombre![0].toUpperCase()
+                                : 'P',
+                            style: theme.titleMd
+                                .copyWith(color: theme.onPrimaryContainer),
+                          )
                         : null,
                   ),
                   const SizedBox(width: 12),
@@ -278,44 +293,89 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'), style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText)),
-                        Text('ID: ${paciente?.cedula ?? "N/D"} • Tel: ${paciente?.telefono ?? "N/D"}', style: GoogleFonts.mooli(fontSize: 12, color: theme.secondaryText)),
-                        const SizedBox(height: 2),
+                        Text(
+                          paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
+                          style: theme.titleMd,
+                        ),
+                        Text(
+                          '${isEs ? "C.I." : "ID"}: ${paciente?.cedula ?? "N/D"} · ${paciente?.telefono ?? "N/D"}',
+                          style: theme.bodySm.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: 4),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(4)),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: theme.primaryContainer,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                           child: Text(
-                            '${isEs ? "Cita" : "Appt"}: ${cita.fechaHora != null ? DateFormat('hh:mm a').format(cita.fechaHora!) : (isEs ? "Hora" : "Time")} • ${(cita.estado ?? (isEs ? "Programada" : "Scheduled")).toUpperCase()}',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: accentBlue),
+                            '${isEs ? "Cita" : "Appt"}: ${cita.fechaHora != null ? DateFormat('hh:mm a').format(cita.fechaHora!) : (isEs ? "Hora" : "Time")} · ${(cita.estado ?? (isEs ? "Programada" : "Scheduled")).toUpperCase()}',
+                            style: theme.labelSm.copyWith(
+                              fontSize: 10,
+                              color: theme.onPrimaryContainer,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  IconButton(onPressed: () => Navigator.pop(ctx), icon: Icon(Icons.close_rounded, size: 20, color: theme.secondaryText)),
+                  IconButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: Icon(Icons.close_rounded,
+                        size: 20, color: theme.secondaryText),
+                  ),
                 ],
               ),
-              if (paciente?.telefono != null && paciente!.telefono!.trim().isNotEmpty) ...[
+              if (paciente?.telefono != null &&
+                  paciente!.telefono!.trim().isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        icon: Icon(Icons.phone_rounded, color: accentBlue, size: 16),
-                        label: Text(isEs ? 'Llamar' : 'Call', style: TextStyle(color: accentBlue, fontWeight: FontWeight.bold, fontSize: 12)),
-                        style: OutlinedButton.styleFrom(side: BorderSide(color: accentBlue), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
-                        onPressed: () => launchUrl(Uri.parse('tel:${paciente.telefono}')),
+                        icon: Icon(Icons.phone_outlined,
+                            color: theme.primary, size: 16),
+                        label: Text(
+                          isEs ? 'Llamar' : 'Call',
+                          style: theme.labelMd.copyWith(color: theme.primary),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: theme.borderColor),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                        ),
+                        onPressed: () =>
+                            launchUrl(Uri.parse('tel:${paciente.telefono}')),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: OutlinedButton.icon(
-                        icon: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF16A34A), size: 16),
-                        label: const Text('WhatsApp', style: TextStyle(color: Color(0xFF16A34A), fontWeight: FontWeight.bold, fontSize: 12)),
-                        style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFF16A34A)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+                        icon: Icon(Icons.chat_bubble_outline_rounded,
+                            color: theme.success, size: 16),
+                        label: Text(
+                          'WhatsApp',
+                          style: theme.labelMd.copyWith(color: theme.success),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: theme.borderColor),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                        ),
                         onPressed: () {
-                          final cleanPhone = paciente.telefono!.replaceAll(RegExp(r'[^0-9]'), '');
-                          launchUrl(Uri.parse('https://wa.me/$cleanPhone?text=Hola%20${paciente.nombre ?? "Paciente"},%20le%20escribo%20del%20consultorio%20médico.'), mode: LaunchMode.externalApplication);
+                          final cleanPhone = paciente.telefono!
+                              .replaceAll(RegExp(r'[^0-9]'), '');
+                          launchUrl(
+                            Uri.parse(
+                                'https://wa.me/$cleanPhone?text=Hola%20${paciente.nombre ?? "Paciente"},%20le%20escribo%20del%20consultorio%20médico.'),
+                            mode: LaunchMode.externalApplication,
+                          );
                         },
                       ),
                     ),
@@ -380,12 +440,12 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
     final isSelected = _activeTab == index;
     return InkWell(
       onTap: () => setState(() => _activeTab = index),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0284C7) : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          color: isSelected ? theme.cardSurface : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -393,15 +453,17 @@ class _DoctorAgendaMobileViewState extends State<DoctorAgendaMobileView> {
             Icon(
               icon,
               size: 15,
-              color: isSelected ? Colors.white : theme.secondaryText,
+              color: isSelected ? theme.primary : theme.secondaryText,
             ),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.white : theme.primaryText,
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.labelMd.copyWith(
+                  color: isSelected ? theme.primaryText : theme.secondaryText,
+                ),
               ),
             ),
           ],

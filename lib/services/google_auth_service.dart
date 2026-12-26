@@ -167,7 +167,7 @@ class GoogleAuthService {
           SnackBar(
             content: Text(
               isEs ? 'Error conectando con Google: $e' : 'Google sign-in error: $e',
-              style: GoogleFonts.mooli(color: Colors.white),
+              style: GoogleFonts.plusJakartaSans(color: Colors.white),
             ),
             backgroundColor: Colors.redAccent,
           ),
@@ -430,7 +430,7 @@ class GoogleAuthService {
               const SizedBox(width: 12.0),
               Text(
                 label,
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
                   color: theme.primaryText,

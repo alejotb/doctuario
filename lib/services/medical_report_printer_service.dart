@@ -119,7 +119,7 @@ class MedicalReportPrinterService {
                                 child: Text(
                                   tituloDocumento,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.mooli(
+                                  style: GoogleFonts.plusJakartaSans(
                                     fontSize: 15.5,
                                     fontWeight: FontWeight.bold,
                                     color: theme.primaryText,
@@ -407,7 +407,7 @@ class MedicalReportPrinterService {
             children: [
               Text(
                 'Dr(a). $nombreDoc',
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: const Color(0xFF0F172A),
@@ -416,7 +416,7 @@ class MedicalReportPrinterService {
               const SizedBox(height: 2),
               Text(
                 especialidad,
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFF0284C7),
@@ -483,7 +483,7 @@ class MedicalReportPrinterService {
         children: [
           Text(
             'DATOS DEL PACIENTE',
-            style: GoogleFonts.mooli(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 11,
               fontWeight: FontWeight.bold,
               color: const Color(0xFF475569),
@@ -556,7 +556,7 @@ class MedicalReportPrinterService {
               const SizedBox(height: 6),
               Text(
                 'Dr(a). $nombreDoc',
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                   color: const Color(0xFF0F172A),

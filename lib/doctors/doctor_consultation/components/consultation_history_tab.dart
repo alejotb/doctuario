@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
@@ -83,21 +82,29 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
             isEs
                 ? 'No hay identificador de paciente disponible para consultar antecedentes.'
                 : 'No patient ID available to load medical history.',
-            style: TextStyle(color: theme.secondaryText),
+            style: theme.bodyMd.copyWith(color: theme.secondaryText),
           ),
         ),
       );
     }
 
-    return ListView(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
-      children: [
-        _buildTarjetaEvolucionEstudios(theme, isEs),
-        const SizedBox(height: 20),
-        _buildSeccionConsultasAnteriores(theme, isEs),
-        const SizedBox(height: 20),
-        _buildSeccionTodosLosEstudios(theme, isEs),
-      ],
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1040),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildTarjetaEvolucionEstudios(theme, isEs),
+              const SizedBox(height: 18),
+              _buildSeccionConsultasAnteriores(theme, isEs),
+              const SizedBox(height: 18),
+              _buildSeccionTodosLosEstudios(theme, isEs),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -105,39 +112,36 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.14 : 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.35)),
+        color: theme.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.secondary.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.insights_rounded, color: Color(0xFF16A34A), size: 20),
+              Icon(Icons.insights_rounded,
+                  color: theme.onSecondaryContainer, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   isEs
-                      ? 'Evolución Reciente: Últimos Estudios Realizados'
-                      : 'Recent Progress: Latest Medical Studies',
-                  style: GoogleFonts.mooli(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: theme.isDark ? const Color(0xFF86EFAC) : const Color(0xFF14532D),
-                  ),
+                      ? 'Evolución reciente: últimos estudios realizados'
+                      : 'Recent progress: latest medical studies',
+                  style: theme.titleMd
+                      .copyWith(color: theme.onSecondaryContainer),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             isEs
-                ? 'Muestra el estudio más actual de cada categoría para evaluar rápidamente el progreso clínico del paciente.'
+                ? 'Muestra el estudio más actual de cada categoría para evaluar rápidamente el progreso clínico.'
                 : 'Displays the most recent study per category to quickly assess clinical progress.',
-            style: TextStyle(
-              fontSize: 12,
-              color: theme.isDark ? const Color(0xFFBBF7D0) : Colors.green.shade800,
+            style: theme.bodySm.copyWith(
+              color: theme.onSecondaryContainer.withValues(alpha: 0.85),
             ),
           ),
           const SizedBox(height: 12),
@@ -146,7 +150,7 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
               isEs
                   ? 'No hay exámenes médicos registrados previamente.'
                   : 'No previous medical exams registered.',
-              style: TextStyle(fontSize: 12, color: theme.secondaryText),
+              style: theme.bodySm.copyWith(color: theme.onSecondaryContainer),
             )
           else
             Wrap(
@@ -155,44 +159,51 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
               children: _ultimosPorTipo.map((ex) {
                 final fechaStr = ex.fechaEstudio != null
                     ? DateFormat('dd/MM/yyyy').format(ex.fechaEstudio!)
-                    : (isEs ? 'Fecha reciente' : 'Recent');
+                    : (isEs ? 'Reciente' : 'Recent');
                 return InkWell(
                   onTap: () => MedicalExamViewerDialog.show(
                     context,
                     examen: ex,
                     paciente: widget.paciente,
                   ),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                     decoration: BoxDecoration(
                       color: theme.cardSurface,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.45)),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: theme.borderColor),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.file_present_rounded, size: 16, color: Color(0xFF16A34A)),
+                        Icon(Icons.file_present_outlined,
+                            size: 16, color: theme.secondary),
                         const SizedBox(width: 6),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              ex.tipoExamen ?? ex.titulo ?? (isEs ? 'Estudio' : 'Study'),
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.primaryText),
+                              ex.tipoExamen ??
+                                  ex.titulo ??
+                                  (isEs ? 'Estudio' : 'Study'),
+                              style: theme.labelMd,
                             ),
                             Text(
                               '${isEs ? "Más actual" : "Latest"}: $fechaStr',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: theme.isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D),
+                              style: theme.bodySm.copyWith(
+                                fontSize: 11,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(width: 6),
-                        const Icon(Icons.open_in_new_rounded, size: 12, color: Color(0xFF0284C7)),
+                        Icon(Icons.open_in_new_rounded,
+                            size: 13, color: theme.primary),
                       ],
                     ),
                   ),
@@ -209,7 +220,7 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.cardSurface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: theme.borderColor),
       ),
       child: Column(
@@ -217,13 +228,13 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
         children: [
           Row(
             children: [
-              const Icon(Icons.history_edu_rounded, color: Color(0xFF0284C7), size: 20),
+              Icon(Icons.history_edu_rounded, color: theme.primary, size: 20),
               const SizedBox(width: 8),
               Text(
                 isEs
-                    ? 'Historial de Consultas Previas (${_historias.length})'
-                    : 'Previous Consultations History (${_historias.length})',
-                style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText),
+                    ? 'Historial de consultas previas (${_historias.length})'
+                    : 'Previous consultations history (${_historias.length})',
+                style: theme.titleMd,
               ),
             ],
           ),
@@ -235,18 +246,20 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
                 isEs
                     ? 'No hay consultas previas documentadas para este paciente.'
                     : 'No prior consultations documented for this patient.',
-                style: TextStyle(fontSize: 12, color: theme.secondaryText),
+                style: theme.bodySm,
               ),
             )
           else
             Column(
               children: _historias.map((h) {
-                final fechaStr = DateFormat('dd/MM/yyyy - hh:mm a', isEs ? 'es' : 'en').format(h.createdAt.toLocal());
+                final fechaStr =
+                    DateFormat('dd/MM/yyyy · hh:mm a', isEs ? 'es' : 'en')
+                        .format(h.createdAt.toLocal());
                 return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
+                  margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: theme.surfaceTint,
+                    color: theme.surfaceVariant,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: theme.borderColor),
                   ),
@@ -256,43 +269,53 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(fechaStr, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF0284C7))),
+                          Text(
+                            fechaStr,
+                            style: theme.labelMd.copyWith(
+                              color: theme.primary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                            ),
+                          ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
-                              borderRadius: BorderRadius.circular(6),
+                              color: theme.primaryContainer,
+                              borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               isEs ? 'Completada' : 'Completed',
-                              style: TextStyle(
+                              style: theme.labelSm.copyWith(
                                 fontSize: 10.5,
-                                fontWeight: FontWeight.bold,
-                                color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1),
+                                color: theme.onPrimaryContainer,
                               ),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 6),
-                      if (h.motivoConsulta != null && h.motivoConsulta!.isNotEmpty) ...[
+                      if (h.motivoConsulta != null &&
+                          h.motivoConsulta!.isNotEmpty)
                         Text(
                           '${isEs ? "Motivo" : "Reason"}: ${h.motivoConsulta!}',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText),
+                          style: theme.labelMd,
                         ),
-                      ],
-                      if (h.diagnostico != null && h.diagnostico!.isNotEmpty) ...[
+                      if (h.diagnostico != null &&
+                          h.diagnostico!.isNotEmpty) ...[
                         const SizedBox(height: 3),
                         Text(
                           '${isEs ? "Diagnóstico" : "Diagnosis"}: ${h.diagnostico!}',
-                          style: TextStyle(fontSize: 12, color: theme.primaryText.withValues(alpha: 0.9)),
+                          style: theme.bodyMd,
                         ),
                       ],
-                      if (h.tratamiento != null && h.tratamiento!.isNotEmpty) ...[
+                      if (h.tratamiento != null &&
+                          h.tratamiento!.isNotEmpty) ...[
                         const SizedBox(height: 3),
                         Text(
                           '${isEs ? "Tratamiento" : "Treatment"}: ${h.tratamiento!}',
-                          style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
+                          style: theme.bodySm,
                         ),
                       ],
                     ],
@@ -310,7 +333,7 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.cardSurface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: theme.borderColor),
       ),
       child: Column(
@@ -318,13 +341,14 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
         children: [
           Row(
             children: [
-              const Icon(Icons.folder_shared_rounded, color: Color(0xFFF59E0B), size: 20),
+              Icon(Icons.folder_shared_outlined,
+                  color: theme.warning, size: 20),
               const SizedBox(width: 8),
               Text(
                 isEs
-                    ? 'Expediente de Todos los Estudios (${_examenes.length})'
-                    : 'All Medical Studies (${_examenes.length})',
-                style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText),
+                    ? 'Expediente de todos los estudios (${_examenes.length})'
+                    : 'All medical studies (${_examenes.length})',
+                style: theme.titleMd,
               ),
             ],
           ),
@@ -336,7 +360,7 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
                 isEs
                     ? 'No hay archivos de exámenes subidos para este paciente.'
                     : 'No exam files uploaded for this patient.',
-                style: TextStyle(fontSize: 12, color: theme.secondaryText),
+                style: theme.bodySm,
               ),
             )
           else
@@ -344,21 +368,24 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
               children: _examenes.map((ex) {
                 final fechaStr = ex.fechaEstudio != null
                     ? DateFormat('dd/MM/yyyy').format(ex.fechaEstudio!)
-                    : (isEs ? 'Fecha no especificada' : 'Date unspecified');
+                    : (isEs ? 'Sin fecha' : 'No date');
                 final esActual = _ultimosPorTipo.any((u) => u.id == ex.id);
                 return Container(
                   margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: theme.surfaceTint,
+                    color: theme.surfaceVariant,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: theme.borderColor),
                   ),
                   child: Row(
                     children: [
                       Icon(
-                        ex.formato == 'pdf' ? Icons.picture_as_pdf_rounded : Icons.image_rounded,
-                        color: ex.formato == 'pdf' ? Colors.redAccent : const Color(0xFF0284C7),
+                        ex.formato == 'pdf'
+                            ? Icons.picture_as_pdf_outlined
+                            : Icons.image_outlined,
+                        color: ex.formato == 'pdf' ? theme.error : theme.primary,
                         size: 20,
                       ),
                       const SizedBox(width: 10),
@@ -366,45 +393,50 @@ class _ConsultationHistoryTabState extends State<ConsultationHistoryTab> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            Wrap(
+                              spacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Flexible(
-                                  child: Text(
-                                    ex.titulo ?? ex.tipoExamen ?? (isEs ? 'Estudio' : 'Study'),
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
-                                  ),
+                                Text(
+                                  ex.titulo ??
+                                      ex.tipoExamen ??
+                                      (isEs ? 'Estudio' : 'Study'),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.labelMd,
                                 ),
-                                if (esActual) ...[
-                                  const SizedBox(width: 6),
+                                if (esActual)
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 1),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.24 : 0.14),
-                                      borderRadius: BorderRadius.circular(4),
+                                      color: theme.successContainer,
+                                      borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(
                                       isEs ? 'Más actual' : 'Latest',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.bold,
-                                        color: theme.isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D),
+                                      style: theme.labelSm.copyWith(
+                                        fontSize: 9.5,
+                                        color: theme.onSuccessContainer,
                                       ),
                                     ),
                                   ),
-                                ],
                               ],
                             ),
                             Text(
-                              '${isEs ? "Fecha" : "Date"}: $fechaStr | ${isEs ? "Tipo" : "Type"}: ${ex.tipoExamen ?? "General"}',
-                              style: TextStyle(fontSize: 11, color: theme.secondaryText),
+                              '${isEs ? "Fecha" : "Date"}: $fechaStr · ${ex.tipoExamen ?? "General"}',
+                              style: theme.bodySm.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
                             ),
                           ],
                         ),
                       ),
                       IconButton(
                         tooltip: isEs ? 'Abrir en visor' : 'Open viewer',
-                        icon: const Icon(Icons.remove_red_eye_rounded, color: Color(0xFF0284C7), size: 18),
+                        icon: Icon(Icons.visibility_outlined,
+                            color: theme.primary, size: 18),
                         onPressed: () => MedicalExamViewerDialog.show(
                           context,
                           examen: ex,

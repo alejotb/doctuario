@@ -79,7 +79,7 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
                               Text(
                                 i18n.isSpanish ? '🇪🇸 ES' : '🇺🇸 EN',
                                 style: FlutterFlowTheme.of(context).bodySmall.override(
-                                      font: GoogleFonts.mooli(
+                                      font: GoogleFonts.plusJakartaSans(
                                         fontWeight: FontWeight.w600,
                                       ),
                                       fontWeight: FontWeight.w600,
@@ -117,7 +117,7 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
                       i18n.tr('welcome_title', defaultText: 'Bienvenido a MediConnect'),
                       textAlign: TextAlign.center,
                       style: FlutterFlowTheme.of(context).headlineSmall.override(
-                            font: GoogleFonts.mooli(
+                            font: GoogleFonts.plusJakartaSans(
                               fontWeight: FontWeight.bold,
                             ),
                             color: FlutterFlowTheme.of(context).primaryText,
@@ -138,7 +138,7 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
                       ),
                       textAlign: TextAlign.center,
                       style: FlutterFlowTheme.of(context).bodyMedium.override(
-                            font: GoogleFonts.mooli(),
+                            font: GoogleFonts.plusJakartaSans(),
                             color: FlutterFlowTheme.of(context).secondaryText,
                             fontSize: 14.0,
                             lineHeight: 1.5,
@@ -183,7 +183,7 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
                           child: Text(
                             i18n.tr('get_started', defaultText: 'Comenzar'),
                             style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                  font: GoogleFonts.mooli(
+                                  font: GoogleFonts.plusJakartaSans(
                                     fontWeight: FontWeight.bold,
                                   ),
                                   color: Colors.white,
@@ -204,7 +204,7 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
                         Text(
                           i18n.tr('already_have_account', defaultText: '¿Ya tienes cuenta? '),
                           style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                font: GoogleFonts.mooli(),
+                                font: GoogleFonts.plusJakartaSans(),
                                 color: FlutterFlowTheme.of(context).primaryText,
                                 fontSize: 14.0,
                               ),
@@ -216,7 +216,7 @@ class _WelcomeWidgetState extends State<WelcomeWidget> {
                           child: GradientText(
                             i18n.tr('login_button', defaultText: 'Iniciar Sesión'),
                             style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                  font: GoogleFonts.mooli(
+                                  font: GoogleFonts.plusJakartaSans(
                                     fontWeight: FontWeight.bold,
                                   ),
                                   fontSize: 14.0,

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
 import '../../services/doctor_subscription_service.dart';
+import '../../services/i18n_service.dart';
 import '../../services/special_treatment_service.dart';
 import '../../services/venezuela_locations.dart';
 import '../components/doctor_create_patient_dialog.dart';
@@ -374,146 +374,354 @@ class _DoctorPacientesListWidgetState extends State<DoctorPacientesListWidget> {
   Widget build(BuildContext context) {
     final lista = _pacientesFiltrados;
     final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+    final isDesktop = MediaQuery.of(context).size.width >= 900;
+    final totalPreferenciales =
+        _esPreferencialMap.values.where((v) => v == true).length;
+    final totalForaneos = _pacientes.where((p) => p.esForaneo == true).length;
 
     return Scaffold(
       backgroundColor: theme.primaryBackground,
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                const DoctorReadOnlyBannerWidget(),
-                // Barra de Búsqueda y Acciones Rápidas
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  color: theme.secondaryBackground,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(
-                            hintText: 'Buscar por nombre, cédula o teléfono...',
-                            prefixIcon: const Icon(Icons.search, size: 20),
-                            suffixIcon: _searchController.text.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(Icons.clear, size: 18),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      setState(() {});
-                                    },
-                                  )
-                                : null,
-                            filled: true,
-                            fillColor: theme.primaryBackground,
-                            contentPadding: const EdgeInsets.symmetric(
-                                vertical: 0, horizontal: 16),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: theme.alternate),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: theme.alternate),
-                            ),
+          : RefreshIndicator(
+              onRefresh: _cargarPacientes,
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        isDesktop ? 24 : 16,
+                        isDesktop ? 24 : 16,
+                        isDesktop ? 24 : 16,
+                        12,
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1200),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const DoctorReadOnlyBannerWidget(),
+                              // Stitch Page Header + CTA
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isEs ? 'Mis pacientes' : 'My patients',
+                                        style: isDesktop
+                                            ? theme.displayLg
+                                            : theme.displayLgMobile,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        isEs
+                                            ? 'Directorio clínico y expedientes de tus pacientes'
+                                            : 'Clinical directory and patient records',
+                                        style: theme.bodyMd.copyWith(
+                                            color: theme.secondaryText),
+                                      ),
+                                    ],
+                                  ),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: [
+                                      OutlinedButton.icon(
+                                        icon: const Icon(
+                                            Icons.drive_folder_upload_outlined,
+                                            size: 17),
+                                        label: Text(
+                                          isEs ? 'Importar' : 'Import',
+                                          style: theme.labelMd
+                                              .copyWith(color: theme.primary),
+                                        ),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: theme.primary,
+                                          side: BorderSide(
+                                              color: theme.borderColor),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 14, vertical: 10),
+                                        ),
+                                        onPressed: () async {
+                                          if (DoctorSubscriptionService
+                                              .instance.isReadOnly) {
+                                            DoctorSubscriptionService.instance
+                                                .mostrarModalRestriccionPago(
+                                                    context);
+                                            return;
+                                          }
+                                          final res =
+                                              await DoctorPatientImportDialog
+                                                  .show(
+                                            context,
+                                            idDoctor: widget.idDoctor,
+                                          );
+                                          if (res == true) _cargarPacientes();
+                                        },
+                                      ),
+                                      ElevatedButton.icon(
+                                        icon: const Icon(
+                                            Icons.person_add_alt_1_rounded,
+                                            size: 17),
+                                        label: Text(
+                                          isEs
+                                              ? 'Registrar paciente'
+                                              : 'New patient',
+                                          style: theme.labelMd.copyWith(
+                                              color: theme.onPrimary),
+                                        ),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: theme.primary,
+                                          foregroundColor: theme.onPrimary,
+                                          elevation: 0,
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 16, vertical: 10),
+                                        ),
+                                        onPressed: () async {
+                                          final creado =
+                                              await DoctorCreatePatientDialog
+                                                  .show(
+                                            context,
+                                            idDoctor: widget.idDoctor,
+                                          );
+                                          if (creado == true) {
+                                            _cargarPacientes();
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              // 3 KPIs reales
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildKpiCard(
+                                      theme,
+                                      isEs
+                                          ? 'Total pacientes'
+                                          : 'Total patients',
+                                      '${_pacientes.length}',
+                                      Icons.groups_outlined,
+                                      theme.primaryContainer,
+                                      theme.onPrimaryContainer,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _buildKpiCard(
+                                      theme,
+                                      isEs ? 'Preferenciales' : 'Priority',
+                                      '$totalPreferenciales',
+                                      Icons.star_outline_rounded,
+                                      theme.warningContainer,
+                                      theme.onWarningContainer,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _buildKpiCard(
+                                      theme,
+                                      isEs ? 'Foráneos' : 'Out-of-town',
+                                      '$totalForaneos',
+                                      Icons.directions_car_outlined,
+                                      theme.secondaryContainer,
+                                      theme.onSecondaryContainer,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              // Caja de búsqueda + filtros
+                              Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: theme.cardSurface,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: theme.borderColor),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    TextField(
+                                      controller: _searchController,
+                                      style: theme.bodyMd,
+                                      onChanged: (_) => setState(() {}),
+                                      decoration: InputDecoration(
+                                        hintText: isEs
+                                            ? 'Buscar por nombre, cédula, teléfono o correo...'
+                                            : 'Search by name, ID, phone or email...',
+                                        hintStyle: theme.bodySm,
+                                        prefixIcon: Icon(Icons.search_rounded,
+                                            size: 20,
+                                            color: theme.secondaryText),
+                                        suffixIcon:
+                                            _searchController.text.isNotEmpty
+                                                ? IconButton(
+                                                    icon: const Icon(
+                                                        Icons.close_rounded,
+                                                        size: 18),
+                                                    onPressed: () {
+                                                      _searchController.clear();
+                                                      setState(() {});
+                                                    },
+                                                  )
+                                                : null,
+                                        filled: true,
+                                        fillColor: theme.primaryBackground,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                                vertical: 10, horizontal: 14),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          borderSide: BorderSide(
+                                              color: theme.borderColor),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          borderSide: BorderSide(
+                                              color: theme.borderColor),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    PatientFilterBar(
+                                      filtroActivo: _filtroActivo,
+                                      onFiltroActivoChanged: (val) =>
+                                          setState(() => _filtroActivo = val),
+                                      ordenSeleccionado: _ordenSeleccionado,
+                                      onOrdenChanged: (val) => setState(
+                                          () => _ordenSeleccionado = val),
+                                      filtroRangoFechas: _filtroRangoFechas,
+                                      onSelectRangoFechas:
+                                          _seleccionarRangoFechas,
+                                      onClearRangoFechas: _limpiarFiltroFechas,
+                                      totalPacientes: _pacientes.length,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: 'Importar Pacientes (Excel / Word)',
-                        icon: Icon(Icons.drive_folder_upload_rounded, color: theme.primary),
-                        onPressed: () async {
-                          if (DoctorSubscriptionService.instance.isReadOnly) {
-                            DoctorSubscriptionService.instance
-                                .mostrarModalRestriccionPago(context);
-                            return;
-                          }
-                          final res = await DoctorPatientImportDialog.show(
-                            context,
-                            idDoctor: widget.idDoctor,
-                          );
-                          if (res == true) _cargarPacientes();
-                        },
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-                // Barra Modularizada de Ordenamiento y Filtros
-                PatientFilterBar(
-                  filtroActivo: _filtroActivo,
-                  onFiltroActivoChanged: (val) =>
-                      setState(() => _filtroActivo = val),
-                  ordenSeleccionado: _ordenSeleccionado,
-                  onOrdenChanged: (val) =>
-                      setState(() => _ordenSeleccionado = val),
-                  filtroRangoFechas: _filtroRangoFechas,
-                  onSelectRangoFechas: _seleccionarRangoFechas,
-                  onClearRangoFechas: _limpiarFiltroFechas,
-                  totalPacientes: _pacientes.length,
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: lista.isEmpty
-                      ? _buildEmptyState(theme)
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
-                          itemCount: lista.length,
-                          itemBuilder: (context, index) {
+                  if (lista.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _buildEmptyState(theme, isEs),
+                    )
+                  else
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        isDesktop ? 24 : 16,
+                        4,
+                        isDesktop ? 24 : 16,
+                        32,
+                      ),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
                             final p = lista[index];
                             final esPref = _esPreferencialMap[p.id] == true;
                             final totalConsultas =
                                 _conteoCitasPorPaciente[p.id] ?? 0;
                             final ultimaCita = _ultimaCitaPorPaciente[p.id];
-
-                            return DoctorPatientCard(
-                              paciente: p,
-                              esPreferencial: esPref,
-                              totalConsultas: totalConsultas,
-                              ultimaCita: ultimaCita,
-                              onTap: () async {
-                                await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        DoctorPatientDetailWidget(
-                                      idDoctor: widget.idDoctor,
-                                      idPaciente: p.id,
-                                    ),
-                                  ),
-                                );
-                                _cargarPacientes();
-                              },
+                            return Center(
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 1200),
+                                child: DoctorPatientCard(
+                                  paciente: p,
+                                  esPreferencial: esPref,
+                                  totalConsultas: totalConsultas,
+                                  ultimaCita: ultimaCita,
+                                  onTap: () async {
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            DoctorPatientDetailWidget(
+                                          idDoctor: widget.idDoctor,
+                                          idPaciente: p.id,
+                                        ),
+                                      ),
+                                    );
+                                    _cargarPacientes();
+                                  },
+                                ),
+                              ),
                             );
                           },
+                          childCount: lista.length,
                         ),
-                ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _buildKpiCard(
+    FlutterFlowTheme theme,
+    String title,
+    String value,
+    IconData icon,
+    Color iconBg,
+    Color iconFg,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.borderColor),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: iconFg, size: 18),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: theme.labelSm,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                Text(value, style: theme.metricLg),
               ],
             ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          final creado = await DoctorCreatePatientDialog.show(
-            context,
-            idDoctor: widget.idDoctor,
-          );
-          if (creado == true) _cargarPacientes();
-        },
-        backgroundColor: const Color(0xFF0284C7),
-        icon: const Icon(Icons.person_add_alt_1_rounded,
-            color: Colors.white, size: 20),
-        label: Text(
-          'Nuevo Paciente',
-          style: GoogleFonts.mooli(
-              color: Colors.white, fontWeight: FontWeight.bold),
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  /// Vista cuando la lista de pacientes está vacía o sin coincidencias
-  Widget _buildEmptyState(FlutterFlowTheme theme) {
+  Widget _buildEmptyState(FlutterFlowTheme theme, bool isEs) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24.0),
@@ -522,36 +730,41 @@ class _DoctorPacientesListWidgetState extends State<DoctorPacientesListWidget> {
           children: [
             Container(
               padding: const EdgeInsets.all(18),
-              decoration: const BoxDecoration(
-                  color: Color(0xFFF1F5F9), shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: theme.surfaceVariant,
+                shape: BoxShape.circle,
+              ),
               child: Icon(
                 _pacientes.isEmpty
-                    ? Icons.person_search_rounded
+                    ? Icons.person_search_outlined
                     : Icons.search_off_rounded,
-                size: 56,
-                color: Colors.grey.shade400,
+                size: 48,
+                color: theme.secondaryText,
               ),
             ),
             const SizedBox(height: 16),
             Text(
               _pacientes.isEmpty
-                  ? 'Aún no tienes pacientes registrados'
-                  : 'No se encontraron pacientes para tu búsqueda o filtros',
+                  ? (isEs
+                      ? 'Aún no tienes pacientes registrados'
+                      : 'No patients registered yet')
+                  : (isEs
+                      ? 'No se encontraron pacientes con esos criterios'
+                      : 'No matching patients found'),
               textAlign: TextAlign.center,
-              style: GoogleFonts.mooli(
-                fontSize: 16,
-                color: theme.primaryText,
-                fontWeight: FontWeight.bold,
-              ),
+              style: theme.titleMd,
             ),
             const SizedBox(height: 6),
             Text(
               _pacientes.isEmpty
-                  ? 'Puedes pulsar el botón superior para importar tus listas desde Excel o documentos Word, o registrar pacientes desde la agenda.'
-                  : 'Prueba cambiando el término de búsqueda, limpiando el filtro de fechas o seleccionando otro orden.',
+                  ? (isEs
+                      ? 'Puedes importar tus listas desde Excel/Word o registrar un nuevo paciente.'
+                      : 'Import your lists from Excel/Word or register a new patient.')
+                  : (isEs
+                      ? 'Prueba cambiando el término de búsqueda o limpiando los filtros.'
+                      : 'Try changing the search term or clearing filters.'),
               textAlign: TextAlign.center,
-              style: GoogleFonts.mooli(
-                  fontSize: 12.5, color: Colors.grey.shade600),
+              style: theme.bodySm,
             ),
           ],
         ),

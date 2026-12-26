@@ -12,8 +12,6 @@ import '../components/auth_benefits_carousel.dart';
 import '/index.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:simple_gradient_text/simple_gradient_text.dart';
 import 'create_account_model.dart';
 export 'create_account_model.dart';
 
@@ -244,13 +242,27 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
   }
 
   Widget _buildReqItem(String label, bool satisfied) {
+    final theme = FlutterFlowTheme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 3.0),
-      decoration: BoxDecoration(color: satisfied ? const Color(0x1A249689) : Colors.black.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(6.0), border: Border.all(color: satisfied ? const Color(0xFF249689) : const Color(0x22000000), width: 0.8)),
+      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+      decoration: BoxDecoration(
+        color: satisfied ? theme.successContainer : theme.surfaceVariant,
+        borderRadius: BorderRadius.circular(9999.0),
+      ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(satisfied ? Icons.check_circle : Icons.circle_outlined, size: 12.0, color: satisfied ? const Color(0xFF249689) : Colors.grey),
+        Icon(
+          satisfied ? Icons.check_circle_rounded : Icons.circle_outlined,
+          size: 12.0,
+          color: satisfied ? theme.onSuccessContainer : theme.secondaryText,
+        ),
         const SizedBox(width: 4.0),
-        Text(label, style: TextStyle(fontSize: 10.5, fontWeight: satisfied ? FontWeight.bold : FontWeight.normal, color: satisfied ? const Color(0xFF249689) : Colors.grey)),
+        Text(
+          label,
+          style: theme.labelSm.copyWith(
+            fontSize: 11.0,
+            color: satisfied ? theme.onSuccessContainer : theme.secondaryText,
+          ),
+        ),
       ]),
     );
   }
@@ -275,17 +287,30 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
     }
   }
 
-  InputDecoration _fieldDeco(BuildContext context, {required String label, required IconData icon, Widget? suffix, Color? customBorderColor, String? helperText, Color? helperColor}) {
+  InputDecoration _fieldDeco(
+    BuildContext context, {
+    required String label,
+    required IconData icon,
+    Widget? suffix,
+    Color? customBorderColor,
+    String? helperText,
+    Color? helperColor,
+  }) {
     final theme = FlutterFlowTheme.of(context);
-    final borderSide = customBorderColor != null ? BorderSide(color: customBorderColor, width: 1.5) : const BorderSide(color: Color(0x6257636C));
-    final focusedSide = customBorderColor != null ? BorderSide(color: customBorderColor, width: 2.0) : BorderSide(color: theme.primary, width: 1.5);
+    final borderSide = BorderSide(color: customBorderColor ?? theme.borderColor, width: customBorderColor != null ? 1.5 : 1.0);
+    final focusedSide = BorderSide(color: customBorderColor ?? theme.primary, width: 1.5);
     return InputDecoration(
-      labelText: label, labelStyle: theme.labelMedium.override(font: GoogleFonts.mooli(), color: customBorderColor),
-      prefixIcon: Icon(icon, color: customBorderColor ?? theme.secondaryText, size: 20.0), suffixIcon: suffix,
-      helperText: helperText, helperStyle: helperColor != null ? TextStyle(fontSize: 11.0, color: helperColor, fontWeight: FontWeight.w600) : null,
-      enabledBorder: OutlineInputBorder(borderSide: borderSide, borderRadius: BorderRadius.circular(12.0)),
-      focusedBorder: OutlineInputBorder(borderSide: focusedSide, borderRadius: BorderRadius.circular(12.0)),
-      filled: true, fillColor: theme.primaryBackground, contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+      labelText: label,
+      labelStyle: theme.bodyMd.copyWith(color: customBorderColor ?? theme.secondaryText),
+      prefixIcon: Icon(icon, color: customBorderColor ?? theme.secondaryText, size: 19.0),
+      suffixIcon: suffix,
+      helperText: helperText,
+      helperStyle: helperColor != null ? theme.labelSm.copyWith(color: helperColor) : null,
+      enabledBorder: OutlineInputBorder(borderSide: borderSide, borderRadius: BorderRadius.circular(8.0)),
+      focusedBorder: OutlineInputBorder(borderSide: focusedSide, borderRadius: BorderRadius.circular(8.0)),
+      filled: true,
+      fillColor: theme.primaryBackground,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 14.0),
     );
   }
 
@@ -297,160 +322,262 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
     final isDoc = _selectedRol == 'Doctor';
     final isSec = _selectedRol == 'Secretaria';
     final isDesktop = MediaQuery.of(context).size.width >= 900.0;
-    final themeColor = isDoc ? theme.secondary : (isSec ? const Color(0xFF0284C7) : theme.primary);
-    final roleIcon = isDoc ? Icons.medical_services_outlined : (isSec ? Icons.support_agent_rounded : Icons.person_outline);
-    final titleText = isDoc ? (isEs ? 'Registro de Médico / Especialista' : 'Doctor Registration') : (isSec ? (isEs ? 'Registro de Asistente' : 'Assistant Registration') : (isEs ? 'Crear Cuenta en Doctuario' : 'Create Account'));
-    final subtitleText = isDoc ? (isEs ? 'Crea tu cuenta profesional para gestionar tu consultorio y agenda.' : 'Create clinical account.') : (isSec ? (isEs ? 'Crea tu cuenta para vincularte con los consultorios.' : 'Create office account.') : (isEs ? 'Regístrate para agendar consultas y ver expedientes clínicos.' : 'Sign up for appointments.'));
+    final themeColor = isDoc ? theme.secondary : theme.primary;
+    final roleIcon = isDoc
+        ? Icons.medical_services_outlined
+        : (isSec ? Icons.support_agent_rounded : Icons.person_outline_rounded);
+    final titleText = isDoc
+        ? (isEs ? 'Registro de Médico / Especialista' : 'Doctor Registration')
+        : (isSec
+            ? (isEs ? 'Registro de Secretaria' : 'Secretary Registration')
+            : (isEs ? 'Crear Cuenta en Doctuario' : 'Create Account'));
+    final subtitleText = isDoc
+        ? (isEs ? 'Crea tu cuenta profesional para gestionar tu consultorio y agenda.' : 'Create your clinical account.')
+        : (isSec
+            ? (isEs ? 'Crea tu cuenta para vincularte con los consultorios de tus médicos.' : 'Create your reception account.')
+            : (isEs ? 'Regístrate para agendar consultas y acceder a tus estudios clínicos.' : 'Sign up for appointments and exams.'));
+
     final passText = _model.passwordTextController.text;
     final confirmText = _model.confirmPasswordTextController.text;
     final hasConfirmInput = confirmText.isNotEmpty;
     final passwordsMatch = hasConfirmInput && passText == confirmText;
-    final confirmBorderColor = !hasConfirmInput ? null : (passwordsMatch ? const Color(0xFF249689) : theme.error);
-    final confirmHelper = !hasConfirmInput ? null : (passwordsMatch ? (isEs ? '✓ Las contraseñas coinciden' : '✓ Passwords match') : (isEs ? '✗ Las contraseñas no coinciden' : '✗ Passwords do not match'));
+    final confirmBorderColor = !hasConfirmInput ? null : (passwordsMatch ? theme.success : theme.error);
+    final confirmHelper = !hasConfirmInput
+        ? null
+        : (passwordsMatch
+            ? (isEs ? 'Las contraseñas coinciden' : 'Passwords match')
+            : (isEs ? 'Las contraseñas no coinciden' : 'Passwords do not match'));
 
     Widget formCard = Container(
-      padding: const EdgeInsets.all(28.0),
-      decoration: BoxDecoration(color: theme.secondaryBackground, borderRadius: BorderRadius.circular(20.0), border: Border.all(color: theme.alternate, width: 1.0), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16.0, offset: const Offset(0, 4))]),
+      padding: EdgeInsets.all(isDesktop ? 28.0 : 20.0),
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
+        borderRadius: BorderRadius.circular(16.0),
+        border: Border.all(color: theme.borderColor, width: 1.0),
+      ),
       child: Column(
-        mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(onPressed: () => Navigator.of(context).canPop() ? Navigator.of(context).pop() : context.goNamed(Login1Widget.routeName), icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20.0)),
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                InkWell(
-                  onTap: () => I18nService.showLanguageDialog(context),
-                  borderRadius: BorderRadius.circular(20.0),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
-                    decoration: BoxDecoration(color: theme.primaryBackground, borderRadius: BorderRadius.circular(20.0), border: Border.all(color: theme.primary.withValues(alpha: 0.3))),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(isEs ? '🇪🇸 ES' : '🇺🇸 EN', style: theme.bodySmall.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w600))),
-                      const SizedBox(width: 4.0), Icon(Icons.arrow_drop_down, size: 18.0, color: theme.secondaryText),
-                    ]),
-                  ),
-                ),
-                const SizedBox(width: 8.0),
-                Tooltip(
-                  message: isEs ? 'Cerrar e ir a Inicio' : 'Close and explore Home',
+          // Selector limpio de tipo de cuenta (mantiene flujo especializado de Doctuario)
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: theme.surfaceVariant,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                ('Paciente', isEs ? 'Paciente' : 'Patient'),
+                ('Doctor', isEs ? 'Médico' : 'Doctor'),
+                ('Secretaria', isEs ? 'Secretaria' : 'Secretary'),
+              ].map((item) {
+                final active = _selectedRol == item.$1;
+                return Expanded(
                   child: InkWell(
-                    onTap: () => Navigator.of(context).canPop() ? Navigator.of(context).pop() : context.goNamed('Home'),
-                    borderRadius: BorderRadius.circular(20.0),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => setState(() => _selectedRol = item.$1),
                     child: Container(
-                      width: 32.0, height: 32.0,
-                      decoration: BoxDecoration(color: theme.primaryBackground, shape: BoxShape.circle, border: Border.all(color: theme.alternate)),
-                      child: Icon(Icons.close_rounded, size: 18.0, color: theme.secondaryText),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: active ? theme.cardSurface : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                        border: active ? Border.all(color: theme.borderColor) : null,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        item.$2,
+                        style: theme.labelMd.copyWith(
+                          color: active ? theme.primaryText : theme.secondaryText,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ]),
-            ],
+                );
+              }).toList(),
+            ),
           ),
-          const SizedBox(height: 14.0),
+          const SizedBox(height: 18.0),
           Row(
             children: [
-              Container(padding: const EdgeInsets.all(8.0), decoration: BoxDecoration(color: themeColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10.0)), child: Icon(roleIcon, color: themeColor, size: 22.0)),
-              const SizedBox(width: 10.0),
-              Expanded(child: Text(titleText, style: theme.titleLarge.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), fontSize: 18.0))),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isDoc ? theme.secondaryContainer : theme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  roleIcon,
+                  color: isDoc ? theme.onSecondaryContainer : theme.onPrimaryContainer,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12.0),
+              Expanded(child: Text(titleText, style: theme.headlineMd)),
             ],
           ),
           const SizedBox(height: 6.0),
-          Text(subtitleText, style: theme.bodyMedium.override(font: GoogleFonts.mooli(), color: theme.secondaryText, fontSize: 13.0)),
+          Text(subtitleText, style: theme.bodyMd.copyWith(color: theme.secondaryText)),
           if (isDoc) ...[
             const SizedBox(height: 10.0),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 7.0),
-              decoration: BoxDecoration(color: theme.secondary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10.0), border: Border.all(color: theme.secondary.withValues(alpha: 0.3))),
+              padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+              decoration: BoxDecoration(
+                color: theme.secondaryContainer,
+                borderRadius: BorderRadius.circular(8.0),
+              ),
               child: Row(children: [
-                Icon(Icons.verified_user_outlined, size: 16.0, color: theme.secondary),
+                Icon(Icons.verified_user_outlined, size: 16.0, color: theme.onSecondaryContainer),
                 const SizedBox(width: 8.0),
-                Expanded(child: Text(isEs ? 'Registro reservado para profesionales. Se requerirá verificación médica.' : 'Reserved for medical professionals. Verification required.', style: const TextStyle(fontSize: 11.0))),
+                Expanded(
+                  child: Text(
+                    isEs
+                        ? 'Registro reservado para profesionales. Se requerirá verificación médica.'
+                        : 'Reserved for medical professionals. Verification required.',
+                    style: theme.labelSm.copyWith(color: theme.onSecondaryContainer),
+                  ),
+                ),
               ]),
-            ),
-            const SizedBox(height: 6.0),
-            InkWell(
-              onTap: () => setState(() => _selectedRol = 'Paciente'),
-              child: Text(isEs ? '¿Eres paciente? Regístrate aquí' : 'Are you a patient? Sign up here', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: theme.primary, decoration: TextDecoration.underline)),
             ),
           ] else if (isSec) ...[
             const SizedBox(height: 10.0),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 7.0),
-              decoration: BoxDecoration(color: const Color(0xFF0284C7).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10.0), border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.3))),
+              padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+              decoration: BoxDecoration(
+                color: theme.primaryContainer,
+                borderRadius: BorderRadius.circular(8.0),
+              ),
               child: Row(children: [
-                const Icon(Icons.support_agent_rounded, size: 16.0, color: Color(0xFF0284C7)),
+                Icon(Icons.support_agent_rounded, size: 16.0, color: theme.onPrimaryContainer),
                 const SizedBox(width: 8.0),
-                Expanded(child: Text(isEs ? 'Podrás vincularte a los consultorios de tus doctores una vez registrado.' : 'You can link to doctor offices once registered.', style: const TextStyle(fontSize: 11.0))),
+                Expanded(
+                  child: Text(
+                    isEs
+                        ? 'Podrás vincularte a los consultorios de tus doctores una vez registrado.'
+                        : 'You can link to doctor offices once registered.',
+                    style: theme.labelSm.copyWith(color: theme.onPrimaryContainer),
+                  ),
+                ),
               ]),
             ),
-            const SizedBox(height: 6.0),
-            InkWell(
-              onTap: () => setState(() => _selectedRol = 'Paciente'),
-              child: Text(isEs ? '¿Eres paciente? Regístrate aquí' : 'Are you a patient? Sign up here', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: theme.primary, decoration: TextDecoration.underline)),
-            ),
           ],
-          const SizedBox(height: 16.0),
+          const SizedBox(height: 18.0),
           TextFormField(
-            controller: _model.phoneNumberTextController, focusNode: _model.phoneNumberFocusNode, keyboardType: TextInputType.name, textCapitalization: TextCapitalization.words, textInputAction: TextInputAction.next,
-            onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.emailFocusNode), decoration: _fieldDeco(context, label: isEs ? 'Nombre Completo' : 'Full Name', icon: Icons.person_outline),
-            style: theme.bodyMedium.override(font: GoogleFonts.mooli()), validator: _model.phoneNumberTextControllerValidator.asValidator(context),
+            controller: _model.phoneNumberTextController,
+            focusNode: _model.phoneNumberFocusNode,
+            keyboardType: TextInputType.name,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.emailFocusNode),
+            decoration: _fieldDeco(context, label: isEs ? 'Nombre Completo' : 'Full Name', icon: Icons.person_outline),
+            style: theme.bodyMd,
+            validator: _model.phoneNumberTextControllerValidator.asValidator(context),
           ),
           const SizedBox(height: 14.0),
           TextFormField(
-            controller: _model.emailTextController, focusNode: _model.emailFocusNode, keyboardType: TextInputType.emailAddress, textInputAction: TextInputAction.next,
-            onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.passwordFocusNode), decoration: _fieldDeco(context, label: i18n.tr('email_label', defaultText: 'Correo electrónico'), icon: Icons.email_outlined),
-            style: theme.bodyMedium.override(font: GoogleFonts.mooli()), validator: _model.emailTextControllerValidator.asValidator(context),
+            controller: _model.emailTextController,
+            focusNode: _model.emailFocusNode,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.passwordFocusNode),
+            decoration: _fieldDeco(
+              context,
+              label: i18n.tr('email_label', defaultText: 'Correo electrónico'),
+              icon: Icons.email_outlined,
+            ),
+            style: theme.bodyMd,
+            validator: _model.emailTextControllerValidator.asValidator(context),
           ),
           const SizedBox(height: 14.0),
           TextFormField(
-            controller: _model.passwordTextController, focusNode: _model.passwordFocusNode, obscureText: !_model.passwordVisibility, textInputAction: TextInputAction.next,
-            onChanged: (_) => safeSetState(() {}), onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.confirmPasswordFocusNode),
-            decoration: _fieldDeco(context, label: i18n.tr('password_label', defaultText: 'Contraseña'), icon: Icons.lock_outline, suffix: InkWell(onTap: () => safeSetState(() => _model.passwordVisibility = !_model.passwordVisibility), child: Icon(_model.passwordVisibility ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: theme.secondaryText, size: 20.0))),
-            style: theme.bodyMedium.override(font: GoogleFonts.mooli()), validator: _model.passwordTextControllerValidator.asValidator(context),
+            controller: _model.passwordTextController,
+            focusNode: _model.passwordFocusNode,
+            obscureText: !_model.passwordVisibility,
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => safeSetState(() {}),
+            onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_model.confirmPasswordFocusNode),
+            decoration: _fieldDeco(
+              context,
+              label: i18n.tr('password_label', defaultText: 'Contraseña'),
+              icon: Icons.lock_outline,
+              suffix: InkWell(
+                onTap: () => safeSetState(() => _model.passwordVisibility = !_model.passwordVisibility),
+                child: Icon(
+                  _model.passwordVisibility ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  color: theme.secondaryText,
+                  size: 19.0,
+                ),
+              ),
+            ),
+            style: theme.bodyMd,
+            validator: _model.passwordTextControllerValidator.asValidator(context),
           ),
           const SizedBox(height: 8.0),
           Wrap(
-            spacing: 8.0, runSpacing: 4.0,
+            spacing: 6.0,
+            runSpacing: 6.0,
             children: [
               _buildReqItem(isEs ? '8+ cars' : '8+ chars', _model.passwordTextController.text.length >= 8),
               _buildReqItem(isEs ? 'Mayús' : 'Upper', _model.passwordTextController.text.contains(RegExp(r'[A-Z]'))),
               _buildReqItem(isEs ? 'Minús' : 'Lower', _model.passwordTextController.text.contains(RegExp(r'[a-z]'))),
               _buildReqItem(isEs ? 'Número' : 'Number', _model.passwordTextController.text.contains(RegExp(r'[0-9]'))),
-              _buildReqItem(isEs ? 'Símbolo' : 'Symbol', _model.passwordTextController.text.contains(RegExp(r'[!@#\$&*~%^()_\-+=\[\]{}|;:,.<>?/\\`"]'))),
+              _buildReqItem(
+                isEs ? 'Símbolo' : 'Symbol',
+                _model.passwordTextController.text.contains(RegExp(r'[!@#\$&*~%^()_\-+=\[\]{}|;:,.<>?/\\`"]')),
+              ),
             ],
           ),
           const SizedBox(height: 12.0),
           TextFormField(
-            controller: _model.confirmPasswordTextController, focusNode: _model.confirmPasswordFocusNode,
-            obscureText: !_model.confirmPasswordVisibility, textInputAction: TextInputAction.done,
-            onChanged: (_) => safeSetState(() {}), onFieldSubmitted: (_) async => _crearCuenta(),
+            controller: _model.confirmPasswordTextController,
+            focusNode: _model.confirmPasswordFocusNode,
+            obscureText: !_model.confirmPasswordVisibility,
+            textInputAction: TextInputAction.done,
+            onChanged: (_) => safeSetState(() {}),
+            onFieldSubmitted: (_) async => _crearCuenta(),
             decoration: _fieldDeco(
-              context, label: i18n.tr('confirm_password_label', defaultText: 'Confirmar Contraseña'), icon: Icons.lock_outline,
-              customBorderColor: confirmBorderColor, helperText: confirmHelper, helperColor: confirmBorderColor,
+              context,
+              label: i18n.tr('confirm_password_label', defaultText: 'Confirmar Contraseña'),
+              icon: Icons.lock_outline,
+              customBorderColor: confirmBorderColor,
+              helperText: confirmHelper,
+              helperColor: confirmBorderColor,
               suffix: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (hasConfirmInput) Icon(passwordsMatch ? Icons.check_circle_rounded : Icons.cancel_rounded, color: confirmBorderColor, size: 18.0),
+                  if (hasConfirmInput)
+                    Icon(
+                      passwordsMatch ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                      color: confirmBorderColor,
+                      size: 18.0,
+                    ),
                   const SizedBox(width: 4.0),
-                  InkWell(onTap: () => safeSetState(() => _model.confirmPasswordVisibility = !_model.confirmPasswordVisibility), child: Icon(_model.confirmPasswordVisibility ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: theme.secondaryText, size: 20.0)),
+                  InkWell(
+                    onTap: () => safeSetState(() => _model.confirmPasswordVisibility = !_model.confirmPasswordVisibility),
+                    child: Icon(
+                      _model.confirmPasswordVisibility ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      color: theme.secondaryText,
+                      size: 19.0,
+                    ),
+                  ),
                   const SizedBox(width: 8.0),
                 ],
               ),
             ),
-            style: theme.bodyMedium.override(font: GoogleFonts.mooli()), validator: _model.confirmPasswordTextControllerValidator.asValidator(context),
+            style: theme.bodyMd,
+            validator: _model.confirmPasswordTextControllerValidator.asValidator(context),
           ),
           const SizedBox(height: 14.0),
-          // Consentimiento informado de datos sensibles de salud e IA anonimizada
+
+          // Consentimiento informado de datos sensibles de salud e IA anonimizada (Fase 5)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 8.0),
+            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 10.0),
             decoration: BoxDecoration(
-              color: theme.surfaceTint,
-              borderRadius: BorderRadius.circular(12.0),
+              color: theme.primaryBackground,
+              borderRadius: BorderRadius.circular(10.0),
               border: Border.all(
-                color: _acceptedHealthConsent
-                    ? const Color(0xFF249689).withValues(alpha: 0.55)
-                    : theme.borderColor,
+                color: _acceptedHealthConsent ? theme.success : theme.borderColor,
               ),
             ),
             child: Row(
@@ -461,7 +588,7 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
                   height: 24.0,
                   child: Checkbox(
                     value: _acceptedHealthConsent,
-                    activeColor: const Color(0xFF249689),
+                    activeColor: theme.success,
                     onChanged: (v) => setState(() => _acceptedHealthConsent = v ?? false),
                   ),
                 ),
@@ -474,66 +601,92 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
                         isEs
                             ? 'Autorizo el tratamiento confidencial de mis datos sensibles de salud (incluyendo apoyo documental opcional con IA anonimizada por mi médico tratante) y acepto los '
                             : 'I explicitly consent to the confidential processing of my sensitive health data (including optional anonymized AI drafting assistance by my physician) and agree to the ',
-                        style: TextStyle(fontSize: 11.2, height: 1.35, color: theme.secondaryText),
+                        style: theme.bodySm.copyWith(fontSize: 11.5, height: 1.4),
                       ),
                       InkWell(
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsOfServiceWidget())),
                         child: Text(
                           isEs ? 'Términos' : 'Terms',
-                          style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.bold, color: theme.primary, decoration: TextDecoration.underline),
+                          style: theme.labelSm.copyWith(fontSize: 11.5, color: theme.primary, decoration: TextDecoration.underline),
                         ),
                       ),
-                      Text(isEs ? ' y la ' : ' and ', style: TextStyle(fontSize: 11.2, color: theme.secondaryText)),
+                      Text(isEs ? ' y la ' : ' and ', style: theme.bodySm.copyWith(fontSize: 11.5)),
                       InkWell(
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyWidget())),
                         child: Text(
                           isEs ? 'Política de Privacidad' : 'Privacy Policy',
-                          style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.bold, color: theme.primary, decoration: TextDecoration.underline),
+                          style: theme.labelSm.copyWith(fontSize: 11.5, color: theme.primary, decoration: TextDecoration.underline),
                         ),
                       ),
-                      Text('.', style: TextStyle(fontSize: 11.2, color: theme.secondaryText)),
+                      Text('.', style: theme.bodySm.copyWith(fontSize: 11.5)),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16.0),
-          InkWell(
-            onTap: _isLoading ? null : _crearCuenta,
-            borderRadius: BorderRadius.circular(24.0),
-            child: Container(
-              height: 48.0,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: isDoc ? [theme.secondary, const Color(0xFF0284C7), theme.secondary] : (isSec ? [const Color(0xFF0284C7), const Color(0xFF0D9488), const Color(0xFF0284C7)] : [theme.secondary, theme.primary, theme.secondary]), begin: const AlignmentDirectional(1.0, -0.5), end: const AlignmentDirectional(-1.0, 0.5)),
-                borderRadius: BorderRadius.circular(24.0),
-                boxShadow: [BoxShadow(color: themeColor.withValues(alpha: 0.3), blurRadius: 10.0, offset: const Offset(0, 4))],
+          const SizedBox(height: 18.0),
+
+          SizedBox(
+            height: 44.0,
+            child: ElevatedButton(
+              onPressed: _isLoading ? null : _crearCuenta,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: themeColor,
+                foregroundColor: isDoc ? theme.onSecondary : theme.onPrimary,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.0)),
               ),
-              child: Center(
-                child: _isLoading
-                    ? const SizedBox(width: 22.0, height: 22.0, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white))
-                    : Text(i18n.tr('create_account_title', defaultText: 'Crear Cuenta'), style: theme.bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), color: Colors.white, fontSize: 15.0)),
-              ),
+              child: _isLoading
+                  ? SizedBox(
+                      width: 20.0,
+                      height: 20.0,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: isDoc ? theme.onSecondary : theme.onPrimary,
+                      ),
+                    )
+                  : Text(
+                      i18n.tr('create_account_title', defaultText: 'Crear Cuenta'),
+                      style: theme.labelLg.copyWith(color: isDoc ? theme.onSecondary : theme.onPrimary),
+                    ),
             ),
+          ),
+          const SizedBox(height: 16.0),
+          Row(
+            children: [
+              Expanded(child: Divider(color: theme.borderColor, thickness: 1.0)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                child: Text(isEs ? 'o regístrate con' : 'or sign up with', style: theme.labelSm),
+              ),
+              Expanded(child: Divider(color: theme.borderColor, thickness: 1.0)),
+            ],
+          ),
+          const SizedBox(height: 14.0),
+          GoogleAuthService.instance.buildGoogleButton(
+            context: context,
+            label: isEs ? 'Registrarse con Google' : 'Sign up with Google',
+            isLoading: _isGoogleLoading,
+            onPressed: _crearCuentaConGoogle,
           ),
           const SizedBox(height: 18.0),
           Row(
-            children: [
-              Expanded(child: Divider(color: theme.alternate, thickness: 1.0)),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 14.0), child: Text(isEs ? 'o regístrate con' : 'or sign up with', style: theme.labelSmall.override(font: GoogleFonts.mooli(), color: theme.secondaryText))),
-              Expanded(child: Divider(color: theme.alternate, thickness: 1.0)),
-            ],
-          ),
-          const SizedBox(height: 16.0),
-          GoogleAuthService.instance.buildGoogleButton(context: context, label: isEs ? 'Registrarse con Google' : 'Sign up with Google', isLoading: _isGoogleLoading, onPressed: _crearCuentaConGoogle),
-          const SizedBox(height: 20.0),
-          Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(i18n.tr('already_have_account', defaultText: '¿Ya tienes cuenta? '), style: theme.bodyMedium.override(font: GoogleFonts.mooli(), color: theme.secondaryText, fontSize: 13.0)),
+              Text(
+                i18n.tr('already_have_account', defaultText: '¿Ya tienes cuenta? '),
+                style: theme.bodySm,
+              ),
               InkWell(
                 onTap: () => context.pushNamed(Login1Widget.routeName),
-                child: GradientText(i18n.tr('login_button', defaultText: 'Iniciar Sesión'), style: theme.bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), fontSize: 13.0, decoration: TextDecoration.underline), colors: [theme.primary, theme.secondary], gradientDirection: GradientDirection.ltr, gradientType: GradientType.linear),
+                child: Text(
+                  i18n.tr('login_button', defaultText: 'Iniciar Sesión'),
+                  style: theme.labelMd.copyWith(
+                    color: theme.primary,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
               ),
             ],
           ),
@@ -544,16 +697,87 @@ class _CreateAccountWidgetState extends State<CreateAccountWidget> {
     Widget imagePlaceholderSide = AuthBenefitsCarousel(role: _selectedRol);
 
     return GestureDetector(
-      onTap: () { FocusScope.of(context).unfocus(); FocusManager.instance.primaryFocus?.unfocus(); },
+      onTap: () {
+        FocusScope.of(context).unfocus();
+        FocusManager.instance.primaryFocus?.unfocus();
+      },
       child: Scaffold(
-        key: scaffoldKey, backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+        key: scaffoldKey,
+        backgroundColor: theme.primaryBackground,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(60),
+          child: Container(
+            decoration: BoxDecoration(
+              color: theme.cardSurface,
+              border: Border(bottom: BorderSide(color: theme.borderColor)),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1050),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: Icon(Icons.arrow_back_rounded, color: theme.primaryText),
+                          onPressed: () => Navigator.of(context).canPop()
+                              ? Navigator.of(context).pop()
+                              : context.goNamed(Login1Widget.routeName),
+                        ),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.asset('assets/images/doctuario_logo.png', width: 30, height: 30, fit: BoxFit.cover),
+                        ),
+                        const SizedBox(width: 8),
+                        Text('Doctuario', style: theme.headlineMd),
+                        const Spacer(),
+                        InkWell(
+                          onTap: () => I18nService.showLanguageDialog(context),
+                          borderRadius: BorderRadius.circular(9999),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: theme.cardSurface,
+                              borderRadius: BorderRadius.circular(9999),
+                              border: Border.all(color: theme.borderColor),
+                            ),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(Icons.language_rounded, size: 15, color: theme.secondaryText),
+                              const SizedBox(width: 4),
+                              Text(isEs ? 'ES' : 'EN', style: theme.labelMd.copyWith(color: theme.primaryText)),
+                            ]),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
         body: SafeArea(
-          top: true,
+          top: false,
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
+              padding: EdgeInsets.symmetric(
+                horizontal: isDesktop ? 24.0 : 16.0,
+                vertical: isDesktop ? 28.0 : 18.0,
+              ),
               child: isDesktop
-                  ? ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1050.0), child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [Expanded(flex: 1, child: formCard), const SizedBox(width: 28.0), Expanded(flex: 1, child: imagePlaceholderSide)]))
+                  ? ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1050.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(flex: 6, child: formCard),
+                          const SizedBox(width: 28.0),
+                          Expanded(flex: 5, child: imagePlaceholderSide),
+                        ],
+                      ),
+                    )
                   : ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460.0), child: formCard),
             ),
           ),

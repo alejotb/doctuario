@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
@@ -34,7 +33,10 @@ class AgendaMetricsStrip extends StatelessWidget {
     final localeStr = isEs ? 'es' : 'en';
     final totalCitas = citasDelDia.length;
     final enEspera = citasDelDia
-        .where((c) => c.estado == 'pendiente' || c.estado == 'en_sala')
+        .where((c) =>
+            c.estado == 'pendiente' ||
+            c.estado == 'en_sala' ||
+            c.estado == 'en_espera')
         .length;
     final atendidos = citasDelDia
         .where((c) => c.estado == 'atendida' || c.estado == 'completada')
@@ -45,50 +47,57 @@ class AgendaMetricsStrip extends StatelessWidget {
     final items = [
       _buildMetricCard(
         theme: theme,
-        title: isEs ? 'Citas Hoy' : 'Appointments Today',
+        title: isEs ? 'Citas programadas' : 'Scheduled today',
         value: '$totalCitas',
         subtitle: DateFormat('EEEE, d MMM', localeStr).format(fechaSeleccionada),
         icon: Icons.calendar_today_rounded,
-        iconColor: const Color(0xFF0284C7),
+        iconBg: theme.primaryContainer,
+        iconFg: theme.onPrimaryContainer,
       ),
       _buildMetricCard(
         theme: theme,
-        title: isEs ? 'En Sala de Espera' : 'In Waiting Room',
+        title: isEs ? 'En sala de espera' : 'In waiting room',
         value: '$enEspera',
         subtitle: isEs ? 'Pacientes pendientes' : 'Pending patients',
-        icon: Icons.access_time_filled_rounded,
-        iconColor: const Color(0xFFD97706),
+        icon: Icons.schedule_rounded,
+        iconBg: theme.infoContainer,
+        iconFg: theme.onInfoContainer,
       ),
       _buildMetricCard(
         theme: theme,
-        title: isEs ? 'Pacientes Atendidos' : 'Patients Seen',
+        title: isEs ? 'Atendidas hoy' : 'Seen today',
         value: '$atendidos',
         subtitle: totalCitas > 0
             ? '${((atendidos / totalCitas) * 100).toInt()}% ${isEs ? "de la jornada" : "of the day"}'
             : '0%',
-        icon: Icons.check_circle_rounded,
-        iconColor: const Color(0xFF059669),
+        icon: Icons.check_circle_outline_rounded,
+        iconBg: theme.successContainer,
+        iconFg: theme.onSuccessContainer,
       ),
       _buildMetricCard(
         theme: theme,
-        title: isEs ? 'Estudios Pendientes' : 'Pending Lab Studies',
+        title: isEs ? 'Exámenes por revisar' : 'Exams to review',
         value: '$pendientesExamenes',
-        subtitle: isEs ? 'Por revisar y firmar' : 'To review & sign',
-        icon: Icons.science_rounded,
-        iconColor: const Color(0xFFE11D48),
+        subtitle: isEs ? 'Pendientes de revisión' : 'Pending review',
+        icon: Icons.biotech_rounded,
+        iconBg: pendientesExamenes > 0
+            ? theme.warningContainer
+            : theme.surfaceVariant,
+        iconFg: pendientesExamenes > 0
+            ? theme.onWarningContainer
+            : theme.secondaryText,
+        highlightWarning: pendientesExamenes > 0,
       ),
     ];
 
     final Widget metricsGrid = isDesktop
         ? Row(
-            children: items
-                .map((card) => Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: card,
-                      ),
-                    ))
-                .toList(),
+            children: [
+              for (int i = 0; i < items.length; i++) ...[
+                Expanded(child: items[i]),
+                if (i < items.length - 1) const SizedBox(width: 12),
+              ],
+            ],
           )
         : GridView.count(
             crossAxisCount: 2,
@@ -96,7 +105,7 @@ class AgendaMetricsStrip extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             crossAxisSpacing: 10,
             mainAxisSpacing: 10,
-            childAspectRatio: 1.6,
+            childAspectRatio: 1.55,
             children: items,
           );
 
@@ -108,42 +117,26 @@ class AgendaMetricsStrip extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 10, left: 4, right: 4),
+          padding: const EdgeInsets.only(bottom: 12),
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _buildStatusPill(theme, hasCitaEnConsulta, isEs),
-              ChoiceChip(
-                label: Text(
-                  isEs ? '🌐 Todas las Sedes' : '🌐 All Clinics',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: sedeSeleccionadaId == null ? FontWeight.bold : FontWeight.w500,
-                    color: sedeSeleccionadaId == null ? Colors.white : theme.primaryText,
-                  ),
-                ),
+              _buildSedePill(
+                theme: theme,
+                label: isEs ? 'Todas las sedes' : 'All clinics',
                 selected: sedeSeleccionadaId == null,
-                selectedColor: const Color(0xFF0284C7),
-                backgroundColor: theme.cardSurface,
-                onSelected: (_) => onSedeChanged?.call(null),
+                onTap: () => onSedeChanged?.call(null),
               ),
               ...sedes.map((s) {
                 final selected = sedeSeleccionadaId == s.id;
-                return ChoiceChip(
-                  label: Text(
-                    s.nombreSede ?? (isEs ? 'Sede' : 'Clinic'),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                      color: selected ? Colors.white : theme.primaryText,
-                    ),
-                  ),
+                return _buildSedePill(
+                  theme: theme,
+                  label: s.nombreSede ?? (isEs ? 'Sede' : 'Clinic'),
                   selected: selected,
-                  selectedColor: const Color(0xFF0284C7),
-                  backgroundColor: theme.cardSurface,
-                  onSelected: (_) => onSedeChanged?.call(s.id),
+                  onTap: () => onSedeChanged?.call(s.id),
                 );
               }),
             ],
@@ -154,19 +147,59 @@ class AgendaMetricsStrip extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusPill(FlutterFlowTheme theme, bool hasCitaEnConsulta, bool isEs) {
-    final accent = hasCitaEnConsulta ? const Color(0xFFEF4444) : const Color(0xFF10B981);
-    final fg = hasCitaEnConsulta
-        ? (theme.isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B))
-        : (theme.isDark ? const Color(0xFF34D399) : const Color(0xFF065F46));
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: theme.isDark ? 0.18 : 0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: accent.withValues(alpha: 0.45),
+  Widget _buildSedePill({
+    required FlutterFlowTheme theme,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? theme.primary : theme.cardSurface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? theme.primary : theme.borderColor,
+          ),
         ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.apartment_rounded,
+              size: 14,
+              color: selected ? theme.onPrimary : theme.secondaryText,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: theme.labelMd.copyWith(
+                color: selected ? theme.onPrimary : theme.primaryText,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusPill(
+      FlutterFlowTheme theme, bool hasCitaEnConsulta, bool isEs) {
+    final bg = hasCitaEnConsulta
+        ? theme.primaryContainer
+        : theme.successContainer;
+    final fg = hasCitaEnConsulta
+        ? theme.onPrimaryContainer
+        : theme.onSuccessContainer;
+    final dot = hasCitaEnConsulta ? theme.primary : theme.success;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -174,21 +207,14 @@ class AgendaMetricsStrip extends StatelessWidget {
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(
-              color: accent,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 6),
           Text(
             hasCitaEnConsulta
-                ? (isEs ? 'En Consulta' : 'In Consultation')
+                ? (isEs ? 'En consulta' : 'In consultation')
                 : (isEs ? 'Disponible' : 'Available'),
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: fg,
-            ),
+            style: theme.labelSm.copyWith(color: fg),
           ),
         ],
       ),
@@ -201,21 +227,19 @@ class AgendaMetricsStrip extends StatelessWidget {
     required String value,
     required String subtitle,
     required IconData icon,
-    required Color iconColor,
+    required Color iconBg,
+    required Color iconFg,
+    bool highlightWarning = false,
   }) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: theme.cardSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: theme.isDark ? 0.16 : 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: highlightWarning ? theme.warningContainer : theme.cardSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: highlightWarning ? theme.warning : theme.borderColor,
+          width: highlightWarning ? 1.5 : 1.0,
+        ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -226,42 +250,50 @@ class AgendaMetricsStrip extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  title.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                    color: theme.secondaryText,
+                  title,
+                  style: theme.labelSm.copyWith(
+                    color: highlightWarning
+                        ? theme.onWarningContainer
+                        : theme.secondaryText,
                   ),
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  style: theme.metricLg.copyWith(
+                    color: highlightWarning
+                        ? theme.onWarningContainer
+                        : theme.primaryText,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  value,
-                  style: GoogleFonts.mooli(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: theme.primaryText,
-                  ),
-                ),
-                Text(
                   subtitle,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: theme.secondaryText,
+                  style: theme.bodySm.copyWith(
+                    fontSize: 11.5,
+                    color: highlightWarning
+                        ? theme.onWarningContainer.withValues(alpha: 0.85)
+                        : theme.secondaryText,
                   ),
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.all(10),
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: theme.isDark ? 0.2 : 0.12),
-              borderRadius: BorderRadius.circular(12),
+              color: highlightWarning
+                  ? theme.warning.withValues(alpha: theme.isDark ? 0.25 : 0.16)
+                  : iconBg,
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: iconColor, size: 22),
+            child: Icon(icon, color: iconFg, size: 20),
           ),
         ],
       ),

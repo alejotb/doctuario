@@ -178,7 +178,7 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                     children: [
                       Text(
                         isEs ? 'Días no disponibles' : 'Unavailable Days',
-                        style: GoogleFonts.mooli(
+                        style: GoogleFonts.plusJakartaSans(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
                           color: theme.primaryText,
@@ -215,7 +215,7 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
                 children: [
                   Text(
                     isEs ? 'Seleccionar Fecha a Bloquear' : 'Select Date to Block',
-                    style: GoogleFonts.mooli(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                       color: theme.primaryText,
@@ -321,7 +321,7 @@ class _DoctorVacationDialogState extends State<DoctorVacationDialog> {
             const SizedBox(height: 16),
             Text(
               '${isEs ? "Días actualmente deshabilitados" : "Currently blocked days"} (${listaOrdenada.length})',
-              style: GoogleFonts.mooli(
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
                 color: theme.primaryText,

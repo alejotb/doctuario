@@ -132,7 +132,7 @@ class DoctorSubscriptionService {
               Text(
                 isEs ? 'Modo Solo Lectura y Descarga' : 'Read-Only & Download Mode',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mooli(fontSize: 18.0, fontWeight: FontWeight.bold, color: theme.primaryText),
+                style: GoogleFonts.plusJakartaSans(fontSize: 18.0, fontWeight: FontWeight.bold, color: theme.primaryText),
               ),
               const SizedBox(height: 10.0),
               Text(
@@ -140,7 +140,7 @@ class DoctorSubscriptionService {
                     ? 'Tu consultorio se encuentra en contingencia por suscripción pendiente. Puedes consultar y descargar todas tus historias clínicas, citas y exámenes anteriores, pero no es posible registrar nuevos pacientes ni agendar citas.'
                     : 'Your clinic is in read-only mode due to a pending subscription. You can review and download all past medical records, appointments and exams, but creating new records is temporarily paused.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mooli(fontSize: 13.5, color: theme.secondaryText, height: 1.4),
+                style: GoogleFonts.plusJakartaSans(fontSize: 13.5, color: theme.secondaryText, height: 1.4),
               ),
               const SizedBox(height: 22.0),
               Container(
@@ -159,7 +159,7 @@ class DoctorSubscriptionService {
                         isEs
                             ? 'Tus datos clínicos están 100% seguros y respaldados en tu base privada.'
                             : 'Your medical data is 100% safe and backed up in your private database.',
-                        style: GoogleFonts.mooli(fontSize: 12.0, color: theme.primaryText, fontWeight: FontWeight.w600),
+                        style: GoogleFonts.plusJakartaSans(fontSize: 12.0, color: theme.primaryText, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -177,7 +177,7 @@ class DoctorSubscriptionService {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
                       ),
                       onPressed: () => Navigator.of(ctx).pop(),
-                      child: Text(isEs ? 'Entendido' : 'Got it', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                      child: Text(isEs ? 'Entendido' : 'Got it', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
                     ),
                   ),
                   const SizedBox(width: 12.0),
@@ -190,7 +190,7 @@ class DoctorSubscriptionService {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
                       ),
                       icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18.0),
-                      label: Text(isEs ? 'Contactar Soporte' : 'Contact Support', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                      label: Text(isEs ? 'Contactar Soporte' : 'Contact Support', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
                       onPressed: () async {
                         Navigator.of(ctx).pop();
                         final url = AppConfig.buildSupportWhatsAppUri(
@@ -254,7 +254,7 @@ class DoctorReadOnlyBannerWidget extends StatelessWidget {
                 children: [
                   Text(
                     isEs ? 'Estamos configurando tu cuenta' : 'We are setting up your account',
-                    style: GoogleFonts.mooli(
+                    style: GoogleFonts.plusJakartaSans(
                       fontWeight: FontWeight.bold,
                       fontSize: 12.5,
                       color: theme.isDark ? const Color(0xFFBAE6FD) : const Color(0xFF0C4A6E),
@@ -264,7 +264,7 @@ class DoctorReadOnlyBannerWidget extends StatelessWidget {
                     isEs
                         ? 'Nuestro equipo está preparando tu consultorio digital. Muy pronto tendrás acceso completo.'
                         : 'Our team is preparing your digital practice. You will have full access very soon.',
-                    style: GoogleFonts.mooli(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 11.0,
                       color: theme.isDark ? const Color(0xFF7DD3FC) : const Color(0xFF0369A1),
                     ),
@@ -304,7 +304,7 @@ class DoctorReadOnlyBannerWidget extends StatelessWidget {
               children: [
                 Text(
                   isEs ? 'Modo Solo Lectura (Suscripción Pendiente)' : 'Read-Only Mode (Pending Payment)',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.bold,
                     fontSize: 12.5,
                     color: theme.isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
@@ -312,7 +312,7 @@ class DoctorReadOnlyBannerWidget extends StatelessWidget {
                 ),
                 Text(
                   isEs ? 'Puedes consultar y descargar expedientes. Nuevos registros pausados.' : 'Records are viewable and downloadable. New entries paused.',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 11.0,
                     color: theme.isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309),
                   ),
@@ -329,7 +329,7 @@ class DoctorReadOnlyBannerWidget extends StatelessWidget {
             onPressed: () => DoctorSubscriptionService.instance.mostrarModalRestriccionPago(context),
             child: Text(
               isEs ? 'Detalles' : 'Details',
-              style: GoogleFonts.mooli(
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: 12.0,
                 fontWeight: FontWeight.bold,
                 color: theme.isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
@@ -465,7 +465,7 @@ class _DoctorAccountSetupPendingScreenState
                           ? 'Estamos configurando tu cuenta'
                           : 'We are setting up your account',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 21.0,
                         fontWeight: FontWeight.bold,
                         color: theme.primaryText,
@@ -477,7 +477,7 @@ class _DoctorAccountSetupPendingScreenState
                           ? 'Estamos preparando tu consultorio digital y ajustando todas tus herramientas médicas para que tengas la mejor experiencia. Te notificaremos en cuanto esté listo.'
                           : 'We are preparing your digital practice and setting up your medical workspace. We will notify you as soon as everything is ready.',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 13.5,
                         color: theme.secondaryText,
                         height: 1.5,
@@ -503,7 +503,7 @@ class _DoctorAccountSetupPendingScreenState
                               isEs
                                   ? 'Dato adicional para finalizar la configuración'
                                   : 'Additional detail to complete setup',
-                              style: GoogleFonts.mooli(
+                              style: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13.0,
                                 color: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1),
@@ -514,7 +514,7 @@ class _DoctorAccountSetupPendingScreenState
                               isEs
                                   ? 'Por favor indícanos tu número de registro médico o colegiatura para personalizar tus récipes e informes.'
                                   : 'Please enter your medical license or registration number to personalize your prescriptions and reports.',
-                              style: GoogleFonts.mooli(
+                              style: GoogleFonts.plusJakartaSans(
                                 fontSize: 12.0,
                                 color: theme.primaryText,
                               ),
@@ -568,7 +568,7 @@ class _DoctorAccountSetupPendingScreenState
                                       )
                                     : Text(
                                         isEs ? 'Enviar número de registro' : 'Submit license number',
-                                        style: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                                        style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
                                       ),
                               ),
                             ),
@@ -601,7 +601,7 @@ class _DoctorAccountSetupPendingScreenState
                             : const Icon(Icons.refresh_rounded, size: 19.0),
                         label: Text(
                           isEs ? 'Verificar si ya está lista' : 'Check status',
-                          style: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
@@ -611,7 +611,7 @@ class _DoctorAccountSetupPendingScreenState
                       icon: Icon(Icons.logout_rounded, size: 18.0, color: theme.secondaryText),
                       label: Text(
                         isEs ? 'Cerrar sesión' : 'Sign out',
-                        style: GoogleFonts.mooli(color: theme.secondaryText),
+                        style: GoogleFonts.plusJakartaSans(color: theme.secondaryText),
                       ),
                     ),
                   ],

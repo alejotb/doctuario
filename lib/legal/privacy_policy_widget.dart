@@ -25,7 +25,7 @@ class PrivacyPolicyWidget extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           isEs ? 'Política de Privacidad' : 'Privacy Policy',
-          style: GoogleFonts.mooli(
+          style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.bold,
             fontSize: 18.0,
             color: theme.primaryText,
@@ -183,7 +183,7 @@ class PrivacyPolicyWidget extends StatelessWidget {
                 isEs
                     ? 'Ver Garantía de Privacidad y Blindaje Legal en el Centro Integral →'
                     : 'View Privacy Guarantee & Legal Shielding in the Full Portal →',
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 12.5,
                   fontWeight: FontWeight.bold,
                   color: const Color(0xFF249689),
@@ -233,7 +233,7 @@ class PrivacyPolicyWidget extends StatelessWidget {
               children: [
                 Text(
                   'Doctuario Privacy Statement',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 17.0,
                     fontWeight: FontWeight.bold,
                     color: theme.primaryText,
@@ -244,7 +244,7 @@ class PrivacyPolicyWidget extends StatelessWidget {
                   isEs
                       ? 'Compromiso de No Compromiso de Datos • Versión 2.0 (Noviembre 2026)'
                       : 'Non-Compromise Data Commitment • Version 2.0 (November 2026)',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 12.0,
                     color: theme.secondaryText,
                   ),
@@ -289,7 +289,7 @@ class PrivacyPolicyWidget extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 15.5,
                     fontWeight: FontWeight.bold,
                     color: theme.primaryText,
@@ -301,7 +301,7 @@ class PrivacyPolicyWidget extends StatelessWidget {
           const SizedBox(height: 14.0),
           Text(
             body,
-            style: GoogleFonts.mooli(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 13.5,
               height: 1.55,
               color: theme.secondaryText,
@@ -318,7 +318,7 @@ class PrivacyPolicyWidget extends StatelessWidget {
         children: [
           Text(
             '© 2026 Doctuario Inc. Todos los derechos reservados.',
-            style: GoogleFonts.mooli(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 12.0,
               color: theme.secondaryText,
             ),
@@ -327,7 +327,7 @@ class PrivacyPolicyWidget extends StatelessWidget {
           const SizedBox(height: 4.0),
           Text(
             'https://doctuario.com',
-            style: GoogleFonts.mooli(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 12.0,
               fontWeight: FontWeight.w600,
               color: const Color(0xFF249689),

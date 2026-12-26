@@ -262,7 +262,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                             Text(
                               isSpanish ? 'Editar Perfil' : 'Edit Profile',
                               style: FlutterFlowTheme.of(context).titleLarge.override(
-                                    font: GoogleFonts.mooli(
+                                    font: GoogleFonts.plusJakartaSans(
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -348,7 +348,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                   decoration: InputDecoration(
                                     labelText: isSpanish ? 'Nombre Completo' : 'Full Name',
                                     labelStyle: FlutterFlowTheme.of(context).bodyMedium.override(
-                                          font: GoogleFonts.mooli(fontWeight: FontWeight.w500),
+                                          font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
                                           fontSize: 14.0,
                                         ),
                                     hintText: 'Enter your name',
@@ -371,7 +371,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                     contentPadding: const EdgeInsets.all(16.0),
                                   ),
                                   style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                        font: GoogleFonts.mooli(fontWeight: FontWeight.w500),
+                                        font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
                                         fontSize: 15.0,
                                       ),
                                 ),
@@ -387,7 +387,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                   decoration: InputDecoration(
                                     labelText: isSpanish ? 'Correo Electrónico' : 'Email',
                                     labelStyle: FlutterFlowTheme.of(context).bodyMedium.override(
-                                          font: GoogleFonts.mooli(fontWeight: FontWeight.w500),
+                                          font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
                                           fontSize: 14.0,
                                         ),
                                     enabledBorder: OutlineInputBorder(
@@ -409,7 +409,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                     contentPadding: const EdgeInsets.all(16.0),
                                   ),
                                   style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                        font: GoogleFonts.mooli(fontWeight: FontWeight.w500),
+                                        font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
                                         fontSize: 15.0,
                                         color: FlutterFlowTheme.of(context).secondaryText,
                                       ),
@@ -426,7 +426,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                   decoration: InputDecoration(
                                     labelText: isSpanish ? 'Número de Teléfono' : 'Phone Number',
                                     labelStyle: FlutterFlowTheme.of(context).bodyMedium.override(
-                                          font: GoogleFonts.mooli(fontWeight: FontWeight.w500),
+                                          font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
                                           fontSize: 14.0,
                                         ),
                                     enabledBorder: OutlineInputBorder(
@@ -448,7 +448,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                     contentPadding: const EdgeInsets.all(16.0),
                                   ),
                                   style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                        font: GoogleFonts.mooli(fontWeight: FontWeight.w500),
+                                        font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
                                         fontSize: 15.0,
                                       ),
                                 ),
@@ -465,7 +465,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                 width: 200.0,
                                 height: 50.0,
                                 textStyle: FlutterFlowTheme.of(context).bodyMedium.override(
-                                      font: GoogleFonts.mooli(fontWeight: FontWeight.w500),
+                                      font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
                                       fontSize: 15.0,
                                     ),
                                 hintText: isSpanish ? 'Selecciona género' : 'Select gender',
@@ -527,7 +527,7 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
                                     : Text(
                                         isSpanish ? 'Guardar Cambios' : 'Update',
                                         style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                              font: GoogleFonts.mooli(
+                                              font: GoogleFonts.plusJakartaSans(
                                                 fontWeight: FontWeight.w600,
                                               ),
                                               color: FlutterFlowTheme.of(context).primaryBackground,

@@ -73,7 +73,7 @@ class _Onboarding1WidgetState extends State<Onboarding1Widget> {
                           : 'Find and Book Doctors in Minutes',
                       textAlign: TextAlign.center,
                       style: FlutterFlowTheme.of(context).headlineSmall.override(
-                            font: GoogleFonts.mooli(
+                            font: GoogleFonts.plusJakartaSans(
                               fontWeight: FontWeight.bold,
                             ),
                             fontSize: 22.0,
@@ -87,7 +87,7 @@ class _Onboarding1WidgetState extends State<Onboarding1Widget> {
                           : 'Search doctors by specialty, location, or availability. Book appointments anytime with ease.',
                       textAlign: TextAlign.center,
                       style: FlutterFlowTheme.of(context).bodyMedium.override(
-                            font: GoogleFonts.mooli(),
+                            font: GoogleFonts.plusJakartaSans(),
                             color: FlutterFlowTheme.of(context).secondaryText,
                             fontSize: 14.0,
                             lineHeight: 1.5,
@@ -152,7 +152,7 @@ class _Onboarding1WidgetState extends State<Onboarding1Widget> {
                           child: Text(
                             i18n.isSpanish ? 'Siguiente' : 'Next',
                             style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                  font: GoogleFonts.mooli(
+                                  font: GoogleFonts.plusJakartaSans(
                                     fontWeight: FontWeight.bold,
                                   ),
                                   color: Colors.white,
@@ -174,7 +174,7 @@ class _Onboarding1WidgetState extends State<Onboarding1Widget> {
                         child: Text(
                           i18n.isSpanish ? 'Omitir' : 'Skip',
                           style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                font: GoogleFonts.mooli(
+                                font: GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w600,
                                 ),
                                 color: FlutterFlowTheme.of(context).secondaryText,

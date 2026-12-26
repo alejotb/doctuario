@@ -88,29 +88,117 @@ class MyAppState extends State<MyApp> {
       theme: ThemeData(
         brightness: Brightness.light,
         useMaterial3: false,
+        fontFamily: 'Inter',
         scaffoldBackgroundColor: const Color(0xFFF8FAFC),
-        cardColor: Colors.white,
-        dialogTheme: const DialogThemeData(backgroundColor: Colors.white),
-        canvasColor: Colors.white,
+        cardColor: const Color(0xFFFFFFFF),
+        dialogTheme: DialogThemeData(
+          backgroundColor: const Color(0xFFFFFFFF),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          elevation: 0,
+        ),
+        canvasColor: const Color(0xFFFFFFFF),
         dividerColor: const Color(0xFFE2E8F0),
         colorScheme: const ColorScheme.light(
-          primary: Color(0xFF0284C7),
-          secondary: Color(0xFF25A7A7),
-          surface: Colors.white,
+          primary: Color(0xFF0369A1),
+          onPrimary: Color(0xFFFFFFFF),
+          secondary: Color(0xFF0F766E),
+          onSecondary: Color(0xFFFFFFFF),
+          surface: Color(0xFFFFFFFF),
+          onSurface: Color(0xFF0F172A),
+          error: Color(0xFFE11D48),
+          onError: Color(0xFFFFFFFF),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF0369A1),
+            foregroundColor: const Color(0xFFFFFFFF),
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF0369A1),
+            side: const BorderSide(color: Color(0xFFE2E8F0)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFFF8FAFC),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFF0369A1), width: 1.5),
+          ),
         ),
       ),
       darkTheme: ThemeData(
         brightness: Brightness.dark,
         useMaterial3: false,
-        scaffoldBackgroundColor: const Color(0xFF1D2428),
-        cardColor: const Color(0xFF14181B),
-        dialogTheme: const DialogThemeData(backgroundColor: Color(0xFF14181B)),
-        canvasColor: const Color(0xFF14181B),
-        dividerColor: const Color(0xFF262D34),
+        fontFamily: 'Inter',
+        scaffoldBackgroundColor: const Color(0xFF0F172A),
+        cardColor: const Color(0xFF1E293B),
+        dialogTheme: DialogThemeData(
+          backgroundColor: const Color(0xFF1E293B),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFF334155)),
+          ),
+          elevation: 0,
+        ),
+        canvasColor: const Color(0xFF1E293B),
+        dividerColor: const Color(0xFF334155),
         colorScheme: const ColorScheme.dark(
           primary: Color(0xFF38BDF8),
-          secondary: Color(0xFF39D2C0),
-          surface: Color(0xFF14181B),
+          onPrimary: Color(0xFF001D32),
+          secondary: Color(0xFF2DD4BF),
+          onSecondary: Color(0xFF00201D),
+          surface: Color(0xFF1E293B),
+          onSurface: Color(0xFFF8FAFC),
+          error: Color(0xFFFB7185),
+          onError: Color(0xFF4C0519),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF38BDF8),
+            foregroundColor: const Color(0xFF001D32),
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF38BDF8),
+            side: const BorderSide(color: Color(0xFF334155)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFF0F172A),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFF334155)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFF334155)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFF38BDF8), width: 1.5),
+          ),
         ),
       ),
       themeMode: _themeMode, routerConfig: _router,
@@ -503,14 +591,14 @@ class _NavBarPageState extends State<NavBarPage> {
       final tabs = {'Agenda': DoctorAgendaPanelWidget(idDoctor: currentUserId), 'Sedes': DoctorSedesConfigWidget(idDoctor: currentUserId), 'Pacientes': DoctorPacientesListWidget(idDoctor: currentUserId), 'Secretarias': DoctorSecretariesWidget(idDoctor: currentUserId), 'Consultas': DoctorConsultasRealizadasWidget(idDoctor: currentUserId), 'MyAccount': const MyAccountWidget()};
       final navDefs = [NavBarItemDef(Icons.event_note_rounded, isEs ? 'Agenda' : 'Schedule'), NavBarItemDef(Icons.location_city_rounded, isEs ? 'Sedes' : 'Clinics'), NavBarItemDef(Icons.people_alt_rounded, isEs ? 'Pacientes' : 'Patients'), NavBarItemDef(Icons.support_agent_rounded, isEs ? 'Secretarias' : 'Secretaries'), NavBarItemDef(Icons.history_edu_rounded, isEs ? 'Consultas' : 'Consultations'), NavBarItemDef(Icons.person_outline_rounded, isEs ? 'Mi Cuenta' : 'My Account')];
       final idx = tabs.keys.toList().indexOf(_currentPageName == 'Perfil' ? 'MyAccount' : (_currentPageName == 'DoctorsList' || _currentPageName == 'Colegas' ? 'Consultas' : _currentPageName));
-      return buildShell(body: _currentPage ?? tabs.values.toList()[idx >= 0 ? idx : 0], navDefs: navDefs, currentIndex: idx >= 0 ? idx : 0, onTap: (i) => _navigateToTab(tabs.keys.toList()[i], 'doctor'), roleBadge: '', doctorSubtitle: isEs ? 'Portal Clínico' : 'Clinical Portal');
+      return buildShell(body: _currentPage ?? tabs.values.toList()[idx >= 0 ? idx : 0], navDefs: navDefs, currentIndex: idx >= 0 ? idx : 0, onTap: (i) => _navigateToTab(tabs.keys.toList()[i], 'doctor'), roleBadge: isEs ? 'Médico' : 'Doctor');
     }
 
     if (_rol == 'secretaria') {
       final tabs = {'Recepcion': SecretaryDashboardWidget(idSecretaria: currentUserId), 'MyAccount': const MyAccountWidget()};
       final navDefs = [NavBarItemDef(Icons.desk_rounded, isEs ? 'Recepción' : 'Reception'), NavBarItemDef(Icons.person_outline_rounded, isEs ? 'Mi Cuenta' : 'My Account')];
       final idx = tabs.keys.toList().indexOf(_currentPageName == 'Perfil' ? 'MyAccount' : _currentPageName);
-      return buildShell(body: _currentPage ?? tabs.values.toList()[idx >= 0 ? idx : 0], navDefs: navDefs, currentIndex: idx >= 0 ? idx : 0, onTap: (i) => _navigateToTab(tabs.keys.toList()[i], 'secretaria'), roleBadge: isEs ? 'Recepción' : 'Reception');
+      return buildShell(body: _currentPage ?? tabs.values.toList()[idx >= 0 ? idx : 0], navDefs: navDefs, currentIndex: idx >= 0 ? idx : 0, onTap: (i) => _navigateToTab(tabs.keys.toList()[i], 'secretaria'), roleBadge: isEs ? 'Secretaria' : 'Secretary');
     }
 
     final tabs = {'Home': const HomeWidget(), 'DoctorsList': const DoctorsListWidget(), 'MyAppointment': PatientMyAppointmentsWidget(idPaciente: currentUserId), 'MyResults': PatientExamsWidget(idPaciente: currentUserId), 'MyAccount': const MyAccountWidget()};

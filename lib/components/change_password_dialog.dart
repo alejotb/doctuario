@@ -74,7 +74,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
             isEs
                 ? '¡Contraseña actualizada exitosamente en Doctuario!'
                 : 'Password successfully updated on Doctuario!',
-            style: GoogleFonts.mooli(color: Colors.white, fontWeight: FontWeight.w600),
+            style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.w600),
           ),
           backgroundColor: const Color(0xFF10B981),
           behavior: SnackBarBehavior.floating,
@@ -89,7 +89,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
         SnackBar(
           content: Text(
             '${isEs ? "Error al actualizar contraseña: " : "Error updating password: "}$e',
-            style: GoogleFonts.mooli(color: Colors.white),
+            style: GoogleFonts.plusJakartaSans(color: Colors.white),
           ),
           backgroundColor: Colors.redAccent,
           behavior: SnackBarBehavior.floating,
@@ -151,7 +151,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                             Text(
                               isEs ? 'Cambiar Contraseña' : 'Change Password',
                               style: theme.titleMedium.override(
-                                font: GoogleFonts.mooli(
+                                font: GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 18.0,
                                 ),
@@ -162,7 +162,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                                   ? 'Seguridad de tu cuenta en Doctuario'
                                   : 'Doctuario account security',
                               style: theme.bodySmall.override(
-                                font: GoogleFonts.mooli(
+                                font: GoogleFonts.plusJakartaSans(
                                   color: theme.secondaryText,
                                   fontSize: 12.0,
                                 ),
@@ -185,7 +185,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                   // Nueva contraseña
                   Text(
                     isEs ? 'Nueva Contraseña' : 'New Password',
-                    style: GoogleFonts.mooli(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 13.0,
                       fontWeight: FontWeight.w600,
                       color: theme.primaryText,
@@ -198,7 +198,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       hintText: isEs ? 'Ingresa al menos 6 caracteres' : 'At least 6 characters',
-                      hintStyle: GoogleFonts.mooli(fontSize: 13.0, color: theme.secondaryText),
+                      hintStyle: GoogleFonts.plusJakartaSans(fontSize: 13.0, color: theme.secondaryText),
                       prefixIcon: const Icon(Icons.key_rounded, size: 20.0),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -256,7 +256,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                   // Confirmar contraseña
                   Text(
                     isEs ? 'Confirmar Nueva Contraseña' : 'Confirm New Password',
-                    style: GoogleFonts.mooli(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 13.0,
                       fontWeight: FontWeight.w600,
                       color: theme.primaryText,
@@ -268,7 +268,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                     obscureText: _obscureConfirm,
                     decoration: InputDecoration(
                       hintText: isEs ? 'Repite la contraseña' : 'Repeat password',
-                      hintStyle: GoogleFonts.mooli(fontSize: 13.0, color: theme.secondaryText),
+                      hintStyle: GoogleFonts.plusJakartaSans(fontSize: 13.0, color: theme.secondaryText),
                       prefixIcon: const Icon(Icons.check_circle_outline_rounded, size: 20.0),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -320,7 +320,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                           ),
                           child: Text(
                             isEs ? 'Cancelar' : 'Cancel',
-                            style: GoogleFonts.mooli(
+                            style: GoogleFonts.plusJakartaSans(
                               fontSize: 14.0,
                               fontWeight: FontWeight.bold,
                               color: theme.secondaryText,
@@ -352,7 +352,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                                 )
                               : Text(
                                   isEs ? 'Guardar' : 'Save',
-                                  style: GoogleFonts.mooli(
+                                  style: GoogleFonts.plusJakartaSans(
                                     fontSize: 14.0,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -388,7 +388,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
           const SizedBox(width: 8.0),
           Text(
             text,
-            style: GoogleFonts.mooli(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 11.5,
               fontWeight: met ? FontWeight.w600 : FontWeight.normal,
               color: color,

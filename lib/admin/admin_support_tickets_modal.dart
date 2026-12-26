@@ -174,7 +174,7 @@ class _AdminSupportTicketsModalState extends State<AdminSupportTicketsModal> {
                 Expanded(
                   child: Text(
                     'Tickets y Reportes de Soporte',
-                    style: GoogleFonts.mooli(
+                    style: GoogleFonts.plusJakartaSans(
                         fontSize: 17, fontWeight: FontWeight.bold),
                   ),
                 ),

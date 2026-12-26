@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/i18n_service.dart';
 
 /// Componente modular: Encabezado con datos del paciente, contacto y estado preferencial / colega.
 class PatientHeaderCard extends StatelessWidget {
@@ -24,15 +24,15 @@ class PatientHeaderCard extends StatelessWidget {
     this.proximaConsulta,
   });
 
-  String _calcularEdad(DateTime? fechaNac) {
-    if (fechaNac == null) return 'Edad no reg.';
+  String _calcularEdad(DateTime? fechaNac, bool isEs) {
+    if (fechaNac == null) return '';
     final ahora = DateTime.now();
     int edad = ahora.year - fechaNac.year;
     if (ahora.month < fechaNac.month ||
         (ahora.month == fechaNac.month && ahora.day < fechaNac.day)) {
       edad--;
     }
-    return '$edad años';
+    return isEs ? '$edad años' : '$edad yrs';
   }
 
   Future<void> _abrirLlamada(String? telefono) async {
@@ -54,289 +54,265 @@ class PatientHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
     final p = paciente;
-    final nombre = p?.nombre ?? 'Paciente';
-    final cedula = p?.cedula ?? 'Sin cédula';
-    final telefono = p?.telefono ?? '';
-    final ciudad = p?.ciudadOrigen ?? '';
+    final nombre = p?.nombre ?? (isEs ? 'Paciente' : 'Patient');
+    final cedula = (p?.cedula ?? '').trim();
+    final telefono = (p?.telefono ?? '').trim();
+    final ciudad = (p?.ciudadOrigen ?? '').trim();
     final esFamiliar = p?.esFamiliarMedico ?? false;
-    final edadStr = _calcularEdad(p?.fechaNacimiento);
+    final edadStr = _calcularEdad(p?.fechaNacimiento, isEs);
+    final metaParts = <String>[
+      if (cedula.isNotEmpty) '${isEs ? "C.I." : "ID"}: $cedula',
+      if (edadStr.isNotEmpty) edadStr,
+      if (ciudad.isNotEmpty) ciudad,
+    ];
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: FlutterFlowTheme.of(context).secondaryBackground,
-        border: Border(
-          bottom: BorderSide(
-            color: FlutterFlowTheme.of(context).alternate,
-            width: 1,
-          ),
-        ),
+        color: theme.cardSurface,
+        border: Border(bottom: BorderSide(color: theme.borderColor)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Avatar
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  width: 64,
-                  height: 64,
-                  color: const Color(0xFFE0F2FE),
-                  child: p?.fotoUrl != null && p!.fotoUrl!.isNotEmpty
-                      ? Image.network(
-                          p.fotoUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Icon(
-                            Icons.person,
-                            size: 36,
-                            color: Color(0xFF0284C7),
-                          ),
-                        )
-                      : const Icon(
-                          Icons.person,
-                          size: 36,
-                          color: Color(0xFF0284C7),
-                        ),
-                ),
-              ),
-              const SizedBox(width: 14),
-
-              // Nombre, cédula y edad
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      nombre,
-                      style: GoogleFonts.mooli(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: FlutterFlowTheme.of(context).primaryText,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: 60,
+                      height: 60,
+                      color: theme.primaryContainer,
+                      child: p?.fotoUrl != null && p!.fotoUrl!.isNotEmpty
+                          ? Image.network(
+                              p.fotoUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Icon(
+                                Icons.person_rounded,
+                                size: 32,
+                                color: theme.onPrimaryContainer,
+                              ),
+                            )
+                          : Icon(
+                              Icons.person_rounded,
+                              size: 32,
+                              color: theme.onPrimaryContainer,
+                            ),
                     ),
-                    const SizedBox(height: 2),
-                    Row(
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Cédula: $cedula',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: FlutterFlowTheme.of(context).secondaryText,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          nombre,
+                          style: theme.headlineMd,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(width: 8),
+                        if (metaParts.isNotEmpty) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            metaParts.join(' · '),
+                            style: theme.bodySm.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: Icon(Icons.edit_outlined,
+                            size: 20, color: theme.primary),
+                        onPressed: onEditarPaciente,
+                        tooltip: isEs
+                            ? 'Editar información del paciente'
+                            : 'Edit patient information',
+                      ),
+                      if (telefono.isNotEmpty) ...[
+                        IconButton(
+                          icon: Icon(Icons.phone_outlined,
+                              size: 20, color: theme.primary),
+                          onPressed: () => _abrirLlamada(telefono),
+                          tooltip: isEs ? 'Llamar al paciente' : 'Call patient',
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.chat_bubble_outline_rounded,
+                              size: 20, color: theme.success),
+                          onPressed: () => _abrirWhatsApp(telefono),
+                          tooltip: 'WhatsApp',
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: esPrimeraConsulta
+                          ? theme.warningContainer
+                          : theme.primaryContainer,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          esPrimeraConsulta
+                              ? Icons.fiber_new_rounded
+                              : Icons.verified_outlined,
+                          size: 14,
+                          color: esPrimeraConsulta
+                              ? theme.onWarningContainer
+                              : theme.onPrimaryContainer,
+                        ),
+                        const SizedBox(width: 5),
                         Text(
-                          '•  $edadStr',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: FlutterFlowTheme.of(context).secondaryText,
+                          esPrimeraConsulta
+                              ? (isEs ? 'Primera consulta' : 'First visit')
+                              : (isEs
+                                  ? 'Paciente frecuente'
+                                  : 'Returning patient'),
+                          style: theme.labelSm.copyWith(
+                            color: esPrimeraConsulta
+                                ? theme.onWarningContainer
+                                : theme.onPrimaryContainer,
                           ),
                         ),
                       ],
                     ),
-                    if (ciudad.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Row(
+                  ),
+                  InkWell(
+                    onTap: onEditarFamiliarColega,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: esFamiliar
+                            ? theme.successContainer
+                            : theme.surfaceVariant,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: esFamiliar
+                              ? theme.success.withValues(alpha: 0.35)
+                              : theme.borderColor,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.location_on_outlined,
-                              size: 13,
-                              color: FlutterFlowTheme.of(context).secondaryText),
-                          const SizedBox(width: 3),
+                          Icon(
+                            esFamiliar
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 13,
+                            color: esFamiliar
+                                ? theme.onSuccessContainer
+                                : theme.secondaryText,
+                          ),
+                          const SizedBox(width: 5),
                           Text(
-                            ciudad,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: FlutterFlowTheme.of(context).secondaryText,
+                            esFamiliar
+                                ? '${isEs ? "Familiar de colega" : "Colleague family"} (${p?.lazoFamiliar ?? (isEs ? "Colega" : "Colleague")})'
+                                : (isEs
+                                    ? 'Definir cortesía / colega'
+                                    : 'Set colleague courtesy'),
+                            style: theme.labelSm.copyWith(
+                              color: esFamiliar
+                                  ? theme.onSuccessContainer
+                                  : theme.secondaryText,
                             ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.edit_outlined,
+                            size: 12,
+                            color: esFamiliar
+                                ? theme.onSuccessContainer
+                                : theme.secondaryText,
                           ),
                         ],
                       ),
-                    ],
-                  ],
-                ),
-              ),
-
-              // Botones de edición, llamada y WhatsApp
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.edit_outlined,
-                        size: 20, color: Color(0xFF0284C7)),
-                    onPressed: onEditarPaciente,
-                    tooltip: 'Editar información del paciente',
+                    ),
                   ),
-                  if (telefono.isNotEmpty) ...[
-                    IconButton(
-                      icon: const Icon(Icons.phone_outlined,
-                          size: 20, color: Color(0xFF0284C7)),
-                      onPressed: () => _abrirLlamada(telefono),
-                      tooltip: 'Llamar al paciente',
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.chat_bubble_outline,
-                          size: 20, color: Color(0xFF16A34A)),
-                      onPressed: () => _abrirWhatsApp(telefono),
-                      tooltip: 'Escribir por WhatsApp',
-                    ),
-                  ],
                 ],
               ),
+              const SizedBox(height: 12),
+              _buildConsultasTrackingCard(context, theme, isEs),
             ],
           ),
-
-          const SizedBox(height: 10),
-
-          // Chips de estado y Familiar de Colega
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              // Chip Primera Consulta
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: esPrimeraConsulta
-                      ? const Color(0xFFFEF3C7)
-                      : const Color(0xFFE0F2FE),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: esPrimeraConsulta
-                        ? const Color(0xFFFDE68A)
-                        : const Color(0xFFBAE6FD),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      esPrimeraConsulta
-                          ? Icons.fiber_new_rounded
-                          : Icons.verified_outlined,
-                      size: 13,
-                      color: esPrimeraConsulta
-                          ? const Color(0xFFB45309)
-                          : const Color(0xFF0284C7),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      esPrimeraConsulta ? 'Primera Consulta' : 'Paciente Frecuente',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: esPrimeraConsulta
-                            ? const Color(0xFFB45309)
-                            : const Color(0xFF0284C7),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Chip Familiar de Colega (Tappable para editar exoneración)
-              InkWell(
-                onTap: onEditarFamiliarColega,
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: esFamiliar
-                        ? const Color(0xFFF0FDF4)
-                        : Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: esFamiliar
-                          ? const Color(0xFFBBF7D0)
-                          : Colors.grey.shade300,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        esFamiliar ? Icons.favorite : Icons.favorite_border,
-                        size: 13,
-                        color: esFamiliar
-                            ? const Color(0xFF16A34A)
-                            : Colors.grey.shade600,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        esFamiliar
-                            ? 'Familiar de Colega (${p?.lazoFamiliar ?? "Colega"})'
-                            : 'Definir Familiar de Colega',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: esFamiliar
-                              ? const Color(0xFF15803D)
-                              : Colors.grey.shade700,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(Icons.edit,
-                          size: 11,
-                          color: esFamiliar
-                              ? const Color(0xFF15803D)
-                              : Colors.grey.shade500),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // Resumen de Consultas: Última y Próxima Consulta
-          _buildConsultasTrackingCard(context),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildConsultasTrackingCard(BuildContext context) {
-    final theme = FlutterFlowTheme.of(context);
+  Widget _buildConsultasTrackingCard(
+      BuildContext context, FlutterFlowTheme theme, bool isEs) {
     final ultDt = ultimaConsulta?.fechaHora?.toLocal();
     final proxDt = proximaConsulta?.fechaHora?.toLocal();
 
     final ultStr = ultDt != null
-        ? DateFormat("dd/MM/yyyy • hh:mm a").format(ultDt)
-        : 'Sin consultas previas';
+        ? DateFormat('dd/MM/yyyy · hh:mm a').format(ultDt)
+        : (isEs ? 'Sin consultas previas' : 'No prior visits');
 
     final proxStr = proxDt != null
-        ? DateFormat("dd/MM/yyyy • hh:mm a").format(proxDt)
-        : 'Ninguna programada';
+        ? DateFormat('dd/MM/yyyy · hh:mm a').format(proxDt)
+        : (isEs ? 'Ninguna programada' : 'None scheduled');
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: theme.surfaceVariant,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.borderColor),
       ),
       child: Row(
         children: [
           Expanded(
             child: Row(
               children: [
-                const Icon(Icons.history_rounded, size: 15, color: Color(0xFF475569)),
-                const SizedBox(width: 6),
+                Icon(Icons.history_rounded,
+                    size: 16, color: theme.secondaryText),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Última consulta', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
+                      Text(
+                        isEs ? 'Última consulta' : 'Last visit',
+                        style: theme.labelSm.copyWith(fontSize: 10.5),
+                      ),
                       Text(
                         ultStr,
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ultDt != null ? theme.primaryText : Colors.grey.shade500),
+                        style: theme.labelMd.copyWith(
+                          color: ultDt != null
+                              ? theme.primaryText
+                              : theme.secondaryText,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
@@ -345,20 +321,42 @@ class PatientHeaderCard extends StatelessWidget {
               ],
             ),
           ),
-          Container(height: 24, width: 1, color: const Color(0xFFCBD5E1), margin: const EdgeInsets.symmetric(horizontal: 8)),
+          Container(
+            height: 28,
+            width: 1,
+            color: theme.borderColor,
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+          ),
           Expanded(
             child: Row(
               children: [
-                Icon(Icons.event_available_rounded, size: 15, color: proxDt != null ? const Color(0xFF16A34A) : Colors.grey.shade400),
-                const SizedBox(width: 6),
+                Icon(
+                  Icons.event_available_rounded,
+                  size: 16,
+                  color: proxDt != null ? theme.success : theme.secondaryText,
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Próxima consulta', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: proxDt != null ? const Color(0xFF15803D) : Colors.grey.shade600)),
+                      Text(
+                        isEs ? 'Próxima consulta' : 'Next visit',
+                        style: theme.labelSm.copyWith(
+                          fontSize: 10.5,
+                          color: proxDt != null
+                              ? theme.success
+                              : theme.secondaryText,
+                        ),
+                      ),
                       Text(
                         proxStr,
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: proxDt != null ? const Color(0xFF166534) : Colors.grey.shade500),
+                        style: theme.labelMd.copyWith(
+                          color: proxDt != null
+                              ? theme.primaryText
+                              : theme.secondaryText,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],

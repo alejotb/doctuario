@@ -57,9 +57,116 @@ abstract class FlutterFlowTheme {
   late Color info;
 
   bool get isDark => this is DarkModeTheme;
-  Color get cardSurface => isDark ? const Color(0xFF14181B) : Colors.white;
-  Color get surfaceTint => isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
+
+  // Stitch Surface & Outline hierarchy
+  Color get cardSurface => isDark ? const Color(0xFF1E293B) : const Color(0xFFFFFFFF);
+  Color get surfaceVariant => isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9);
+  Color get surfaceTint => surfaceVariant;
   Color get borderColor => isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+  Color get outlineStrong => isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1);
+
+  // Stitch Primary & Secondary containers / on-colors
+  Color get onPrimary => isDark ? const Color(0xFF001D32) : const Color(0xFFFFFFFF);
+  Color get primaryHover => isDark ? const Color(0xFF7DD3FC) : const Color(0xFF0284C7);
+  Color get primaryContainer => isDark ? const Color(0xFF0C4A6E) : const Color(0xFFE7F2FF);
+  Color get onPrimaryContainer => isDark ? const Color(0xFFE0F2FE) : const Color(0xFF003352);
+
+  Color get onSecondary => isDark ? const Color(0xFF00201D) : const Color(0xFFFFFFFF);
+  Color get secondaryContainer => isDark ? const Color(0xFF115E59) : const Color(0xFFD8F5F1);
+  Color get onSecondaryContainer => isDark ? const Color(0xFFCCFBF1) : const Color(0xFF003733);
+
+  // Stitch Semantic Containers (dark-mode high contrast aware)
+  Color get successContainer => isDark ? const Color(0xFF064E3B) : const Color(0xFFECFDF5);
+  Color get onSuccessContainer => isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46);
+  Color get infoContainer => isDark ? const Color(0xFF0C4A6E) : const Color(0xFFE7F2FF);
+  Color get onInfoContainer => isDark ? const Color(0xFFBAE6FD) : const Color(0xFF004B74);
+  Color get warningContainer => isDark ? const Color(0xFF451A03) : const Color(0xFFFFFBEB);
+  Color get onWarningContainer => isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E);
+  Color get errorContainer => isDark ? const Color(0xFF4C0519) : const Color(0xFFFFF1F2);
+  Color get onErrorContainer => isDark ? const Color(0xFFFECDD3) : const Color(0xFF9F1239);
+
+  // Stitch Direct Text Style Tokens (Plus Jakarta Sans + Inter)
+  TextStyle get displayLg => GoogleFonts.plusJakartaSans(
+        color: primaryText,
+        fontSize: 36.0,
+        height: 44.0 / 36.0,
+        letterSpacing: -0.7,
+        fontWeight: FontWeight.w700,
+      );
+  TextStyle get displayLgMobile => GoogleFonts.plusJakartaSans(
+        color: primaryText,
+        fontSize: 26.0,
+        height: 32.0 / 26.0,
+        letterSpacing: -0.4,
+        fontWeight: FontWeight.w700,
+      );
+  TextStyle get headlineLg => GoogleFonts.plusJakartaSans(
+        color: primaryText,
+        fontSize: 24.0,
+        height: 32.0 / 24.0,
+        letterSpacing: -0.3,
+        fontWeight: FontWeight.w700,
+      );
+  TextStyle get headlineMd => GoogleFonts.plusJakartaSans(
+        color: primaryText,
+        fontSize: 20.0,
+        height: 28.0 / 20.0,
+        letterSpacing: -0.2,
+        fontWeight: FontWeight.w600,
+      );
+  TextStyle get titleMd => GoogleFonts.plusJakartaSans(
+        color: primaryText,
+        fontSize: 16.0,
+        height: 24.0 / 16.0,
+        letterSpacing: -0.1,
+        fontWeight: FontWeight.w600,
+      );
+  TextStyle get bodyLg => GoogleFonts.inter(
+        color: primaryText,
+        fontSize: 16.0,
+        height: 24.0 / 16.0,
+        fontWeight: FontWeight.w400,
+      );
+  TextStyle get bodyMd => GoogleFonts.inter(
+        color: primaryText,
+        fontSize: 14.0,
+        height: 20.0 / 14.0,
+        fontWeight: FontWeight.w400,
+      );
+  TextStyle get bodySm => GoogleFonts.inter(
+        color: secondaryText,
+        fontSize: 13.0,
+        height: 18.0 / 13.0,
+        fontWeight: FontWeight.w400,
+      );
+  TextStyle get labelLg => GoogleFonts.plusJakartaSans(
+        color: primaryText,
+        fontSize: 14.0,
+        height: 20.0 / 14.0,
+        fontWeight: FontWeight.w600,
+      );
+  TextStyle get labelMd => GoogleFonts.plusJakartaSans(
+        color: primaryText,
+        fontSize: 12.0,
+        height: 16.0 / 12.0,
+        letterSpacing: 0.1,
+        fontWeight: FontWeight.w600,
+      );
+  TextStyle get labelSm => GoogleFonts.plusJakartaSans(
+        color: secondaryText,
+        fontSize: 12.0,
+        height: 14.0 / 12.0,
+        letterSpacing: 0.2,
+        fontWeight: FontWeight.w600,
+      );
+  TextStyle get metricLg => GoogleFonts.plusJakartaSans(
+        color: primaryText,
+        fontSize: 24.0,
+        height: 30.0 / 24.0,
+        letterSpacing: -0.3,
+        fontWeight: FontWeight.w700,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
 
   FFDesignTokens get designToken => FFDesignTokens(this);
 
@@ -149,22 +256,22 @@ class LightModeTheme extends FlutterFlowTheme {
   @Deprecated('Use tertiary instead')
   Color get tertiaryColor => tertiary;
 
-  late Color primary = const Color(0xFF0165FC);
-  late Color secondary = const Color(0xFF25A7A7);
-  late Color tertiary = const Color(0xFFEE8B60);
-  late Color alternate = const Color(0xFFE0E3E7);
-  late Color primaryText = const Color(0xFF000000);
-  late Color secondaryText = const Color(0xFF57636C);
-  late Color primaryBackground = const Color(0xFFFFFFFF);
+  late Color primary = const Color(0xFF0369A1);
+  late Color secondary = const Color(0xFF0F766E);
+  late Color tertiary = const Color(0xFFD97706);
+  late Color alternate = const Color(0xFFE2E8F0);
+  late Color primaryText = const Color(0xFF0F172A);
+  late Color secondaryText = const Color(0xFF475569);
+  late Color primaryBackground = const Color(0xFFF8FAFC);
   late Color secondaryBackground = const Color(0xFFFFFFFF);
-  late Color accent1 = const Color(0x4C4B39EF);
-  late Color accent2 = const Color(0x4D39D2C0);
-  late Color accent3 = const Color(0x4DEE8B60);
-  late Color accent4 = const Color(0xCCFFFFFF);
-  late Color success = const Color(0xFF249689);
-  late Color warning = const Color(0xFFF9CF58);
-  late Color error = const Color(0xFFFF5963);
-  late Color info = const Color(0xFFFFFFFF);
+  late Color accent1 = const Color(0xFFE7F2FF);
+  late Color accent2 = const Color(0xFFD8F5F1);
+  late Color accent3 = const Color(0xFFFFFBEB);
+  late Color accent4 = const Color(0xFFF1F5F9);
+  late Color success = const Color(0xFF059669);
+  late Color warning = const Color(0xFFD97706);
+  late Color error = const Color(0xFFE11D48);
+  late Color info = const Color(0xFF0284C7);
 }
 
 abstract class Typography {
@@ -220,110 +327,121 @@ class ThemeTypography extends Typography {
 
   final FlutterFlowTheme theme;
 
-  String get displayLargeFamily => 'Mooli';
+  String get displayLargeFamily => 'Plus Jakarta Sans';
   bool get displayLargeIsCustom => false;
-  TextStyle get displayLarge => GoogleFonts.mooli(
+  TextStyle get displayLarge => GoogleFonts.plusJakartaSans(
         color: theme.primaryText,
-        fontWeight: FontWeight.w600,
-        fontSize: 64.0,
-      );
-  String get displayMediumFamily => 'Mooli';
-  bool get displayMediumIsCustom => false;
-  TextStyle get displayMedium => GoogleFonts.mooli(
-        color: theme.primaryText,
-        fontWeight: FontWeight.w600,
-        fontSize: 44.0,
-      );
-  String get displaySmallFamily => 'Mooli';
-  bool get displaySmallIsCustom => false;
-  TextStyle get displaySmall => GoogleFonts.mooli(
-        color: theme.primaryText,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         fontSize: 36.0,
+        letterSpacing: -0.7,
+        height: 44.0 / 36.0,
       );
-  String get headlineLargeFamily => 'Mooli';
+  String get displayMediumFamily => 'Plus Jakarta Sans';
+  bool get displayMediumIsCustom => false;
+  TextStyle get displayMedium => GoogleFonts.plusJakartaSans(
+        color: theme.primaryText,
+        fontWeight: FontWeight.w700,
+        fontSize: 30.0,
+        letterSpacing: -0.5,
+      );
+  String get displaySmallFamily => 'Plus Jakarta Sans';
+  bool get displaySmallIsCustom => false;
+  TextStyle get displaySmall => GoogleFonts.plusJakartaSans(
+        color: theme.primaryText,
+        fontWeight: FontWeight.w700,
+        fontSize: 26.0,
+        letterSpacing: -0.4,
+      );
+  String get headlineLargeFamily => 'Plus Jakarta Sans';
   bool get headlineLargeIsCustom => false;
-  TextStyle get headlineLarge => GoogleFonts.mooli(
+  TextStyle get headlineLarge => GoogleFonts.plusJakartaSans(
         color: theme.primaryText,
-        fontWeight: FontWeight.w600,
-        fontSize: 32.0,
-      );
-  String get headlineMediumFamily => 'Mooli';
-  bool get headlineMediumIsCustom => false;
-  TextStyle get headlineMedium => GoogleFonts.mooli(
-        color: theme.primaryText,
-        fontWeight: FontWeight.w600,
-        fontSize: 28.0,
-      );
-  String get headlineSmallFamily => 'Mooli';
-  bool get headlineSmallIsCustom => false;
-  TextStyle get headlineSmall => GoogleFonts.mooli(
-        color: theme.primaryText,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         fontSize: 24.0,
+        letterSpacing: -0.3,
       );
-  String get titleLargeFamily => 'Mooli';
-  bool get titleLargeIsCustom => false;
-  TextStyle get titleLarge => GoogleFonts.mooli(
+  String get headlineMediumFamily => 'Plus Jakarta Sans';
+  bool get headlineMediumIsCustom => false;
+  TextStyle get headlineMedium => GoogleFonts.plusJakartaSans(
         color: theme.primaryText,
         fontWeight: FontWeight.w600,
         fontSize: 20.0,
+        letterSpacing: -0.2,
       );
-  String get titleMediumFamily => 'Mooli';
-  bool get titleMediumIsCustom => false;
-  TextStyle get titleMedium => GoogleFonts.mooli(
+  String get headlineSmallFamily => 'Plus Jakarta Sans';
+  bool get headlineSmallIsCustom => false;
+  TextStyle get headlineSmall => GoogleFonts.plusJakartaSans(
         color: theme.primaryText,
         fontWeight: FontWeight.w600,
         fontSize: 18.0,
+        letterSpacing: -0.15,
       );
-  String get titleSmallFamily => 'Mooli';
-  bool get titleSmallIsCustom => false;
-  TextStyle get titleSmall => GoogleFonts.mooli(
+  String get titleLargeFamily => 'Plus Jakarta Sans';
+  bool get titleLargeIsCustom => false;
+  TextStyle get titleLarge => GoogleFonts.plusJakartaSans(
+        color: theme.primaryText,
+        fontWeight: FontWeight.w600,
+        fontSize: 18.0,
+        letterSpacing: -0.1,
+      );
+  String get titleMediumFamily => 'Plus Jakarta Sans';
+  bool get titleMediumIsCustom => false;
+  TextStyle get titleMedium => GoogleFonts.plusJakartaSans(
         color: theme.primaryText,
         fontWeight: FontWeight.w600,
         fontSize: 16.0,
+        letterSpacing: -0.1,
       );
-  String get labelLargeFamily => 'Mooli';
+  String get titleSmallFamily => 'Plus Jakarta Sans';
+  bool get titleSmallIsCustom => false;
+  TextStyle get titleSmall => GoogleFonts.plusJakartaSans(
+        color: theme.primaryText,
+        fontWeight: FontWeight.w600,
+        fontSize: 14.0,
+      );
+  String get labelLargeFamily => 'Plus Jakarta Sans';
   bool get labelLargeIsCustom => false;
-  TextStyle get labelLarge => GoogleFonts.mooli(
-        color: theme.secondaryText,
-        fontWeight: FontWeight.normal,
-        fontSize: 16.0,
+  TextStyle get labelLarge => GoogleFonts.plusJakartaSans(
+        color: theme.primaryText,
+        fontWeight: FontWeight.w600,
+        fontSize: 14.0,
       );
-  String get labelMediumFamily => 'Mooli';
+  String get labelMediumFamily => 'Plus Jakarta Sans';
   bool get labelMediumIsCustom => false;
-  TextStyle get labelMedium => GoogleFonts.mooli(
+  TextStyle get labelMedium => GoogleFonts.plusJakartaSans(
         color: theme.secondaryText,
-        fontWeight: FontWeight.normal,
-        fontSize: 14.0,
-      );
-  String get labelSmallFamily => 'Mooli';
-  bool get labelSmallIsCustom => false;
-  TextStyle get labelSmall => GoogleFonts.mooli(
-        color: theme.secondaryText,
-        fontWeight: FontWeight.normal,
+        fontWeight: FontWeight.w600,
         fontSize: 12.0,
+        letterSpacing: 0.1,
       );
-  String get bodyLargeFamily => 'Mooli';
+  String get labelSmallFamily => 'Plus Jakarta Sans';
+  bool get labelSmallIsCustom => false;
+  TextStyle get labelSmall => GoogleFonts.plusJakartaSans(
+        color: theme.secondaryText,
+        fontWeight: FontWeight.w600,
+        fontSize: 12.0,
+        letterSpacing: 0.2,
+      );
+  String get bodyLargeFamily => 'Inter';
   bool get bodyLargeIsCustom => false;
-  TextStyle get bodyLarge => GoogleFonts.mooli(
+  TextStyle get bodyLarge => GoogleFonts.inter(
         color: theme.primaryText,
-        fontWeight: FontWeight.normal,
+        fontWeight: FontWeight.w400,
         fontSize: 16.0,
       );
-  String get bodyMediumFamily => 'Mooli';
+  String get bodyMediumFamily => 'Inter';
   bool get bodyMediumIsCustom => false;
-  TextStyle get bodyMedium => GoogleFonts.mooli(
+  TextStyle get bodyMedium => GoogleFonts.inter(
         color: theme.primaryText,
-        fontWeight: FontWeight.normal,
+        fontWeight: FontWeight.w400,
         fontSize: 14.0,
       );
-  String get bodySmallFamily => 'Mooli';
+  String get bodySmallFamily => 'Inter';
   bool get bodySmallIsCustom => false;
-  TextStyle get bodySmall => GoogleFonts.mooli(
-        color: theme.primaryText,
-        fontWeight: FontWeight.normal,
-        fontSize: 12.0,
+  TextStyle get bodySmall => GoogleFonts.inter(
+        color: theme.secondaryText,
+        fontWeight: FontWeight.w400,
+        fontSize: 13.0,
       );
 }
 
@@ -335,22 +453,22 @@ class DarkModeTheme extends FlutterFlowTheme {
   @Deprecated('Use tertiary instead')
   Color get tertiaryColor => tertiary;
 
-  late Color primary = const Color(0xFF4B39EF);
-  late Color secondary = const Color(0xFF39D2C0);
-  late Color tertiary = const Color(0xFFEE8B60);
-  late Color alternate = const Color(0xFF262D34);
-  late Color primaryText = const Color(0xFFFFFFFF);
-  late Color secondaryText = const Color(0xFF95A1AC);
-  late Color primaryBackground = const Color(0xFF1D2428);
-  late Color secondaryBackground = const Color(0xFF14181B);
-  late Color accent1 = const Color(0x4C4B39EF);
-  late Color accent2 = const Color(0x4D39D2C0);
-  late Color accent3 = const Color(0x4DEE8B60);
-  late Color accent4 = const Color(0xB2262D34);
-  late Color success = const Color(0xFF249689);
-  late Color warning = const Color(0xFFF9CF58);
-  late Color error = const Color(0xFFFF5963);
-  late Color info = const Color(0xFFFFFFFF);
+  late Color primary = const Color(0xFF38BDF8);
+  late Color secondary = const Color(0xFF2DD4BF);
+  late Color tertiary = const Color(0xFFF59E0B);
+  late Color alternate = const Color(0xFF334155);
+  late Color primaryText = const Color(0xFFF8FAFC);
+  late Color secondaryText = const Color(0xFF9FACBF);
+  late Color primaryBackground = const Color(0xFF0F172A);
+  late Color secondaryBackground = const Color(0xFF1E293B);
+  late Color accent1 = const Color(0xFF0C4A6E);
+  late Color accent2 = const Color(0xFF115E59);
+  late Color accent3 = const Color(0xFF451A03);
+  late Color accent4 = const Color(0xFF334155);
+  late Color success = const Color(0xFF10B981);
+  late Color warning = const Color(0xFFF59E0B);
+  late Color error = const Color(0xFFFB7185);
+  late Color info = const Color(0xFF38BDF8);
 }
 
 class FFDesignTokens {
@@ -368,38 +486,42 @@ class FFSpacing {
   double get md => 16.0;
   double get lg => 24.0;
   double get xl => 32.0;
+  double get section => 40.0;
 }
 
 class FFRadius {
   const FFRadius();
-  double get sm => 8.0;
-  double get md => 16.0;
-  double get lg => 24.0;
+  double get sm => 6.0;
+  double get base => 8.0;
+  double get md => 12.0;
+  double get lg => 16.0;
+  double get xl => 20.0;
   double get full => 9999.0;
 }
 
 class FFShadows {
   const FFShadows(this.theme);
   final FlutterFlowTheme theme;
-  BoxShadow get sm => const BoxShadow(
-      blurRadius: 3.0,
-      color: Color(0x1A000000),
-      offset: Offset(0.0, 1.0),
+  // Stitch flat aesthetic: ultra-subtle optional elevation only for overlays/modals
+  BoxShadow get sm => BoxShadow(
+      blurRadius: 2.0,
+      color: Colors.black.withValues(alpha: theme.isDark ? 0.16 : 0.04),
+      offset: const Offset(0.0, 1.0),
       spreadRadius: 0.0);
-  BoxShadow get md => const BoxShadow(
-      blurRadius: 6.0,
-      color: Color(0x1A000000),
-      offset: Offset(0.0, 3.0),
+  BoxShadow get md => BoxShadow(
+      blurRadius: 8.0,
+      color: Colors.black.withValues(alpha: theme.isDark ? 0.24 : 0.06),
+      offset: const Offset(0.0, 2.0),
       spreadRadius: 0.0);
-  BoxShadow get lg => const BoxShadow(
-      blurRadius: 15.0,
-      color: Color(0x1A000000),
-      offset: Offset(0.0, 8.0),
+  BoxShadow get lg => BoxShadow(
+      blurRadius: 16.0,
+      color: Colors.black.withValues(alpha: theme.isDark ? 0.32 : 0.08),
+      offset: const Offset(0.0, 6.0),
       spreadRadius: 0.0);
-  BoxShadow get xl => const BoxShadow(
-      blurRadius: 25.0,
-      color: Color(0x1A000000),
-      offset: Offset(0.0, 16.0),
+  BoxShadow get xl => BoxShadow(
+      blurRadius: 24.0,
+      color: Colors.black.withValues(alpha: theme.isDark ? 0.40 : 0.12),
+      offset: const Offset(0.0, 12.0),
       spreadRadius: 0.0);
 }
 

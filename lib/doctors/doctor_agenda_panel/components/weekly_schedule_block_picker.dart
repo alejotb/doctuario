@@ -219,7 +219,7 @@ class _WeeklyScheduleBlockPickerState extends State<WeeklyScheduleBlockPicker> {
                 Expanded(
                   child: Text(
                     rangoTexto,
-                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText),
+                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText),
                   ),
                 ),
                 TextButton(

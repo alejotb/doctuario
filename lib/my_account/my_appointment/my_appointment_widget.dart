@@ -107,7 +107,7 @@ class _MyAppointmentWidgetState extends State<MyAppointmentWidget>
         ),
         title: Text(
           isEs ? 'Mis Citas' : 'My Appointments',
-          style: GoogleFonts.mooli(
+          style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.bold,
             fontSize: 19,
             color: theme.primaryText,
@@ -125,7 +125,7 @@ class _MyAppointmentWidgetState extends State<MyAppointmentWidget>
               labelColor: theme.primary,
               unselectedLabelColor: theme.secondaryText,
               indicatorColor: theme.primary,
-              labelStyle: GoogleFonts.mooli(
+              labelStyle: GoogleFonts.plusJakartaSans(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
               ),
@@ -170,7 +170,7 @@ class _MyAppointmentWidgetState extends State<MyAppointmentWidget>
             Center(
               child: Text(
                 isEs ? 'No hay citas en esta sección.' : 'No appointments in this section.',
-                style: GoogleFonts.mooli(fontSize: 14, color: Colors.grey.shade600),
+                style: GoogleFonts.plusJakartaSans(fontSize: 14, color: Colors.grey.shade600),
               ),
             ),
           ],
@@ -246,7 +246,7 @@ class _MyAppointmentWidgetState extends State<MyAppointmentWidget>
                         children: [
                           Text(
                             c.doctorName,
-                            style: GoogleFonts.mooli(
+                            style: GoogleFonts.plusJakartaSans(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
                               color: theme.primaryText,

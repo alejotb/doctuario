@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/i18n_service.dart';
 
 /// Componente modular: Pestaña de Consultas y Citas médicas pasadas y programadas.
 class PatientConsultasTab extends StatelessWidget {
@@ -17,25 +17,23 @@ class PatientConsultasTab extends StatelessWidget {
     required this.doctoresMap,
   });
 
-  Widget _buildVitalMini(IconData icon, String valor, String label) {
+  Widget _buildVitalMini(
+      FlutterFlowTheme theme, IconData icon, String valor, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: theme.surfaceVariant,
         borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: theme.borderColor),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: const Color(0xFF0284C7)),
+          Icon(icon, size: 13, color: theme.primary),
           const SizedBox(width: 4),
           Text(
             '$label: $valor',
-            style: const TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF334155),
-            ),
+            style: theme.labelSm.copyWith(color: theme.primaryText),
           ),
         ],
       ),
@@ -44,6 +42,9 @@ class PatientConsultasTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+
     if (citas.isEmpty) {
       return Center(
         child: Padding(
@@ -51,11 +52,14 @@ class PatientConsultasTab extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.calendar_month, size: 52, color: Colors.grey.shade400),
+              Icon(Icons.calendar_month_outlined,
+                  size: 48, color: theme.secondaryText),
               const SizedBox(height: 10),
               Text(
-                'No hay consultas registradas para este paciente.',
-                style: GoogleFonts.mooli(fontSize: 14, color: Colors.grey.shade600),
+                isEs
+                    ? 'No hay consultas registradas para este paciente.'
+                    : 'No visits recorded for this patient.',
+                style: theme.bodyMd.copyWith(color: theme.secondaryText),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -64,109 +68,111 @@ class PatientConsultasTab extends StatelessWidget {
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(14),
-      itemCount: citas.length,
-      itemBuilder: (context, index) {
-        final c = citas[index];
-        final fechaStr = c.fechaHora != null
-            ? DateFormat('dd/MM/yyyy - hh:mm a').format(c.fechaHora!)
-            : 'Sin fecha';
-        final doctor = doctoresMap[c.idDoctor];
-        final triage = triageMap[c.id];
-        final estado = c.estado ?? 'completada';
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1100),
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: citas.length,
+          itemBuilder: (context, index) {
+            final c = citas[index];
+            final fechaStr = c.fechaHora != null
+                ? DateFormat('dd/MM/yyyy · hh:mm a')
+                    .format(c.fechaHora!.toLocal())
+                : (isEs ? 'Sin fecha' : 'No date');
+            final doctor = doctoresMap[c.idDoctor];
+            final triage = triageMap[c.id];
+            final estado = c.estado ?? 'completada';
 
-        Color badgeColor = const Color(0xFF10B981);
-        String estadoTexto = 'Completada';
-        if (estado == 'programada' || estado == 'confirmada') {
-          badgeColor = const Color(0xFF0284C7);
-          estadoTexto = 'Programada';
-        } else if (estado == 'en_espera') {
-          badgeColor = const Color(0xFFF59E0B);
-          estadoTexto = 'En Sala de Espera';
-        } else if (estado == 'cancelada') {
-          badgeColor = const Color(0xFFEF4444);
-          estadoTexto = 'Cancelada';
-        }
+            Color badgeBg = theme.successContainer;
+            Color badgeFg = theme.onSuccessContainer;
+            String estadoTexto = isEs ? 'Completada' : 'Completed';
+            if (estado == 'programada' || estado == 'confirmada') {
+              badgeBg = theme.primaryContainer;
+              badgeFg = theme.onPrimaryContainer;
+              estadoTexto = isEs ? 'Confirmada' : 'Confirmed';
+            } else if (estado == 'en_espera' || estado == 'por_confirmar') {
+              badgeBg = theme.warningContainer;
+              badgeFg = theme.onWarningContainer;
+              estadoTexto = isEs ? 'En espera' : 'Waiting';
+            } else if (estado == 'cancelada') {
+              badgeBg = theme.errorContainer;
+              badgeFg = theme.onErrorContainer;
+              estadoTexto = isEs ? 'Cancelada' : 'Cancelled';
+            }
 
-        return Card(
-          elevation: 1,
-          margin: const EdgeInsets.only(bottom: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: FlutterFlowTheme.of(context).alternate),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      fechaStr,
-                      style: GoogleFonts.mooli(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: FlutterFlowTheme.of(context).primaryText,
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: badgeColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        estadoTexto,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: badgeColor,
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.cardSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: theme.borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        fechaStr,
+                        style: theme.labelLg.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                if (doctor != null)
-                  Text(
-                    'Médico: Dr(a). ${doctor.nombre}',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: FlutterFlowTheme.of(context).secondaryText,
-                    ),
-                  ),
-                if (c.motivo != null && c.motivo!.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    'Motivo: ${c.motivo}',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                  ),
-                ],
-
-                // Indicador de triaje si existe
-                if (triage != null) ...[
-                  const Divider(height: 16),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      if (triage.nivelUrgencia != null)
-                        _buildVitalMini(Icons.priority_high,
-                            triage.nivelUrgencia!, 'Urgencia'),
-                      if (triage.requiereHospital == true)
-                        _buildVitalMini(Icons.local_hospital_outlined,
-                            'Sí', 'Hospitalización'),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: badgeBg,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          estadoTexto,
+                          style: theme.labelSm.copyWith(color: badgeFg),
+                        ),
+                      ),
                     ],
                   ),
+                  if (doctor != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '${isEs ? "Médico" : "Doctor"}: Dr(a). ${doctor.nombre}',
+                      style: theme.bodySm,
+                    ),
+                  ],
+                  if (c.motivo != null && c.motivo!.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      '${isEs ? "Motivo" : "Reason"}: ${c.motivo}',
+                      style: theme.bodyMd,
+                    ),
+                  ],
+                  if (triage != null) ...[
+                    Divider(height: 20, color: theme.borderColor),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        if (triage.nivelUrgencia != null)
+                          _buildVitalMini(theme, Icons.priority_high_rounded,
+                              triage.nivelUrgencia!, isEs ? 'Urgencia' : 'Urgency'),
+                        if (triage.requiereHospital == true)
+                          _buildVitalMini(
+                              theme,
+                              Icons.local_hospital_outlined,
+                              isEs ? 'Sí' : 'Yes',
+                              isEs ? 'Hospitalización' : 'Hospitalization'),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
-            ),
-          ),
-        );
-      },
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

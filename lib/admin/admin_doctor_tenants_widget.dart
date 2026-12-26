@@ -155,7 +155,7 @@ class _AdminDoctorTenantsWidgetState extends State<AdminDoctorTenantsWidget> {
                               const SizedBox(height: 12.0),
                               Text(
                                 isEs ? 'No hay solicitudes pendientes' : 'No pending requests',
-                                style: theme.bodyMedium.override(font: GoogleFonts.mooli(), color: theme.secondaryText),
+                                style: theme.bodyMedium.override(font: GoogleFonts.plusJakartaSans(), color: theme.secondaryText),
                               ),
                             ],
                           ),
@@ -188,12 +188,12 @@ class _AdminDoctorTenantsWidgetState extends State<AdminDoctorTenantsWidget> {
                                       children: [
                                         Text(
                                           doc.nombre,
-                                          style: theme.bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), fontSize: 14.5),
+                                          style: theme.bodyMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold), fontSize: 14.5),
                                         ),
                                         const SizedBox(height: 2.0),
                                         Text(
                                           '${doc.email} • ${doc.especialidad}',
-                                          style: theme.bodySmall.override(font: GoogleFonts.mooli(), color: theme.secondaryText),
+                                          style: theme.bodySmall.override(font: GoogleFonts.plusJakartaSans(), color: theme.secondaryText),
                                         ),
                                         const SizedBox(height: 6.0),
                                         Wrap(
@@ -301,9 +301,9 @@ class _AdminDoctorTenantsWidgetState extends State<AdminDoctorTenantsWidget> {
   Widget _buildMetric({required String title, required String value, required Color color}) {
     return Column(
       children: [
-        Text(value, style: GoogleFonts.mooli(fontSize: 16.0, fontWeight: FontWeight.bold, color: color)),
+        Text(value, style: GoogleFonts.plusJakartaSans(fontSize: 16.0, fontWeight: FontWeight.bold, color: color)),
         const SizedBox(height: 2.0),
-        Text(title, style: GoogleFonts.mooli(fontSize: 11.0, color: const Color(0xFF64748B))),
+        Text(title, style: GoogleFonts.plusJakartaSans(fontSize: 11.0, color: const Color(0xFF64748B))),
       ],
     );
   }

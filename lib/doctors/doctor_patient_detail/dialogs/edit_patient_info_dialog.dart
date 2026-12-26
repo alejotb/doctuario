@@ -234,7 +234,7 @@ class _EditPatientInfoDialogState extends State<EditPatientInfoDialog> {
                       children: [
                         Text(
                           isEs ? 'Editar Datos del Paciente' : 'Edit Patient Details',
-                          style: GoogleFonts.mooli(fontSize: 17, fontWeight: FontWeight.bold, color: theme.primaryText),
+                          style: GoogleFonts.plusJakartaSans(fontSize: 17, fontWeight: FontWeight.bold, color: theme.primaryText),
                         ),
                         Text(
                           isEs

@@ -119,7 +119,10 @@ class SecretaryPatientDetailModal extends StatelessWidget {
         : (isEs ? 'Consultorio' : 'Clinic');
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: theme.borderColor),
+      ),
       backgroundColor: theme.cardSurface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Container(
@@ -129,27 +132,24 @@ class SecretaryPatientDetailModal extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 1. Cabecera con datos principales y foto
+              // 1. Cabecera plana Stitch con datos principales y foto
               Container(
                 padding: const EdgeInsets.all(20),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                decoration: BoxDecoration(
+                  color: theme.surfaceVariant.withValues(alpha: theme.isDark ? 0.55 : 0.45),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                  border: Border(bottom: BorderSide(color: theme.borderColor)),
                 ),
                 child: Row(
                   children: [
                     CircleAvatar(
-                      radius: 28,
-                      backgroundColor: const Color(0xFF0284C7),
+                      radius: 26,
+                      backgroundColor: theme.primaryContainer,
                       backgroundImage: (paciente?.fotoUrl != null && paciente!.fotoUrl!.isNotEmpty)
                           ? NetworkImage(paciente!.fotoUrl!)
                           : null,
                       child: (paciente?.fotoUrl == null || paciente!.fotoUrl!.isEmpty)
-                          ? const Icon(Icons.person, color: Colors.white, size: 32)
+                          ? Icon(Icons.person_outline_rounded, color: theme.onPrimaryContainer, size: 28)
                           : null,
                     ),
                     const SizedBox(width: 14),
@@ -160,45 +160,39 @@ class SecretaryPatientDetailModal extends StatelessWidget {
                           Row(
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: _colorEstado(estado).withValues(alpha: 0.25),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: _colorEstado(estado)),
+                                  color: _colorEstado(estado).withValues(alpha: theme.isDark ? 0.22 : 0.14),
+                                  borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  _nombreEstado(estado, isEs).toUpperCase(),
-                                  style: TextStyle(
+                                  _nombreEstado(estado, isEs),
+                                  style: theme.labelSm.copyWith(
                                     color: _colorEstado(estado),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11,
                                   ),
                                 ),
                               ),
                               if (llegadaConfirmada) ...[
                                 const SizedBox(width: 6),
-                                const Icon(Icons.check_circle, color: Color(0xFF34D399), size: 14),
+                                Icon(Icons.check_circle, color: theme.success, size: 15),
                               ],
                             ],
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 5),
                           Text(
                             paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
-                            style: GoogleFonts.mooli(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                            style: theme.headlineMd.copyWith(fontSize: 18),
                           ),
                           Text(
-                            'Dr(a). ${(doctorActual.nombre ?? (isEs ? "Médico" : "Doctor")).trim()} • $sedeNombre',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                            'Dr(a). ${(doctorActual.nombre ?? (isEs ? "Médico" : "Doctor")).trim()} · $sedeNombre',
+                            style: theme.bodySm.copyWith(color: theme.secondaryText),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                      icon: Icon(Icons.close_rounded, color: theme.secondaryText),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],
@@ -211,32 +205,36 @@ class SecretaryPatientDetailModal extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                   child: Wrap(
                     spacing: 6,
-                    runSpacing: 4,
+                    runSpacing: 6,
                     children: [
-                      if (esEmergencia) _buildPill(isEs ? '🚨 EMERGENCIA' : '🚨 EMERGENCY', Colors.red, theme.isDark),
-                      if (esEspecial) _buildPill(isEs ? '⭐ TRATO ESPECIAL / FAMILIAR' : '⭐ PRIORITY / FAMILY', Colors.amber.shade700, theme.isDark),
-                      if (esForaneo) _buildPill(isEs ? '🚗 FORÁNEO (VIAJA)' : '🚗 OUT-OF-TOWN', Colors.blue, theme.isDark),
-                      if (cita.modalidadAtencion == 'orden_llegada') _buildPill(isEs ? '📋 ORDEN DE LLEGADA' : '📋 WALK-IN ORDER', Colors.purple, theme.isDark),
+                      if (esEmergencia) _buildPill(isEs ? 'Emergencia' : 'Emergency', theme.error, theme.isDark),
+                      if (esEspecial) _buildPill(isEs ? 'Prioritario / Familiar' : 'Priority / Family', theme.warning, theme.isDark),
+                      if (esForaneo) _buildPill(isEs ? 'Foráneo' : 'Out-of-town', theme.primary, theme.isDark),
+                      if (cita.modalidadAtencion == 'orden_llegada') _buildPill(isEs ? 'Orden de llegada' : 'Walk-in', theme.secondary, theme.isDark),
                     ],
                   ),
                 ),
 
-              // 3. Bloque de Datos Personales
+              // 3. Bloque de Datos Personales (solo muestra campos disponibles)
               Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isEs ? 'Datos del Paciente' : 'Patient Information',
-                      style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText),
+                      isEs ? 'Datos del paciente' : 'Patient information',
+                      style: theme.titleMd,
                     ),
                     const SizedBox(height: 12),
-                    _buildInfoTile(theme, Icons.badge_outlined, isEs ? 'Cédula / Documento' : 'National ID', paciente?.cedula ?? (isEs ? 'No registrada' : 'Not recorded')),
+                    if (paciente?.cedula != null && paciente!.cedula!.trim().isNotEmpty)
+                      _buildInfoTile(theme, Icons.badge_outlined, isEs ? 'Cédula / Documento' : 'National ID', paciente!.cedula!.trim()),
                     _buildPhoneTile(context, theme, paciente?.telefono, isEs, sedeNombre, hora),
-                    _buildInfoTile(theme, Icons.email_outlined, isEs ? 'Correo Electrónico' : 'Email', paciente?.email ?? (isEs ? 'No registrado' : 'Not recorded')),
-                    _buildInfoTile(theme, Icons.cake_outlined, isEs ? 'Fecha de Nacimiento' : 'Birth Date', _formatFechaNacimiento(paciente?.fechaNacimiento, isEs)),
-                    _buildInfoTile(theme, Icons.location_on_outlined, isEs ? 'Ciudad de Origen' : 'City', paciente?.ciudadOrigen ?? (isEs ? 'No registrada' : 'Not recorded')),
+                    if (paciente?.email != null && paciente!.email!.trim().isNotEmpty)
+                      _buildInfoTile(theme, Icons.email_outlined, isEs ? 'Correo electrónico' : 'Email', paciente!.email!.trim()),
+                    if (paciente?.fechaNacimiento != null)
+                      _buildInfoTile(theme, Icons.cake_outlined, isEs ? 'Fecha de nacimiento' : 'Birth date', _formatFechaNacimiento(paciente?.fechaNacimiento, isEs)),
+                    if (paciente?.ciudadOrigen != null && paciente!.ciudadOrigen!.trim().isNotEmpty)
+                      _buildInfoTile(theme, Icons.location_on_outlined, isEs ? 'Ciudad de origen' : 'City', paciente!.ciudadOrigen!.trim()),
 
                     const SizedBox(height: 14),
                     Divider(color: theme.borderColor),
@@ -244,12 +242,12 @@ class SecretaryPatientDetailModal extends StatelessWidget {
 
                     // 4. Datos de la Cita
                     Text(
-                      isEs ? 'Detalle de la Cita' : 'Appointment Details',
-                      style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: theme.primaryText),
+                      isEs ? 'Detalle de la cita' : 'Appointment details',
+                      style: theme.titleMd,
                     ),
                     const SizedBox(height: 12),
-                    _buildInfoTile(theme, Icons.calendar_today_outlined, isEs ? 'Fecha y Hora' : 'Date & Time', '$fechaStr • $horaStr'),
-                    _buildInfoTile(theme, Icons.location_city_rounded, isEs ? 'Consultorio / Sede' : 'Clinic', sedeNombre),
+                    _buildInfoTile(theme, Icons.calendar_today_outlined, isEs ? 'Fecha y hora' : 'Date & time', '$fechaStr · $horaStr'),
+                    _buildInfoTile(theme, Icons.location_city_outlined, isEs ? 'Consultorio / Sede' : 'Clinic', sedeNombre),
                     if (cita.motivo != null && cita.motivo!.trim().isNotEmpty)
                       _buildInfoTile(theme, Icons.notes_rounded, isEs ? 'Motivo / Síntomas' : 'Reason / Symptoms', cita.motivo!.trim()),
 
@@ -492,7 +490,7 @@ class _PaymentVerificationSectionState
                   children: [
                     Text(
                       widget.isEs ? 'Comprobante de Pago' : 'Payment Receipt',
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
@@ -678,7 +676,7 @@ class _PaymentVerificationSectionState
                   const SizedBox(width: 6),
                   Text(
                     widget.isEs ? 'Comprobante de Pago' : 'Payment Proof',
-                    style: GoogleFonts.mooli(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 13.5,
                       fontWeight: FontWeight.bold,
                       color: theme.primaryText,

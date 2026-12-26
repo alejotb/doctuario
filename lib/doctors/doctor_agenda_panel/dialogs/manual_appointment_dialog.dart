@@ -541,7 +541,7 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
                   : (_esSobrecita
                       ? (isEs ? 'Sobrecitar Paciente' : 'Overbook Patient')
                       : (isEs ? 'Agendar Nueva Cita' : 'Book New Appointment')),
-              style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 16),
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 16),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -614,7 +614,7 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
                 onHoraChanged: (val) => setState(() { _horaSeleccionadaStr = val; _detectarSedePorFechaHora(_fechaCita, val); }),
                 onCrearSedeRapida: _crearSedePrincipalRapida, onIrAConfigurarSedes: _navegarAConfigurarSedes,
               ),
-              Text(widget.esEmergencia ? '3. Duración y Estudios:' : '4. Duración y Estudios Médicos:', overflow: TextOverflow.ellipsis, style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(widget.esEmergencia ? '3. Duración y Estudios:' : '4. Duración y Estudios Médicos:', overflow: TextOverflow.ellipsis, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13)),
               const SizedBox(height: 6),
               AppointmentDurationStudiesSection(
                 idDoctor: widget.idDoctor,
@@ -623,7 +623,7 @@ class _ManualAppointmentDialogState extends State<ManualAppointmentDialog> {
                 especialidadDoctor: widget.especialidadDoctor,
               ),
               const SizedBox(height: 14),
-              Text(widget.esEmergencia ? '4. Motivo de Urgencia:' : '5. Motivo de Consulta:', overflow: TextOverflow.ellipsis, style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(widget.esEmergencia ? '4. Motivo de Urgencia:' : '5. Motivo de Consulta:', overflow: TextOverflow.ellipsis, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13)),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _motivoCtrl,

@@ -266,7 +266,7 @@ class _DoctorInteractiveCalendarWidgetState
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Text('Capacidad y Horarios',
-              style: GoogleFonts.mooli(
+              style: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.bold, fontSize: 18)),
           content: SingleChildScrollView(
             child: Column(
@@ -422,7 +422,7 @@ class _DoctorInteractiveCalendarWidgetState
       appBar: AppBar(
         title: Text(
           'Calendario y Bloques de Consulta',
-          style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 18),
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         backgroundColor: FlutterFlowTheme.of(context).secondaryBackground,
         foregroundColor: FlutterFlowTheme.of(context).primaryText,
@@ -619,7 +619,7 @@ class _DoctorInteractiveCalendarWidgetState
                               ),
                               title: Text(
                                 paciente?.nombre ?? 'Paciente',
-                                style: GoogleFonts.mooli(
+                                style: GoogleFonts.plusJakartaSans(
                                     fontWeight: FontWeight.bold, fontSize: 15),
                               ),
                               subtitle: Text(

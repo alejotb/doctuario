@@ -58,7 +58,7 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
             Expanded(
               child: Text(
                 isEs ? '2. Sede de Atención:' : '2. Clinic Location:',
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                   color: theme.primaryText,
@@ -85,7 +85,7 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       isEs ? 'Sugerida' : 'Suggested',
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 10.5,
                         fontWeight: FontWeight.bold,
                         color: suggestedBlue,
@@ -246,7 +246,7 @@ class AppointmentVenueDatetimeSection extends StatelessWidget {
         if (!esEmergencia) ...[
           Text(
             isEs ? '3. Fecha y Hora de la Cita:' : '3. Appointment Date & Time:',
-            style: GoogleFonts.mooli(
+            style: GoogleFonts.plusJakartaSans(
               fontWeight: FontWeight.bold,
               fontSize: 13,
               color: theme.primaryText,

@@ -311,7 +311,7 @@ class _MapLocationPickerDialogState extends State<MapLocationPickerDialog> {
                       const SizedBox(width: 8),
                       Text(
                         'Ubicación del Consultorio',
-                        style: GoogleFonts.mooli(
+                        style: GoogleFonts.plusJakartaSans(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: theme.primaryText,
@@ -613,7 +613,7 @@ class _MapLocationPickerDialogState extends State<MapLocationPickerDialog> {
                     const SizedBox(width: 6),
                     Text(
                       'Dirección Detectada (puedes ajustarla):',
-                      style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold),
+                      style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                     if (_geocodificandoInverso) ...[
                       const SizedBox(width: 8),
@@ -660,7 +660,7 @@ class _MapLocationPickerDialogState extends State<MapLocationPickerDialog> {
                     icon: const Icon(Icons.check, color: Colors.white),
                     label: Text(
                       'Usar esta Dirección y Coordenadas',
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                         fontSize: 14,

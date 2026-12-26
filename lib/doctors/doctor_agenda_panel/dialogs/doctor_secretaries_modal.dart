@@ -204,7 +204,7 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
                       children: [
                         Text(
                           isEs ? 'Mis Secretarias' : 'My Secretaries',
-                          style: GoogleFonts.mooli(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                             color: theme.primaryText,
@@ -243,7 +243,7 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
                   // Lista de secretarias vinculadas
                   Text(
                     '${isEs ? "Secretarias Asignadas" : "Assigned Secretaries"} (${_secretarias.length})',
-                    style: GoogleFonts.mooli(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                       color: theme.primaryText,
@@ -294,7 +294,7 @@ class _DoctorSecretariesModalState extends State<DoctorSecretariesModal> {
                 const SizedBox(width: 8),
                 Text(
                   isEs ? 'Vincular o Invitar Asistente' : 'Link or Invite Assistant',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: theme.primaryText,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/services/emergency_appointment_service.dart';
@@ -58,25 +57,25 @@ class SecretaryPatientQueueCard extends StatelessWidget {
         (cita.llegadaConfirmada ?? false) || estadoValido == 'en_espera';
     final horaLlegada = cita.horaLlegada;
     final esPorConfirmar = estadoValido == 'por_confirmar';
-    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
-    final tealFg = theme.isDark ? const Color(0xFF2DD4BF) : Colors.teal.shade800;
 
-    return Card(
-      color: theme.cardSurface,
-      elevation: 2,
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(12),
-        side: esEmergencia
-            ? const BorderSide(color: Colors.red, width: 2)
-            : esPorConfirmar
-                ? const BorderSide(color: Color(0xFFF59E0B), width: 1.5)
-                : llegadaConfirmada && estadoValido != 'completada'
-                    ? const BorderSide(color: Colors.teal, width: 1.5)
-                    : BorderSide(color: theme.borderColor),
+        border: Border.all(
+          color: esEmergencia
+              ? theme.error
+              : esPorConfirmar
+                  ? theme.warning
+                  : llegadaConfirmada && estadoValido != 'completada'
+                      ? theme.secondary
+                      : theme.borderColor,
+          width: esEmergencia ? 1.8 : 1.0,
+        ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12.0),
+        padding: const EdgeInsets.all(14.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -85,61 +84,93 @@ class SecretaryPatientQueueCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: Text(
-                    cita.turnoNumero != null
-                        ? '${isEs ? "Turno" : "Turn"} #${cita.turnoNumero} • $horaStr'
-                        : '⏰ $horaStr',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: esEmergencia
-                          ? Colors.red
-                          : esPorConfirmar
-                              ? amberFg
-                              : tealFg,
-                      fontSize: 13.5,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 16,
+                        color: esEmergencia
+                            ? theme.error
+                            : esPorConfirmar
+                                ? theme.warning
+                                : theme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          cita.turnoNumero != null
+                              ? '${isEs ? "Turno" : "Turn"} #${cita.turnoNumero} · $horaStr'
+                              : horaStr,
+                          style: theme.labelLg.copyWith(
+                            color: esEmergencia
+                                ? theme.error
+                                : esPorConfirmar
+                                    ? theme.onWarningContainer
+                                    : theme.primary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                DropdownButton<String>(
-                  value: estadoValido,
-                  dropdownColor: theme.cardSurface,
-                  underline: const SizedBox(),
-                  items: [
-                    DropdownMenuItem(
-                      value: 'por_confirmar',
-                      child: Text(isEs ? '⏳ Por Confirmar' : '⏳ Pending', style: TextStyle(color: amberFg, fontWeight: FontWeight.bold)),
+                Container(
+                  height: 34,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: theme.surfaceVariant.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: theme.borderColor),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: estadoValido,
+                      dropdownColor: theme.cardSurface,
+                      isDense: true,
+                      style: theme.labelMd,
+                      items: [
+                        DropdownMenuItem(
+                          value: 'por_confirmar',
+                          child: Text(isEs ? 'Por confirmar' : 'Pending',
+                              style: theme.labelMd.copyWith(color: theme.warning)),
+                        ),
+                        DropdownMenuItem(
+                          value: 'confirmada',
+                          child: Text(isEs ? 'Confirmada' : 'Confirmed',
+                              style: theme.labelMd.copyWith(color: theme.success)),
+                        ),
+                        DropdownMenuItem(
+                          value: 'solicitada',
+                          child: Text(isEs ? 'Solicitada' : 'Requested', style: theme.labelMd),
+                        ),
+                        DropdownMenuItem(
+                          value: 'en_espera',
+                          child: Text(isEs ? 'En sala de espera' : 'Waiting room',
+                              style: theme.labelMd.copyWith(color: theme.secondary)),
+                        ),
+                        DropdownMenuItem(
+                          value: 'en_consulta',
+                          child: Text(isEs ? 'En consultorio' : 'In consultation',
+                              style: theme.labelMd.copyWith(color: theme.primary)),
+                        ),
+                        DropdownMenuItem(
+                          value: 'completada',
+                          child: Text(isEs ? 'Atendido' : 'Completed', style: theme.labelMd),
+                        ),
+                        DropdownMenuItem(
+                          value: 'cancelada',
+                          child: Text(isEs ? 'Cancelada' : 'Cancelled',
+                              style: theme.labelMd.copyWith(color: theme.error)),
+                        ),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          onCambiarEstado(cita, val);
+                        }
+                      },
                     ),
-                    DropdownMenuItem(
-                      value: 'confirmada',
-                      child: Text(isEs ? '✅ Confirmada' : '✅ Confirmed', style: const TextStyle(color: Color(0xFF059669), fontWeight: FontWeight.bold)),
-                    ),
-                    DropdownMenuItem(
-                      value: 'solicitada',
-                      child: Text(isEs ? 'Solicitada' : 'Requested'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'en_espera',
-                      child: Text(isEs ? 'En Sala de Espera' : 'Waiting Room'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'en_consulta',
-                      child: Text(isEs ? 'En Consultorio' : 'In Consultation'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'completada',
-                      child: Text(isEs ? 'Atendido' : 'Completed'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'cancelada',
-                      child: Text(isEs ? 'Cancelada' : 'Cancelled'),
-                    ),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) {
-                      onCambiarEstado(cita, val);
-                    }
-                  },
+                  ),
                 ),
               ],
             ),
@@ -147,91 +178,112 @@ class SecretaryPatientQueueCard extends StatelessWidget {
             // Banner destacado para citas que requieren confirmación
             if (esPorConfirmar) ...[
               Container(
-                margin: const EdgeInsets.symmetric(vertical: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                margin: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF59E0B).withValues(alpha: theme.isDark ? 0.16 : 0.12),
+                  color: theme.warningContainer,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.45)),
+                  border: Border.all(color: theme.warning.withValues(alpha: 0.35)),
                 ),
-                child: Row(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Icon(Icons.info_outline, size: 18, color: amberFg),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        isEs
-                            ? 'Cita pedida por paciente online. ¿Confirmar lugar en agenda?'
-                            : 'Appointment requested online. Confirm spot in schedule?',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: amberFg),
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.info_outline_rounded, size: 17, color: theme.onWarningContainer),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            isEs
+                                ? 'Cita pedida online. ¿Confirmar lugar en agenda?'
+                                : 'Requested online. Confirm spot in schedule?',
+                            style: theme.labelMd.copyWith(color: theme.onWarningContainer),
+                          ),
+                        ),
+                      ],
                     ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF059669),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        minimumSize: const Size(0, 30),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                      ),
-                      onPressed: () => onCambiarEstado(cita, 'confirmada'),
-                      child: Text(isEs ? 'Aprobar' : 'Approve', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                    ),
-                    const SizedBox(width: 6),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFDC2626),
-                        side: BorderSide(color: const Color(0xFFDC2626).withValues(alpha: 0.45)),
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        minimumSize: const Size(0, 30),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                      ),
-                      onPressed: () => onCambiarEstado(cita, 'cancelada'),
-                      child: Text(isEs ? 'Rechazar' : 'Reject', style: const TextStyle(fontSize: 11)),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: theme.success,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            minimumSize: const Size(0, 32),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          onPressed: () => onCambiarEstado(cita, 'confirmada'),
+                          child: Text(isEs ? 'Confirmar' : 'Approve',
+                              style: theme.labelSm.copyWith(color: Colors.white)),
+                        ),
+                        const SizedBox(width: 6),
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: theme.error,
+                            side: BorderSide(color: theme.error.withValues(alpha: 0.45)),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            minimumSize: const Size(0, 32),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          onPressed: () => onCambiarEstado(cita, 'cancelada'),
+                          child: Text(isEs ? 'Rechazar' : 'Reject',
+                              style: theme.labelSm.copyWith(color: theme.error)),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ],
 
+            const SizedBox(height: 8),
+
             // Nombre del Paciente
             Text(
               paciente?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
-              style: GoogleFonts.mooli(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: theme.primaryText,
-              ),
+              style: theme.titleMd,
             ),
             const SizedBox(height: 6),
 
-            // Insignias y etiquetas de estado
+            // Insignias y etiquetas de estado semánticas
             Wrap(
               spacing: 6,
-              runSpacing: 4,
+              runSpacing: 6,
               children: [
-                if (esPorConfirmar) _badge(isEs ? '⏳ POR CONFIRMAR' : '⏳ PENDING', amberFg, theme.isDark),
-                if (estadoValido == 'confirmada') _badge(isEs ? '✅ CONFIRMADA' : '✅ CONFIRMED', const Color(0xFF059669), theme.isDark),
+                if (esPorConfirmar)
+                  _badge(isEs ? 'Por confirmar' : 'Pending', theme.warningContainer, theme.onWarningContainer),
+                if (estadoValido == 'confirmada')
+                  _badge(isEs ? 'Confirmada' : 'Confirmed', theme.successContainer, theme.onSuccessContainer),
                 if (llegadaConfirmada && estadoValido != 'completada')
                   _badge(
                     horaLlegada != null
                         ? (isEs
-                            ? '🟢 EN SALA (${horaLlegada.hour.toString().padLeft(2, '0')}:${horaLlegada.minute.toString().padLeft(2, '0')})'
-                            : '🟢 WAITING (${horaLlegada.hour.toString().padLeft(2, '0')}:${horaLlegada.minute.toString().padLeft(2, '0')})')
-                        : (isEs ? '🟢 EN SALA DE ESPERA' : '🟢 IN WAITING ROOM'),
-                    Colors.teal,
-                    theme.isDark,
+                            ? 'En sala (${horaLlegada.hour.toString().padLeft(2, '0')}:${horaLlegada.minute.toString().padLeft(2, '0')})'
+                            : 'Waiting (${horaLlegada.hour.toString().padLeft(2, '0')}:${horaLlegada.minute.toString().padLeft(2, '0')})')
+                        : (isEs ? 'En sala de espera' : 'In waiting room'),
+                    theme.secondaryContainer,
+                    theme.onSecondaryContainer,
                   ),
-                if (esEmergencia) _badge(isEs ? '🚨 EMERGENCIA' : '🚨 EMERGENCY', Colors.red, theme.isDark),
-                if (esEspecial) _badge(isEs ? '⭐ ESPECIAL' : '⭐ PRIORITY', Colors.amber, theme.isDark),
-                if (esForaneo) _badge(isEs ? '🚗 FORÁNEO' : '🚗 OUT-OF-TOWN', Colors.blue, theme.isDark),
+                if (esEmergencia)
+                  _badge(isEs ? 'Emergencia' : 'Emergency', theme.errorContainer, theme.onErrorContainer),
+                if (esEspecial)
+                  _badge(isEs ? 'Prioritario' : 'Priority', theme.warningContainer, theme.onWarningContainer),
+                if (esForaneo)
+                  _badge(isEs ? 'Foráneo' : 'Out-of-town', theme.infoContainer, theme.onInfoContainer),
                 if (cita.modalidadAtencion == 'orden_llegada')
-                  _badge(isEs ? '📋 ORDEN LLEGADA' : '📋 WALK-IN', Colors.purple, theme.isDark),
+                  _badge(isEs ? 'Orden de llegada' : 'Walk-in', theme.primaryContainer, theme.onPrimaryContainer),
               ],
             ),
+
             if ((cita.tipoExoneracion != null && cita.tipoExoneracion != 'ninguno') ||
                 (paciente?.tipoExoneracion != null && paciente?.tipoExoneracion != 'ninguno')) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Builder(builder: (_) {
                 final tipo = (cita.tipoExoneracion != null && cita.tipoExoneracion != 'ninguno')
                     ? cita.tipoExoneracion!
@@ -243,45 +295,49 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                 String textoExo;
                 if (tipo == 'exonerado' || (tipo == 'porcentaje' && (monto ?? 0) >= 100)) {
                   textoExo = isEs
-                      ? '💚 PACIENTE EXONERADO POR EL MÉDICO (Sin cobro de consulta)'
-                      : '💚 FEE WAIVED BY DOCTOR (No consultation charge)';
+                      ? 'Paciente exonerado por el médico (Sin cobro de consulta)'
+                      : 'Fee waived by doctor (No consultation charge)';
                 } else if (tipo == 'porcentaje' && monto != null) {
                   textoExo = isEs
-                      ? '💲 DESCUENTO AUTORIZADO: ${monto.toStringAsFixed(0)}% sobre tarifa'
-                      : '💲 AUTHORIZED DISCOUNT: ${monto.toStringAsFixed(0)}% off fee';
+                      ? 'Descuento autorizado: ${monto.toStringAsFixed(0)}% sobre tarifa'
+                      : 'Authorized discount: ${monto.toStringAsFixed(0)}% off fee';
                 } else if (tipo == 'monto_fijo' && monto != null) {
                   textoExo = isEs
-                      ? '💲 MONTO ESPECIAL AUTORIZADO: \$${monto.toStringAsFixed(2)}'
-                      : '💲 SPECIAL FEE AUTHORIZED: \$${monto.toStringAsFixed(2)}';
+                      ? 'Monto especial autorizado: \$${monto.toStringAsFixed(2)}'
+                      : 'Special fee authorized: \$${monto.toStringAsFixed(2)}';
                 } else {
                   textoExo = isEs
-                      ? '💚 BENEFICIO / EXONERACIÓN AUTORIZADA POR EL MÉDICO'
-                      : '💚 BENEFIT / FEE WAIVER AUTHORIZED BY DOCTOR';
+                      ? 'Beneficio / exoneración autorizada por el médico'
+                      : 'Benefit / fee waiver authorized by doctor';
                 }
 
-                final greenFg = theme.isDark ? const Color(0xFF34D399) : const Color(0xFF047857);
                 return Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: theme.isDark ? 0.18 : 0.1),
+                    color: theme.successContainer,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.45)),
+                    border: Border.all(color: theme.success.withValues(alpha: 0.35)),
                   ),
-                  child: Text(
-                    textoExo,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
-                      color: greenFg,
-                    ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.verified_outlined, size: 16, color: theme.onSuccessContainer),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          textoExo,
+                          style: theme.labelMd.copyWith(color: theme.onSuccessContainer),
+                        ),
+                      ),
+                    ],
                   ),
                 );
               }),
             ],
-            Divider(height: 16, color: theme.borderColor),
 
-            // Botón de acción rápida: Marcar Llegada / Pasar a consultorio
+            Divider(height: 20, color: theme.borderColor),
+
+            // Botones de acción rápida
             Row(
               children: [
                 if (!llegadaConfirmada &&
@@ -291,24 +347,16 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                   Expanded(
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF00796B),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        backgroundColor: theme.secondary,
+                        foregroundColor: theme.onSecondary,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      icon: const Icon(
-                        Icons.how_to_reg,
-                        size: 16,
-                        color: Colors.white,
-                      ),
+                      icon: const Icon(Icons.how_to_reg_outlined, size: 17),
                       label: Text(
-                        isEs ? '📍 Marcar Llegada a Sala' : '📍 Mark Arrival',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        isEs ? 'Marcar llegada' : 'Mark arrival',
+                        style: theme.labelLg.copyWith(color: theme.onSecondary),
                       ),
                       onPressed: () => onMarcarLlegada(cita),
                     ),
@@ -317,41 +365,33 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                   Expanded(
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.indigo,
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        backgroundColor: theme.primary,
+                        foregroundColor: theme.onPrimary,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      icon: const Icon(
-                        Icons.meeting_room,
-                        size: 16,
-                        color: Colors.white,
-                      ),
+                      icon: const Icon(Icons.meeting_room_outlined, size: 17),
                       label: Text(
-                        isEs ? '👨‍⚕️ Pasar a Consultorio' : '👨‍⚕️ Pass to Consultation',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        isEs ? 'Pasar a consultorio' : 'Pass to consultation',
+                        style: theme.labelLg.copyWith(color: theme.onPrimary),
                       ),
                       onPressed: () => onCambiarEstado(cita, 'en_consulta'),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
 
             // Acciones secundarias: Subir Examen PDF y Notificación WhatsApp
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 TextButton.icon(
-                  icon: Icon(Icons.upload_file, size: 18, color: tealFg),
+                  icon: Icon(Icons.upload_file_outlined, size: 17, color: theme.primary),
                   label: Text(
-                    isEs ? 'Subir Examen PDF' : 'Upload PDF Study',
-                    style: TextStyle(color: tealFg),
+                    isEs ? 'Subir examen PDF' : 'Upload PDF study',
+                    style: theme.labelMd.copyWith(color: theme.primary),
                   ),
                   onPressed: () {
                     if (cita.idPaciente != null) {
@@ -368,11 +408,14 @@ class SecretaryPatientQueueCard extends StatelessWidget {
                     }
                   },
                 ),
-                if (paciente?.telefono != null &&
-                    paciente!.telefono!.isNotEmpty)
+                if (paciente?.telefono != null && paciente!.telefono!.isNotEmpty)
                   IconButton(
-                    tooltip: isEs ? 'Avisar WhatsApp' : 'Notify via WhatsApp',
-                    icon: const Icon(Icons.chat, color: Colors.green),
+                    tooltip: isEs ? 'Avisar por WhatsApp' : 'Notify via WhatsApp',
+                    icon: Icon(Icons.chat_outlined, color: theme.success, size: 20),
+                    style: IconButton.styleFrom(
+                      backgroundColor: theme.successContainer.withValues(alpha: 0.6),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
                     onPressed: () {
                       final sedeNombre = sedesDoctor.isNotEmpty
                           ? (sedesDoctor
@@ -402,19 +445,19 @@ class SecretaryPatientQueueCard extends StatelessWidget {
     );
   }
 
-  Widget _badge(String text, Color color, bool isDark) {
+  Widget _badge(String text, Color bg, Color fg) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.22 : 0.12),
-        borderRadius: BorderRadius.circular(4),
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         text,
         style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
+          color: fg,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

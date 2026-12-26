@@ -208,7 +208,7 @@ class _ClinicalHistoryQuickModalState
                 Expanded(
                   child: Text(
                     tituloDoc,
-                    style: GoogleFonts.mooli(fontSize: 16.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                    style: GoogleFonts.plusJakartaSans(fontSize: 16.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                   ),
                 ),
                 _buildIaButton(theme, isEs),
@@ -541,7 +541,7 @@ class _ClinicalHistoryQuickModalState
                 Expanded(
                   child: Text(
                     '${isEs ? "Asistente IA" : "AI Assistant"} (${GeminiAiService.instance.activeModelDisplay})',
-                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 14.5),
+                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 14.5),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

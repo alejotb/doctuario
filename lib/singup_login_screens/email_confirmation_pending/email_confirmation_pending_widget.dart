@@ -105,14 +105,14 @@ class _EmailConfirmationPendingWidgetState
           children: [
             const Icon(Icons.check_circle_rounded, color: Color(0xFF249689), size: 26.0),
             const SizedBox(width: 8.0),
-            Expanded(child: Text(isEs ? '¿Ya abriste el enlace?' : 'Did you open the link?', style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 17.0))),
+            Expanded(child: Text(isEs ? '¿Ya abriste el enlace?' : 'Did you open the link?', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 17.0))),
           ],
         ),
         content: Text(
           isEs
               ? 'Si ya hiciste clic en el enlace desde tu teléfono u otra ventana, tu correo ya está confirmado en Doctuario.\n\nPuedes iniciar sesión ahora mismo con tu correo y contraseña.'
               : 'If you already opened the link on another device, your email is confirmed. You can log in now.',
-          style: GoogleFonts.mooli(fontSize: 13.5, color: theme.secondaryText),
+          style: GoogleFonts.plusJakartaSans(fontSize: 13.5, color: theme.secondaryText),
         ),
         actions: [
           TextButton(
@@ -125,7 +125,7 @@ class _EmailConfirmationPendingWidgetState
               Navigator.of(ctx).pop();
               context.goNamed(Login1Widget.routeName);
             },
-            child: Text(isEs ? 'Iniciar Sesión' : 'Log In', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+            child: Text(isEs ? 'Iniciar Sesión' : 'Log In', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -201,7 +201,7 @@ class _EmailConfirmationPendingWidgetState
               isEs
                   ? 'Correo reenviado a ${widget.email}. Espera 60s antes de solicitar otro.'
                   : 'Confirmation email resent to ${widget.email}.',
-              style: GoogleFonts.mooli(),
+              style: GoogleFonts.plusJakartaSans(),
             ),
           ),
         );
@@ -286,7 +286,7 @@ class _EmailConfirmationPendingWidgetState
                   Text(
                     isEs ? '¡Revisa tu correo electrónico!' : 'Check your email inbox!',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.mooli(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 22.0,
                       fontWeight: FontWeight.bold,
                       color: theme.primaryText,
@@ -298,7 +298,7 @@ class _EmailConfirmationPendingWidgetState
                         ? 'Hemos enviado un enlace de confirmación a:'
                         : 'We sent a verification link to:',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.mooli(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 14.0,
                       color: theme.secondaryText,
                     ),
@@ -313,7 +313,7 @@ class _EmailConfirmationPendingWidgetState
                     ),
                     child: Text(
                       widget.email,
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 14.5,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF249689),
@@ -388,7 +388,7 @@ class _EmailConfirmationPendingWidgetState
                         _isChecking
                             ? (isEs ? 'Comprobando...' : 'Checking...')
                             : (isEs ? 'Ya confirmé mi correo' : "I've verified my email"),
-                        style: GoogleFonts.mooli(
+                        style: GoogleFonts.plusJakartaSans(
                           fontSize: 15.0,
                           fontWeight: FontWeight.bold,
                         ),
@@ -415,7 +415,7 @@ class _EmailConfirmationPendingWidgetState
                             : (_cooldownSeconds > 0
                                 ? (isEs ? 'Reenviar en ${_cooldownSeconds}s' : 'Resend in ${_cooldownSeconds}s')
                                 : (isEs ? 'Reenviar enlace de confirmación' : 'Resend confirmation link')),
-                        style: GoogleFonts.mooli(fontSize: 14.0, fontWeight: _cooldownSeconds > 0 ? FontWeight.normal : FontWeight.w600),
+                        style: GoogleFonts.plusJakartaSans(fontSize: 14.0, fontWeight: _cooldownSeconds > 0 ? FontWeight.normal : FontWeight.w600),
                       ),
                       onPressed: (_isResending || _cooldownSeconds > 0) ? null : _reenviarCorreo,
                     ),
@@ -426,7 +426,7 @@ class _EmailConfirmationPendingWidgetState
                     onPressed: () => context.goNamed(Login1Widget.routeName),
                     label: Text(
                       isEs ? '¿Ya confirmaste en tu teléfono? Inicia sesión aquí' : 'Already confirmed on phone? Log in here',
-                      style: GoogleFonts.mooli(fontSize: 13.5, color: const Color(0xFF249689), fontWeight: FontWeight.bold),
+                      style: GoogleFonts.plusJakartaSans(fontSize: 13.5, color: const Color(0xFF249689), fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
@@ -470,7 +470,7 @@ class _EmailConfirmationPendingWidgetState
             children: [
               Text(
                 titulo,
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.bold,
                   fontSize: 13.5,
                 ),
@@ -478,7 +478,7 @@ class _EmailConfirmationPendingWidgetState
               const SizedBox(height: 2.0),
               Text(
                 descripcion,
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 12.0,
                   color: Colors.grey.shade600,
                 ),

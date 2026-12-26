@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '/backend/supabase/supabase.dart';
 import '/components/user_profile_modal.dart';
 import '/doctors/doctor_pacientes_list/doctor_pacientes_list_widget.dart';
@@ -63,41 +62,26 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   Widget _buildDisponibilidadBadge(FlutterFlowTheme theme, bool isEs) {
-    final accent = hasCitaEnConsulta ? const Color(0xFFEF4444) : const Color(0xFF10B981);
-    final fg = hasCitaEnConsulta
-        ? (theme.isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B))
-        : (theme.isDark ? const Color(0xFF34D399) : const Color(0xFF065F46));
+    final bg = hasCitaEnConsulta ? theme.errorContainer : theme.successContainer;
+    final fg = hasCitaEnConsulta ? theme.onErrorContainer : theme.onSuccessContainer;
+    final dot = hasCitaEnConsulta ? theme.error : theme.success;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: theme.isDark ? 0.18 : 0.10),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: accent.withValues(alpha: 0.45),
-        ),
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: accent,
-              shape: BoxShape.circle,
-            ),
-          ),
+          Container(width: 7, height: 7, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
           const SizedBox(width: 5),
           Text(
             hasCitaEnConsulta
-                ? (isEs ? 'En Consulta' : 'In Exam')
+                ? (isEs ? 'En consulta' : 'In exam')
                 : (isEs ? 'Disponible' : 'Available'),
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: fg,
-            ),
+            style: theme.labelSm.copyWith(color: fg),
           ),
         ],
       ),
@@ -108,14 +92,12 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
-    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
-    final accentTeal = theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E);
     final isMobile = MediaQuery.of(context).size.width < 768;
 
     final String defaultPortal = isEs ? 'Portal Clínico' : 'Clinical Portal';
     final String sedeNombre = sedeSeleccionadaId == null
         ? (sedes.length > 1
-            ? (isEs ? 'Todas las Sedes' : 'All Locations')
+            ? (isEs ? 'Todas las sedes' : 'All locations')
             : (sedes.isNotEmpty ? sedes.first.nombreSede ?? defaultPortal : defaultPortal))
         : (sedes
                 .firstWhere(
@@ -136,9 +118,13 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
       return AppBar(
         centerTitle: false,
         titleSpacing: 4,
-        backgroundColor: theme.secondaryBackground,
+        backgroundColor: theme.cardSurface,
         foregroundColor: theme.primaryText,
-        elevation: 0.5,
+        elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: theme.borderColor),
+        ),
         title: Row(
           children: [
             Container(
@@ -146,7 +132,7 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
               height: 28,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(7),
-                border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.30), width: 1.0),
+                border: Border.all(color: theme.borderColor),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(6),
@@ -159,7 +145,7 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                 doctorTitleFormatted,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                style: theme.titleMd,
               ),
             ),
             const SizedBox(width: 6),
@@ -168,9 +154,9 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
         actions: [
           PopupMenuButton<String>(
-            tooltip: isEs ? 'Opciones de Agenda' : 'Schedule Options',
+            tooltip: isEs ? 'Opciones de agenda' : 'Schedule options',
             color: theme.cardSurface,
-            icon: Icon(Icons.more_vert_rounded, color: accentBlue),
+            icon: Icon(Icons.more_vert_rounded, color: theme.primary),
             onSelected: (val) async {
               switch (val) {
                 case 'nueva_cita':
@@ -212,9 +198,9 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                 value: 'nueva_cita',
                 child: Row(
                   children: [
-                    Icon(Icons.add_circle_outline, color: accentBlue, size: 18),
+                    Icon(Icons.add_circle_outline, color: theme.primary, size: 18),
                     const SizedBox(width: 10),
-                    Text(isEs ? 'Agendar Cita' : 'New Appointment', style: TextStyle(fontSize: 13, color: theme.primaryText)),
+                    Text(isEs ? 'Agendar cita' : 'New appointment', style: theme.bodyMd),
                   ],
                 ),
               ),
@@ -222,9 +208,9 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                 value: 'urgencia',
                 child: Row(
                   children: [
-                    const Icon(Icons.emergency, color: Colors.red, size: 18),
+                    Icon(Icons.emergency, color: theme.error, size: 18),
                     const SizedBox(width: 10),
-                    Text(isEs ? 'Ingresar Urgencia' : 'Add Urgent Visit', style: TextStyle(fontSize: 13, color: theme.primaryText)),
+                    Text(isEs ? 'Ingresar urgencia' : 'Add urgent visit', style: theme.bodyMd),
                   ],
                 ),
               ),
@@ -232,9 +218,9 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                 value: 'retraso',
                 child: Row(
                   children: [
-                    const Icon(Icons.campaign, color: Colors.orange, size: 18),
+                    Icon(Icons.campaign, color: theme.warning, size: 18),
                     const SizedBox(width: 10),
-                    Text(isEs ? 'Avisar Retraso' : 'Notify Delay', style: TextStyle(fontSize: 13, color: theme.primaryText)),
+                    Text(isEs ? 'Avisar retraso' : 'Notify delay', style: theme.bodyMd),
                   ],
                 ),
               ),
@@ -243,9 +229,9 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                 value: 'sedes',
                 child: Row(
                   children: [
-                    Icon(Icons.location_city_rounded, color: accentBlue, size: 18),
+                    Icon(Icons.location_city_rounded, color: theme.primary, size: 18),
                     const SizedBox(width: 10),
-                    Text(isEs ? 'Mis Sedes' : 'My Clinics', style: TextStyle(fontSize: 13, color: theme.primaryText)),
+                    Text(isEs ? 'Mis sedes' : 'My clinics', style: theme.bodyMd),
                   ],
                 ),
               ),
@@ -255,7 +241,7 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                   children: [
                     Icon(Icons.people_alt_rounded, color: theme.secondaryText, size: 18),
                     const SizedBox(width: 10),
-                    Text(isEs ? 'Mis Pacientes' : 'My Patients', style: TextStyle(fontSize: 13, color: theme.primaryText)),
+                    Text(isEs ? 'Mis pacientes' : 'My patients', style: theme.bodyMd),
                   ],
                 ),
               ),
@@ -263,23 +249,23 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                 value: 'secretarias',
                 child: Row(
                   children: [
-                    Icon(Icons.support_agent_rounded, color: accentTeal, size: 18),
+                    Icon(Icons.support_agent_rounded, color: theme.secondary, size: 18),
                     const SizedBox(width: 10),
-                    Text(isEs ? 'Mis Secretarias' : 'My Secretaries', style: TextStyle(fontSize: 13, color: theme.primaryText)),
+                    Text(isEs ? 'Mis secretarias' : 'My secretaries', style: theme.bodyMd),
                   ],
                 ),
               ),
               PopupMenuItem(
                 value: 'refresh',
-                child: Row(children: [Icon(Icons.refresh, size: 18, color: theme.secondaryText), const SizedBox(width: 10), Text(isEs ? 'Actualizar Agenda' : 'Refresh Schedule', style: TextStyle(fontSize: 13, color: theme.primaryText))]),
+                child: Row(children: [Icon(Icons.refresh, size: 18, color: theme.secondaryText), const SizedBox(width: 10), Text(isEs ? 'Actualizar agenda' : 'Refresh schedule', style: theme.bodyMd)]),
               ),
               PopupMenuItem(
                 value: 'perfil',
-                child: Row(children: [Icon(Icons.person_outline, size: 18, color: theme.secondaryText), const SizedBox(width: 10), Text(isEs ? 'Mi Perfil' : 'My Profile', style: TextStyle(fontSize: 13, color: theme.primaryText))]),
+                child: Row(children: [Icon(Icons.person_outline, size: 18, color: theme.secondaryText), const SizedBox(width: 10), Text(isEs ? 'Mi perfil' : 'My profile', style: theme.bodyMd)]),
               ),
               PopupMenuItem(
                 value: 'soporte',
-                child: Row(children: [Icon(Icons.headset_mic_rounded, color: accentBlue, size: 18), const SizedBox(width: 10), Text(isEs ? 'Soporte y Ayuda' : 'Support & Help', style: TextStyle(fontSize: 13, color: theme.primaryText))]),
+                child: Row(children: [Icon(Icons.headset_mic_rounded, color: theme.primary, size: 18), const SizedBox(width: 10), Text(isEs ? 'Soporte y ayuda' : 'Support & help', style: theme.bodyMd)]),
               ),
             ],
           ),
@@ -296,14 +282,11 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
             height: 34,
             width: 34,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(
-                color: const Color(0xFF0284C7).withValues(alpha: 0.30),
-                width: 1.0,
-              ),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: theme.borderColor),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(7),
               child: Image.asset(
                 'assets/images/doctuario_logo.png',
                 fit: BoxFit.cover,
@@ -315,26 +298,7 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Text(
-                    'Doc',
-                    style: GoogleFonts.mooli(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: theme.primaryText,
-                    ),
-                  ),
-                  Text(
-                    'tuario',
-                    style: GoogleFonts.mooli(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: accentBlue,
-                    ),
-                  ),
-                ],
-              ),
+              Text('Doctuario', style: theme.headlineMd),
               if (sedes.length > 1 && onSedeChanged != null)
                 PopupMenuButton<String?>(
                   tooltip: isEs ? 'Cambiar o filtrar sede' : 'Switch or filter clinic',
@@ -344,81 +308,68 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        subtitleText,
-                        style: GoogleFonts.mooli(
-                          fontSize: 10.5,
-                          color: accentBlue,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Icon(Icons.arrow_drop_down, size: 14, color: accentBlue),
+                      Text(subtitleText, style: theme.labelSm.copyWith(color: theme.primary)),
+                      Icon(Icons.arrow_drop_down, size: 14, color: theme.primary),
                     ],
                   ),
                   itemBuilder: (ctx) => [
                     PopupMenuItem<String?>(
                       value: null,
                       child: Text(
-                        isEs ? '🌐 Todas las Sedes' : '🌐 All Locations',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.primaryText),
+                        isEs ? 'Todas las sedes' : 'All locations',
+                        style: theme.labelMd,
                       ),
                     ),
                     ...sedes.map(
                       (s) => PopupMenuItem<String?>(
                         value: s.id,
-                        child: Text(s.nombreSede ?? (isEs ? 'Sede' : 'Clinic'), style: TextStyle(fontSize: 12, color: theme.primaryText)),
+                        child: Text(s.nombreSede ?? (isEs ? 'Sede' : 'Clinic'), style: theme.bodyMd),
                       ),
                     ),
                   ],
                 )
               else
-                Text(
-                  subtitleText,
-                  style: GoogleFonts.mooli(
-                    fontSize: 10.5,
-                    color: theme.secondaryText,
-                  ),
-                ),
+                Text(subtitleText, style: theme.bodySm.copyWith(fontSize: 11)),
             ],
           ),
         ],
       ),
-      backgroundColor: theme.secondaryBackground,
+      backgroundColor: theme.cardSurface,
       foregroundColor: theme.primaryText,
-      elevation: 0.5,
+      elevation: 0,
       actions: [
         _buildDisponibilidadBadge(theme, isEs),
         const SizedBox(width: 4),
         IconButton(
-          tooltip: isEs ? 'Mis Sedes' : 'My Clinics',
-          icon: Icon(Icons.location_city_rounded, color: accentBlue),
+          tooltip: isEs ? 'Mis sedes' : 'My clinics',
+          icon: Icon(Icons.location_city_rounded, color: theme.primary),
           onPressed: () => context.goNamed(DoctorSedesConfigWidget.routeName),
         ),
         IconButton(
-          tooltip: isEs ? 'Mis Pacientes' : 'My Patients',
+          tooltip: isEs ? 'Mis pacientes' : 'My patients',
           icon: const Icon(Icons.people_alt_rounded),
           onPressed: () => context.goNamed(DoctorPacientesListWidget.routeName),
         ),
         IconButton(
-          tooltip: isEs ? 'Mis Secretarias' : 'My Secretaries',
-          icon: Icon(Icons.support_agent_rounded, color: accentTeal),
+          tooltip: isEs ? 'Mis secretarias' : 'My secretaries',
+          icon: Icon(Icons.support_agent_rounded, color: theme.secondary),
           onPressed: () {
             DoctorSecretariesModal.show(context, idDoctor: idDoctor, sedes: sedes);
           },
         ),
         IconButton(
-          tooltip: isEs ? 'Agendar Cita' : 'New Appointment',
-          icon: Icon(Icons.add_circle_outline_rounded, color: accentBlue),
+          tooltip: isEs ? 'Agendar cita' : 'New appointment',
+          icon: Icon(Icons.add_circle_outline_rounded, color: theme.primary),
           onPressed: onNuevaCita,
         ),
         IconButton(
-          tooltip: isEs ? 'Avisar Retraso / Salida' : 'Notify Delay / Absence',
-          icon: const Icon(Icons.campaign, color: Colors.orange),
+          tooltip: isEs ? 'Avisar retraso / salida' : 'Notify delay / absence',
+          icon: Icon(Icons.campaign, color: theme.warning),
           onPressed: onAvisarRetraso,
         ),
         IconButton(
-          tooltip: isEs ? 'Ingresar Urgencia' : 'Add Urgent Visit',
-          icon: const Icon(Icons.emergency, color: Colors.red),
+          tooltip: isEs ? 'Ingresar urgencia' : 'Add urgent visit',
+          icon: Icon(Icons.emergency, color: theme.error),
           onPressed: onIngresarUrgencia,
         ),
         IconButton(
@@ -427,8 +378,8 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
           onPressed: onRefresh,
         ),
         IconButton(
-          tooltip: isEs ? 'Soporte y Ayuda' : 'Support & Help',
-          icon: Icon(Icons.headset_mic_rounded, color: accentBlue),
+          tooltip: isEs ? 'Soporte y ayuda' : 'Support & help',
+          icon: Icon(Icons.headset_mic_rounded, color: theme.primary),
           onPressed: () {
             DoctorSupportDialog.show(
               context,
@@ -453,7 +404,7 @@ class AgendaAppBar extends StatelessWidget implements PreferredSizeWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: const Color(0xFF0284C7).withValues(alpha: 0.45),
+                    color: theme.borderColor,
                     width: 1.5,
                   ),
                 ),

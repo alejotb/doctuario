@@ -73,7 +73,7 @@ class _Onboarding2WidgetState extends State<Onboarding2Widget> {
                           : 'Smart Queue & Shift Management',
                       textAlign: TextAlign.center,
                       style: FlutterFlowTheme.of(context).headlineSmall.override(
-                            font: GoogleFonts.mooli(
+                            font: GoogleFonts.plusJakartaSans(
                               fontWeight: FontWeight.bold,
                             ),
                             fontSize: 22.0,
@@ -87,7 +87,7 @@ class _Onboarding2WidgetState extends State<Onboarding2Widget> {
                           : 'Track your appointment in real time. Receive delay updates and queue alerts directly via WhatsApp.',
                       textAlign: TextAlign.center,
                       style: FlutterFlowTheme.of(context).bodyMedium.override(
-                            font: GoogleFonts.mooli(),
+                            font: GoogleFonts.plusJakartaSans(),
                             color: FlutterFlowTheme.of(context).secondaryText,
                             fontSize: 14.0,
                             lineHeight: 1.5,
@@ -152,7 +152,7 @@ class _Onboarding2WidgetState extends State<Onboarding2Widget> {
                           child: Text(
                             i18n.isSpanish ? 'Siguiente' : 'Next',
                             style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                  font: GoogleFonts.mooli(
+                                  font: GoogleFonts.plusJakartaSans(
                                     fontWeight: FontWeight.bold,
                                   ),
                                   color: Colors.white,
@@ -174,7 +174,7 @@ class _Onboarding2WidgetState extends State<Onboarding2Widget> {
                         child: Text(
                           i18n.isSpanish ? 'Omitir' : 'Skip',
                           style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                font: GoogleFonts.mooli(
+                                font: GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w600,
                                 ),
                                 color: FlutterFlowTheme.of(context).secondaryText,

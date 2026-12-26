@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
@@ -166,39 +165,33 @@ class PatientVitalsTab extends StatelessWidget {
     return registros;
   }
 
-  Widget _buildVitalCard(
-      FlutterFlowTheme theme, String label, String valor, String unidad, IconData icon, Color color) {
+  Widget _buildVitalCard(FlutterFlowTheme theme, String label, String valor,
+      String unidad, IconData icon, Color iconBg, Color iconFg) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: theme.isDark ? 0.16 : 0.08),
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: theme.isDark ? 0.42 : 0.2)),
+        border: Border.all(color: theme.borderColor),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: theme.isDark ? 0.25 : 0.15),
-              shape: BoxShape.circle,
+              color: iconBg,
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: color, size: 20),
+            child: Icon(icon, color: iconFg, size: 18),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: theme.secondaryText,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+                Text(label, style: theme.labelSm, maxLines: 1, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -206,21 +199,16 @@ class PatientVitalsTab extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        valor.isNotEmpty ? valor : '--',
+                        valor.isNotEmpty ? valor : '—',
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mooli(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.bold,
-                          color: theme.primaryText,
+                        style: theme.titleMd.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
                     if (unidad.isNotEmpty && valor.isNotEmpty) ...[
-                      const SizedBox(width: 3),
-                      Text(
-                        unidad,
-                        style: TextStyle(fontSize: 10.5, color: theme.secondaryText),
-                      ),
+                      const SizedBox(width: 4),
+                      Text(unidad, style: theme.bodySm.copyWith(fontSize: 11)),
                     ],
                   ],
                 ),
@@ -246,373 +234,398 @@ class PatientVitalsTab extends StatelessWidget {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 1. ÚLTIMOS SIGNOS VITALES DE CONSULTA
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isEs ? 'SIGNOS VITALES DE CONSULTA' : 'CONSULTATION VITAL SIGNS',
-                      style: GoogleFonts.mooli(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: theme.primaryText,
-                      ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isEs
+                              ? 'Signos vitales de consulta'
+                              : 'Consultation vital signs',
+                          style: theme.titleMd,
+                        ),
+                        if (ultimoSigno != null)
+                          Text(
+                            '${isEs ? "Último registro" : "Last recorded"}: ${DateFormat('dd/MM/yyyy HH:mm').format(ultimoSigno.fecha.toLocal())}',
+                            style: theme.bodySm.copyWith(
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                      ],
                     ),
-                    if (ultimoSigno != null)
-                      Text(
-                        '${isEs ? "Último registro" : "Last recorded"}: ${DateFormat('dd/MM/yyyy HH:mm').format(ultimoSigno.fecha.toLocal())}',
-                        style: TextStyle(fontSize: 11, color: theme.secondaryText),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onActualizarSignos,
+                    icon: const Icon(Icons.edit_note_rounded, size: 16),
+                    label: Text(
+                      isEs ? 'Registrar signos' : 'Record vitals',
+                      style: theme.labelMd.copyWith(color: theme.primary),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: theme.primary,
+                      side: BorderSide(color: theme.borderColor),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              if (ultimoSigno == null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: theme.cardSurface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: theme.borderColor),
+                  ),
+                  child: Center(
+                    child: Text(
+                      isEs
+                          ? 'Aún no se han registrado signos vitales en consulta.'
+                          : 'No consultation vital signs recorded yet.',
+                      textAlign: TextAlign.center,
+                      style: theme.bodySm,
+                    ),
+                  ),
+                )
+              else ...[
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final cols = constraints.maxWidth >= 760 ? 4 : 2;
+                    return GridView.count(
+                      crossAxisCount: cols,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: cols == 4 ? 2.2 : 2.1,
+                      children: [
+                        _buildVitalCard(
+                          theme,
+                          isEs ? 'Presión arterial' : 'Blood pressure',
+                          ultimoSigno.pa,
+                          ultimoSigno.pa.toLowerCase().contains('mmhg') ? '' : 'mmHg',
+                          Icons.favorite_outline_rounded,
+                          theme.errorContainer,
+                          theme.onErrorContainer,
+                        ),
+                        _buildVitalCard(
+                          theme,
+                          isEs ? 'Frec. cardíaca' : 'Heart rate',
+                          ultimoSigno.fc,
+                          ultimoSigno.fc.toLowerCase().contains('lpm') ||
+                                  ultimoSigno.fc.toLowerCase().contains('bpm')
+                              ? ''
+                              : (isEs ? 'lpm' : 'bpm'),
+                          Icons.monitor_heart_outlined,
+                          theme.warningContainer,
+                          theme.onWarningContainer,
+                        ),
+                        _buildVitalCard(
+                          theme,
+                          isEs ? 'Temperatura' : 'Temperature',
+                          ultimoSigno.temp,
+                          ultimoSigno.temp.contains('°') ? '' : '°C',
+                          Icons.thermostat_outlined,
+                          theme.warningContainer,
+                          theme.onWarningContainer,
+                        ),
+                        _buildVitalCard(
+                          theme,
+                          'SpO₂',
+                          ultimoSigno.spo2,
+                          ultimoSigno.spo2.contains('%') ? '' : '%',
+                          Icons.air_rounded,
+                          theme.primaryContainer,
+                          theme.onPrimaryContainer,
+                        ),
+                        if (ultimoSigno.tieneAntropometria) ...[
+                          _buildVitalCard(
+                            theme,
+                            isEs ? 'Frec. resp.' : 'Resp. rate',
+                            ultimoSigno.fr,
+                            ultimoSigno.fr.toLowerCase().contains('rpm') ? '' : 'rpm',
+                            Icons.wind_power_rounded,
+                            theme.secondaryContainer,
+                            theme.onSecondaryContainer,
+                          ),
+                          _buildVitalCard(
+                            theme,
+                            isEs ? 'Peso' : 'Weight',
+                            ultimoSigno.peso,
+                            ultimoSigno.peso.toLowerCase().contains('kg') ? '' : 'kg',
+                            Icons.monitor_weight_outlined,
+                            theme.infoContainer,
+                            theme.onInfoContainer,
+                          ),
+                          _buildVitalCard(
+                            theme,
+                            isEs ? 'Talla' : 'Height',
+                            ultimoSigno.talla,
+                            ultimoSigno.talla.toLowerCase().contains('cm') ||
+                                    ultimoSigno.talla.toLowerCase().contains('m')
+                                ? ''
+                                : 'cm',
+                            Icons.height_rounded,
+                            theme.surfaceVariant,
+                            theme.primaryText,
+                          ),
+                          _buildVitalCard(
+                            theme,
+                            isEs ? 'IMC' : 'BMI',
+                            ultimoSigno.imc,
+                            '',
+                            Icons.calculate_outlined,
+                            theme.successContainer,
+                            theme.onSuccessContainer,
+                          ),
+                        ],
+                      ],
+                    );
+                  },
+                ),
+                if (historialSignos.length > 1) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    isEs
+                        ? 'Historial cronológico (${historialSignos.length} registros)'
+                        : 'Chronological history (${historialSignos.length} records)',
+                    style: theme.labelLg,
+                  ),
+                  const SizedBox(height: 8),
+                  ...historialSignos.take(6).map((r) {
+                    final fStr =
+                        DateFormat('dd/MM/yyyy HH:mm').format(r.fecha.toLocal());
+                    final resumen = [
+                      if (r.pa.isNotEmpty) '${isEs ? "PA" : "BP"}: ${r.pa}',
+                      if (r.fc.isNotEmpty) '${isEs ? "FC" : "HR"}: ${r.fc}',
+                      if (r.temp.isNotEmpty) 'T: ${r.temp}',
+                      if (r.spo2.isNotEmpty) 'SpO₂: ${r.spo2}',
+                      if (r.fr.isNotEmpty) '${isEs ? "FR" : "RR"}: ${r.fr}',
+                      if (r.peso.isNotEmpty) '${isEs ? "Peso" : "Weight"}: ${r.peso}',
+                      if (r.talla.isNotEmpty) '${isEs ? "Talla" : "Height"}: ${r.talla}',
+                      if (r.imc.isNotEmpty) '${isEs ? "IMC" : "BMI"}: ${r.imc}',
+                    ].join(' · ');
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: theme.cardSurface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: theme.borderColor),
                       ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.timeline_rounded,
+                              size: 16, color: theme.primary),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '$fStr (${r.origen})',
+                                  style: theme.labelSm.copyWith(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures()
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  resumen,
+                                  style: theme.bodyMd.copyWith(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures()
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ],
+
+              const SizedBox(height: 24),
+              Text(
+                isEs
+                    ? 'Valoración de triaje preconsulta'
+                    : 'Pre-visit triage assessment',
+                style: theme.titleMd,
+              ),
+              const SizedBox(height: 10),
+
+              if (t == null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: theme.cardSurface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: theme.borderColor),
+                  ),
+                  child: Center(
+                    child: Text(
+                      isEs
+                          ? 'No se ha registrado triaje preconsulta para este paciente.'
+                          : 'No pre-visit triage recorded for this patient.',
+                      textAlign: TextAlign.center,
+                      style: theme.bodySm,
+                    ),
+                  ),
+                )
+              else ...[
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 2.3,
+                  children: [
+                    _buildVitalCard(
+                      theme,
+                      isEs ? 'Nivel de urgencia' : 'Urgency level',
+                      t.nivelUrgencia ?? 'Normal',
+                      '',
+                      Icons.priority_high_rounded,
+                      t.nivelUrgencia == 'alta'
+                          ? theme.errorContainer
+                          : theme.primaryContainer,
+                      t.nivelUrgencia == 'alta'
+                          ? theme.onErrorContainer
+                          : theme.onPrimaryContainer,
+                    ),
+                    _buildVitalCard(
+                      theme,
+                      isEs ? 'Hospitalización' : 'Hospitalization',
+                      t.requiereHospital == true
+                          ? (isEs ? 'Requiere' : 'Required')
+                          : (isEs ? 'No requiere' : 'Not required'),
+                      '',
+                      Icons.local_hospital_outlined,
+                      theme.secondaryContainer,
+                      theme.onSecondaryContainer,
+                    ),
                   ],
                 ),
-              ),
-              TextButton.icon(
-                onPressed: onActualizarSignos,
-                icon: const Icon(Icons.edit_note, size: 16),
-                label: Text(isEs ? 'Registrar Signos' : 'Record Vitals'),
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          if (ultimoSigno == null)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: theme.surfaceTint,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: theme.borderColor),
-              ),
-              child: Center(
-                child: Text(
-                  isEs
-                      ? 'Aún no se han registrado signos vitales en consulta para este paciente.'
-                      : 'No consultation vital signs have been recorded for this patient yet.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: theme.secondaryText),
-                ),
-              ),
-            )
-          else ...[
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 2.1,
-              children: [
-                _buildVitalCard(
-                  theme,
-                  isEs ? 'Presión Arterial' : 'Blood Pressure',
-                  ultimoSigno.pa,
-                  ultimoSigno.pa.toLowerCase().contains('mmhg') ? '' : 'mmHg',
-                  Icons.favorite_rounded,
-                  const Color(0xFFE11D48),
-                ),
-                _buildVitalCard(
-                  theme,
-                  isEs ? 'Frec. Cardíaca' : 'Heart Rate',
-                  ultimoSigno.fc,
-                  ultimoSigno.fc.toLowerCase().contains('lpm') || ultimoSigno.fc.toLowerCase().contains('bpm')
-                      ? ''
-                      : (isEs ? 'lpm' : 'bpm'),
-                  Icons.monitor_heart_rounded,
-                  const Color(0xFFEA580C),
-                ),
-                _buildVitalCard(
-                  theme,
-                  isEs ? 'Temperatura' : 'Temperature',
-                  ultimoSigno.temp,
-                  ultimoSigno.temp.contains('°') ? '' : '°C',
-                  Icons.thermostat_rounded,
-                  const Color(0xFFD97706),
-                ),
-                _buildVitalCard(
-                  theme,
-                  isEs ? 'Saturación SpO2' : 'SpO2 Saturation',
-                  ultimoSigno.spo2,
-                  ultimoSigno.spo2.contains('%') ? '' : '%',
-                  Icons.air_rounded,
-                  const Color(0xFF0284C7),
-                ),
-                if (ultimoSigno.tieneAntropometria) ...[
-                  _buildVitalCard(
-                    theme,
-                    isEs ? 'Frec. Respiratoria' : 'Resp. Rate',
-                    ultimoSigno.fr,
-                    ultimoSigno.fr.toLowerCase().contains('rpm') ? '' : 'rpm',
-                    Icons.wind_power_rounded,
-                    const Color(0xFF0D9488),
-                  ),
-                  _buildVitalCard(
-                    theme,
-                    isEs ? 'Peso' : 'Weight',
-                    ultimoSigno.peso,
-                    ultimoSigno.peso.toLowerCase().contains('kg') ? '' : 'kg',
-                    Icons.monitor_weight_outlined,
-                    const Color(0xFF4F46E5),
-                  ),
-                  _buildVitalCard(
-                    theme,
-                    isEs ? 'Talla' : 'Height',
-                    ultimoSigno.talla,
-                    ultimoSigno.talla.toLowerCase().contains('cm') ||
-                            ultimoSigno.talla.toLowerCase().contains('m')
-                        ? ''
-                        : 'cm',
-                    Icons.height_rounded,
-                    const Color(0xFF7C3AED),
-                  ),
-                  _buildVitalCard(
-                    theme,
-                    isEs ? 'IMC' : 'BMI',
-                    ultimoSigno.imc,
-                    '',
-                    Icons.calculate_outlined,
-                    const Color(0xFF059669),
+                if (t.descripcionSintomas != null &&
+                    t.descripcionSintomas!.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: theme.surfaceVariant,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: theme.borderColor),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isEs
+                              ? 'Síntomas reportados en preconsulta'
+                              : 'Pre-visit reported symptoms',
+                          style: theme.labelMd
+                              .copyWith(color: theme.secondaryText),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(t.descripcionSintomas!, style: theme.bodyMd),
+                      ],
+                    ),
                   ),
                 ],
               ],
-            ),
-            if (historialSignos.length > 1) ...[
-              const SizedBox(height: 14),
+
+              const SizedBox(height: 24),
               Text(
-                isEs
-                    ? 'HISTORIAL CRONOLÓGICO (${historialSignos.length} registros)'
-                    : 'CHRONOLOGICAL HISTORY (${historialSignos.length} records)',
-                style: GoogleFonts.mooli(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.bold,
-                  color: theme.secondaryText,
-                ),
+                isEs ? 'Antecedentes médicos' : 'Medical history',
+                style: theme.titleMd,
               ),
-              const SizedBox(height: 8),
-              ...historialSignos.take(6).map((r) {
-                final fStr = DateFormat('dd/MM/yyyy HH:mm').format(r.fecha.toLocal());
-                final resumen = [
-                  if (r.pa.isNotEmpty) '${isEs ? "PA" : "BP"}: ${r.pa}',
-                  if (r.fc.isNotEmpty) '${isEs ? "FC" : "HR"}: ${r.fc}',
-                  if (r.temp.isNotEmpty) 'T: ${r.temp}',
-                  if (r.spo2.isNotEmpty) 'SpO2: ${r.spo2}',
-                  if (r.fr.isNotEmpty) '${isEs ? "FR" : "RR"}: ${r.fr}',
-                  if (r.peso.isNotEmpty) '${isEs ? "Peso" : "Weight"}: ${r.peso}',
-                  if (r.talla.isNotEmpty) '${isEs ? "Talla" : "Height"}: ${r.talla}',
-                  if (r.imc.isNotEmpty) '${isEs ? "IMC" : "BMI"}: ${r.imc}',
-                ].join('  •  ');
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: theme.cardSurface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: theme.borderColor),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.timeline_rounded, size: 16, color: Color(0xFF0284C7)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '$fStr  (${r.origen})',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: theme.secondaryText,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              resumen,
-                              style: TextStyle(fontSize: 12, color: theme.primaryText),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            ],
-          ],
+              const SizedBox(height: 10),
 
-          const SizedBox(height: 22),
-
-          // 2. VALORACIÓN DE TRIAJE PRECONSULTA
-          Text(
-            isEs ? 'VALORACIÓN DE TRIAJE PRECONSULTA' : 'PRE-VISIT TRIAGE ASSESSMENT',
-            style: GoogleFonts.mooli(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: theme.primaryText,
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          if (t == null)
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: theme.surfaceTint,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: theme.borderColor),
-              ),
-              child: Center(
-                child: Text(
-                  isEs
-                      ? 'No se ha registrado triaje preconsulta para este paciente.'
-                      : 'No pre-visit triage recorded for this patient.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: theme.secondaryText),
-                ),
-              ),
-            )
-          else ...[
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 2.1,
-              children: [
-                _buildVitalCard(
-                  theme,
-                  isEs ? 'Nivel de Urgencia' : 'Urgency Level',
-                  t.nivelUrgencia ?? 'Normal',
-                  '',
-                  Icons.priority_high,
-                  t.nivelUrgencia == 'alta'
-                      ? const Color(0xFFE11D48)
-                      : const Color(0xFF2563EB),
-                ),
-                _buildVitalCard(
-                  theme,
-                  isEs ? 'Hospitalización' : 'Hospitalization',
-                  t.requiereHospital == true
-                      ? (isEs ? 'Requiere' : 'Required')
-                      : (isEs ? 'No requiere' : 'Not required'),
-                  '',
-                  Icons.local_hospital_outlined,
-                  const Color(0xFF0D9488),
-                ),
-              ],
-            ),
-            if (t.descripcionSintomas != null && t.descripcionSintomas!.isNotEmpty) ...[
-              const SizedBox(height: 12),
               Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: theme.surfaceTint,
-                  borderRadius: BorderRadius.circular(8),
+                  color: theme.cardSurface,
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: theme.borderColor),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      isEs ? 'SÍNTOMAS REPORTADOS EN PRECONSULTA:' : 'PRE-VISIT REPORTED SYMPTOMS:',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: theme.secondaryText,
-                      ),
+                    _buildAntecedenteFila(
+                      theme,
+                      isEs ? 'Grupo sanguíneo' : 'Blood type',
+                      (tipoSangre != null && tipoSangre.isNotEmpty)
+                          ? tipoSangre
+                          : (isEs ? 'No especificado' : 'Not specified'),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      t.descripcionSintomas!,
-                      style: TextStyle(fontSize: 12, color: theme.primaryText),
+                    Divider(height: 20, color: theme.borderColor),
+                    _buildAntecedenteFila(
+                      theme,
+                      isEs ? 'Alergias conocidas' : 'Known allergies',
+                      (alergias != null && alergias.isNotEmpty)
+                          ? alergias
+                          : (isEs
+                              ? 'Sin alergias registradas.'
+                              : 'No known allergies recorded.'),
+                      highlightError:
+                          alergias != null && alergias.isNotEmpty,
+                    ),
+                    Divider(height: 20, color: theme.borderColor),
+                    _buildAntecedenteFila(
+                      theme,
+                      isEs
+                          ? 'Patológicos / crónicos / quirúrgicos'
+                          : 'Chronic / surgical conditions',
+                      (antecedentes != null && antecedentes.isNotEmpty)
+                          ? antecedentes
+                          : (isEs
+                              ? 'Sin antecedentes crónicos consignados.'
+                              : 'No chronic conditions recorded.'),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 24),
             ],
-          ],
-
-          const SizedBox(height: 22),
-
-          // 3. ANTECEDENTES MÉDICOS Y GRUPO SANGUÍNEO
-          Text(
-            isEs ? 'ANTECEDENTES MÉDICOS' : 'MEDICAL HISTORY',
-            style: GoogleFonts.mooli(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: theme.primaryText,
-            ),
           ),
-          const SizedBox(height: 10),
-
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: theme.cardSurface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: theme.borderColor),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildAntecedenteFila(
-                  theme,
-                  isEs ? 'Grupo Sanguíneo:' : 'Blood Type:',
-                  (tipoSangre != null && tipoSangre.isNotEmpty)
-                      ? tipoSangre
-                      : (isEs ? 'No especificado' : 'Not specified'),
-                ),
-                Divider(height: 16, color: theme.borderColor),
-                _buildAntecedenteFila(
-                  theme,
-                  isEs ? 'Alergias Conocidas:' : 'Known Allergies:',
-                  (alergias != null && alergias.isNotEmpty)
-                      ? alergias
-                      : (isEs ? 'Sin alergias registradas.' : 'No known allergies recorded.'),
-                ),
-                Divider(height: 16, color: theme.borderColor),
-                _buildAntecedenteFila(
-                  theme,
-                  isEs ? 'Patológicos / Crónicos / Quirúrgicos:' : 'Chronic / Surgical Conditions:',
-                  (antecedentes != null && antecedentes.isNotEmpty)
-                      ? antecedentes
-                      : (isEs ? 'Sin antecedentes crónicos consignados.' : 'No chronic conditions recorded.'),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildAntecedenteFila(FlutterFlowTheme theme, String label, String valor) {
+  Widget _buildAntecedenteFila(
+      FlutterFlowTheme theme, String label, String valor,
+      {bool highlightError = false}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.bold,
-            color: theme.secondaryText,
-          ),
-        ),
-        const SizedBox(height: 2),
+        Text(label, style: theme.labelMd.copyWith(color: theme.secondaryText)),
+        const SizedBox(height: 4),
         Text(
           valor,
-          style: TextStyle(fontSize: 12, color: theme.primaryText),
+          style: theme.bodyMd.copyWith(
+            color: highlightError ? theme.error : theme.primaryText,
+            fontWeight: highlightError ? FontWeight.w600 : FontWeight.w400,
+          ),
         ),
       ],
     );

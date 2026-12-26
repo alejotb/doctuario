@@ -73,7 +73,7 @@ class _LegalPortalWidgetState extends State<LegalPortalWidget>
       appBar: AppBar(
         title: Text(
           isEs ? 'Centro Legal y Condiciones' : 'Legal Center & Terms',
-          style: GoogleFonts.mooli(
+          style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.bold,
             fontSize: 18.0,
             color: theme.primaryText,
@@ -93,8 +93,8 @@ class _LegalPortalWidgetState extends State<LegalPortalWidget>
           unselectedLabelColor: theme.secondaryText,
           indicatorColor: theme.primary,
           indicatorWeight: 3.0,
-          labelStyle: GoogleFonts.mooli(fontSize: 13.0, fontWeight: FontWeight.bold),
-          unselectedLabelStyle: GoogleFonts.mooli(fontSize: 12.5),
+          labelStyle: GoogleFonts.plusJakartaSans(fontSize: 13.0, fontWeight: FontWeight.bold),
+          unselectedLabelStyle: GoogleFonts.plusJakartaSans(fontSize: 12.5),
           tabs: tabs.map((t) {
             return Tab(
               icon: Icon(t['icon'] as IconData, size: 18.0),
@@ -147,7 +147,7 @@ class _LegalPortalWidgetState extends State<LegalPortalWidget>
                 onChanged: (val) => setState(() => _filterQuery = val.trim().toLowerCase()),
                 decoration: InputDecoration(
                   hintText: isEs ? 'Buscar en esta sección legal...' : 'Search within this legal section...',
-                  hintStyle: GoogleFonts.mooli(fontSize: 12.5, color: theme.secondaryText),
+                  hintStyle: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: theme.secondaryText),
                   prefixIcon: const Icon(Icons.search_rounded, size: 18.0),
                   suffixIcon: _filterQuery.isNotEmpty
                       ? IconButton(
@@ -178,7 +178,7 @@ class _LegalPortalWidgetState extends State<LegalPortalWidget>
                   child: Center(
                     child: Text(
                       isEs ? 'No se encontraron cláusulas coincidentes.' : 'No matching clauses found.',
-                      style: GoogleFonts.mooli(color: theme.secondaryText),
+                      style: GoogleFonts.plusJakartaSans(color: theme.secondaryText),
                     ),
                   ),
                 )
@@ -214,14 +214,14 @@ class _LegalPortalWidgetState extends State<LegalPortalWidget>
               children: [
                 Text(
                   isEs ? 'Marco Legal Vinculante y Garantías Doctuario' : 'Binding Legal Framework & Doctuario Guarantees',
-                  style: GoogleFonts.mooli(fontSize: 13.0, fontWeight: FontWeight.bold, color: const Color(0xFF249689)),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 13.0, fontWeight: FontWeight.bold, color: const Color(0xFF249689)),
                 ),
                 const SizedBox(height: 2.0),
                 Text(
                   isEs
                       ? 'Datos de pacientes 100% aislados • Custodia permanente del médico • Modo Solo Lectura garantizado por impago.'
                       : '100% Isolated patient data • Permanent doctor custody • Read-Only mode guaranteed upon unpaid balance.',
-                  style: GoogleFonts.mooli(fontSize: 11.5, color: theme.secondaryText),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: theme.secondaryText),
                 ),
               ],
             ),
@@ -270,7 +270,7 @@ class _LegalPortalWidgetState extends State<LegalPortalWidget>
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 15.0,
                     fontWeight: FontWeight.bold,
                     color: theme.primaryText,
@@ -292,7 +292,7 @@ class _LegalPortalWidgetState extends State<LegalPortalWidget>
           const SizedBox(height: 12.0),
           Text(
             body,
-            style: GoogleFonts.mooli(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 13.0,
               height: 1.55,
               color: theme.secondaryText,
@@ -312,13 +312,13 @@ class _LegalPortalWidgetState extends State<LegalPortalWidget>
           isEs
               ? '¿Dudas sobre el tratamiento de datos o términos comerciales? Contacte a:'
               : 'Questions regarding data compliance or commercial terms? Contact:',
-          style: GoogleFonts.mooli(fontSize: 11.5, color: theme.secondaryText),
+          style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: theme.secondaryText),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 4.0),
         Text(
           'legal@doctuario.com • https://doctuario.com',
-          style: GoogleFonts.mooli(
+          style: GoogleFonts.plusJakartaSans(
             fontSize: 12.0,
             fontWeight: FontWeight.bold,
             color: const Color(0xFF249689),
@@ -327,7 +327,7 @@ class _LegalPortalWidgetState extends State<LegalPortalWidget>
         const SizedBox(height: 4.0),
         Text(
           '© 2026 Doctuario Inc. Todos los derechos reservados.',
-          style: GoogleFonts.mooli(fontSize: 11.0, color: theme.secondaryText),
+          style: GoogleFonts.plusJakartaSans(fontSize: 11.0, color: theme.secondaryText),
         ),
       ],
     );

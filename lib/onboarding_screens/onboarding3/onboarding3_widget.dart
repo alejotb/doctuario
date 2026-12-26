@@ -73,7 +73,7 @@ class _Onboarding3WidgetState extends State<Onboarding3Widget> {
                           : 'Centralized Medical Records',
                       textAlign: TextAlign.center,
                       style: FlutterFlowTheme.of(context).headlineSmall.override(
-                            font: GoogleFonts.mooli(
+                            font: GoogleFonts.plusJakartaSans(
                               fontWeight: FontWeight.bold,
                             ),
                             fontSize: 22.0,
@@ -87,7 +87,7 @@ class _Onboarding3WidgetState extends State<Onboarding3Widget> {
                           : 'View diagnoses, prescriptions, and upload PDF lab exams with complete medical privacy.',
                       textAlign: TextAlign.center,
                       style: FlutterFlowTheme.of(context).bodyMedium.override(
-                            font: GoogleFonts.mooli(),
+                            font: GoogleFonts.plusJakartaSans(),
                             color: FlutterFlowTheme.of(context).secondaryText,
                             fontSize: 14.0,
                             lineHeight: 1.5,
@@ -152,7 +152,7 @@ class _Onboarding3WidgetState extends State<Onboarding3Widget> {
                           child: Text(
                             i18n.isSpanish ? '¡Comenzar ahora!' : 'Get Started Now!',
                             style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                  font: GoogleFonts.mooli(
+                                  font: GoogleFonts.plusJakartaSans(
                                     fontWeight: FontWeight.bold,
                                   ),
                                   color: Colors.white,

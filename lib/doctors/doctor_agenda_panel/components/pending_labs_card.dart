@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
@@ -25,22 +24,13 @@ class PendingLabsCard extends StatelessWidget {
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
     final locale = context.dateLocale;
-    final roseFg = theme.isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48);
-    final blueFg = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.cardSurface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: theme.borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: theme.isDark ? 0.16 : 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,22 +42,29 @@ class PendingLabsCard extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(6),
+                      width: 32,
+                      height: 32,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE11D48).withValues(alpha: theme.isDark ? 0.20 : 0.10),
+                        color: examenesPendientes.isNotEmpty
+                            ? theme.warningContainer
+                            : theme.surfaceVariant,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Icon(Icons.science_rounded, color: roseFg, size: 18),
+                      child: Icon(
+                        Icons.biotech_rounded,
+                        color: examenesPendientes.isNotEmpty
+                            ? theme.onWarningContainer
+                            : theme.secondaryText,
+                        size: 18,
+                      ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Flexible(
                       child: Text(
-                        isEs ? 'Resultados por Revisar y Firmar' : 'Results to Review & Sign',
-                        style: GoogleFonts.mooli(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: theme.primaryText,
-                        ),
+                        isEs
+                            ? 'Resultados por revisar y firmar'
+                            : 'Results to review & sign',
+                        style: theme.titleMd,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -77,23 +74,26 @@ class PendingLabsCard extends StatelessWidget {
               const SizedBox(width: 8),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE11D48).withValues(alpha: theme.isDark ? 0.20 : 0.10),
-                  borderRadius: BorderRadius.circular(10),
+                  color: examenesPendientes.isNotEmpty
+                      ? theme.warningContainer
+                      : theme.surfaceVariant,
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  '${examenesPendientes.length} ${isEs ? "Pendientes" : "Pending"}',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
-                    color: roseFg,
+                  '${examenesPendientes.length} ${isEs ? "pendientes" : "pending"}',
+                  style: theme.labelSm.copyWith(
+                    color: examenesPendientes.isNotEmpty
+                        ? theme.onWarningContainer
+                        : theme.secondaryText,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
             ],
           ),
-          Divider(height: 20, color: theme.borderColor),
+          Divider(height: 24, color: theme.borderColor),
           if (examenesPendientes.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
@@ -102,7 +102,7 @@ class PendingLabsCard extends StatelessWidget {
                   isEs
                       ? 'No hay estudios médicos pendientes por revisar.'
                       : 'No pending medical studies to review.',
-                  style: TextStyle(fontSize: 12, color: theme.secondaryText),
+                  style: theme.bodySm,
                 ),
               ),
             )
@@ -111,7 +111,8 @@ class PendingLabsCard extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: examenesPendientes.length.clamp(0, 4),
-              separatorBuilder: (_, __) => Divider(height: 12, color: theme.borderColor),
+              separatorBuilder: (_, __) =>
+                  Divider(height: 16, color: theme.borderColor),
               itemBuilder: (context, index) {
                 final ex = examenesPendientes[index];
                 final pacienteEx = pacientesExamenesMap[ex.idPaciente];
@@ -120,7 +121,8 @@ class PendingLabsCard extends StatelessWidget {
                 final badgeTiempo =
                     AiClinicalSummaryService.formatearTiempoRevision(
                         fechaEntrega);
-                final badgeColor = badgeTiempo['color'] as Color? ?? theme.secondaryText;
+                final badgeColor =
+                    badgeTiempo['color'] as Color? ?? theme.secondaryText;
 
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -129,109 +131,102 @@ class PendingLabsCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Flexible(
-                                child: Text(
-                                  pacienteEx?.nombre ?? (isEs ? 'Paciente' : 'Patient'),
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
-                                    color: theme.primaryText,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                              Text(
+                                pacienteEx?.nombre ??
+                                    (isEs ? 'Paciente' : 'Patient'),
+                                style: theme.labelLg,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              const SizedBox(width: 6),
                               if (ex.especialidad != null &&
                                   ex.especialidad!.isNotEmpty)
                                 Container(
-                                  margin: const EdgeInsets.only(right: 4),
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 5, vertical: 1),
+                                      horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: theme.surfaceTint,
-                                    borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(color: theme.borderColor),
+                                    color: theme.surfaceVariant,
+                                    borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
                                     ex.especialidad!,
-                                    style: TextStyle(
-                                      fontSize: 9,
+                                    style: theme.labelSm.copyWith(
+                                      fontSize: 10,
                                       color: theme.primaryText,
-                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 5, vertical: 1),
+                                    horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
-                                  borderRadius: BorderRadius.circular(4),
+                                  color: theme.primaryContainer,
+                                  borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  ex.tipoExamen ?? (isEs ? 'Laboratorio' : 'Laboratory'),
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    color: blueFg,
-                                    fontWeight: FontWeight.w600,
+                                  ex.tipoExamen ??
+                                      (isEs ? 'Laboratorio' : 'Laboratory'),
+                                  style: theme.labelSm.copyWith(
+                                    fontSize: 10,
+                                    color: theme.onPrimaryContainer,
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 3),
                           Text(
-                            ex.titulo ?? (isEs ? 'Hemograma / Estudio Diagnóstico' : 'Complete Blood Count / Diagnostic Study'),
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: theme.secondaryText,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            ex.titulo ??
+                                (isEs
+                                    ? 'Hemograma / Estudio diagnóstico'
+                                    : 'Complete Blood Count / Diagnostic Study'),
+                            style: theme.bodySm,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 5),
                           Wrap(
-                            spacing: 6,
-                            runSpacing: 3,
+                            spacing: 8,
+                            runSpacing: 4,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(Icons.event_available_rounded,
-                                      size: 12, color: theme.secondaryText),
-                                  const SizedBox(width: 3),
+                                      size: 13, color: theme.secondaryText),
+                                  const SizedBox(width: 4),
                                   Text(
                                     '${isEs ? "Entrega" : "Due"}: ${DateFormat('dd/MM/yyyy', locale).format(fechaEntrega)}',
-                                    style: TextStyle(
-                                        fontSize: 10,
-                                        color: theme.secondaryText),
+                                    style: theme.bodySm.copyWith(
+                                      fontSize: 11.5,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures()
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 1.5),
+                                    horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: badgeColor.withValues(alpha: theme.isDark ? 0.20 : 0.12),
-                                  borderRadius: BorderRadius.circular(4),
+                                  color: badgeColor.withValues(
+                                      alpha: theme.isDark ? 0.20 : 0.12),
+                                  borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      Icons.access_time_rounded,
-                                      size: 10,
-                                      color: badgeColor,
-                                    ),
+                                    Icon(Icons.access_time_rounded,
+                                        size: 11, color: badgeColor),
                                     const SizedBox(width: 3),
                                     Text(
                                       badgeTiempo['texto'] as String? ?? '',
-                                      style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.bold,
+                                      style: theme.labelSm.copyWith(
+                                        fontSize: 10,
                                         color: badgeColor,
                                       ),
                                     ),
@@ -243,24 +238,23 @@ class PendingLabsCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.20 : 0.10),
-                        foregroundColor: blueFg,
-                        elevation: 0,
+                    const SizedBox(width: 10),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: theme.primary,
+                        backgroundColor: theme.cardSurface,
+                        side: BorderSide(color: theme.borderColor),
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        minimumSize: const Size(60, 28),
+                            horizontal: 12, vertical: 8),
+                        minimumSize: const Size(64, 34),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          side: BorderSide(color: const Color(0xFF0284C7).withValues(alpha: 0.45)),
-                        ),
+                            borderRadius: BorderRadius.circular(8)),
                       ),
                       onPressed: () => onRevisarExamen(ex, pacienteEx),
-                      child: Text(isEs ? 'Revisar' : 'Review',
-                          style: const TextStyle(
-                              fontSize: 11, fontWeight: FontWeight.bold)),
+                      child: Text(
+                        isEs ? 'Revisar' : 'Review',
+                        style: theme.labelMd.copyWith(color: theme.primary),
+                      ),
                     ),
                   ],
                 );

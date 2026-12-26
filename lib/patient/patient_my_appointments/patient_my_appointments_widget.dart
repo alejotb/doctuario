@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
@@ -22,23 +21,14 @@ class PatientMyAppointmentsWidget extends StatefulWidget {
 }
 
 class _PatientMyAppointmentsWidgetState
-    extends State<PatientMyAppointmentsWidget>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+    extends State<PatientMyAppointmentsWidget> {
   List<Map<String, dynamic>> _citas = [];
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
     _cargarCitas();
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
   }
 
   Future<void> _cargarCitas() async {
@@ -304,84 +294,267 @@ class _PatientMyAppointmentsWidgetState
     }
   }
 
+  String _statusFilter = 'proximas'; // 'proximas', 'todas', 'historial', 'canceladas'
+  String _patientFilter = 'todos'; // 'todos', 'propio', 'familiares'
+
+  List<Map<String, dynamic>> _filtrarPorPaciente(List<Map<String, dynamic>> base) {
+    if (_patientFilter == 'propio') {
+      return base.where((c) => (c['familiar_nombre']?.toString() ?? '').isEmpty).toList();
+    }
+    if (_patientFilter == 'familiares') {
+      return base.where((c) => (c['familiar_nombre']?.toString() ?? '').isNotEmpty).toList();
+    }
+    return base;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isEs = context.isEs;
     final theme = FlutterFlowTheme.of(context);
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isDesktop = screenWidth >= 900;
+
+    final hasFamilyAppointments = _citas.any((c) => (c['familiar_nombre']?.toString() ?? '').isNotEmpty);
+    final proximas = _filtrarPorPaciente(_citasProximas);
+    final pasadas = _filtrarPorPaciente(_citasPasadas);
+    final canceladas = _filtrarPorPaciente(_citasCanceladas);
+    final todas = _filtrarPorPaciente(_citas);
+
+    List<Map<String, dynamic>> visibleItems;
+    if (_statusFilter == 'todas') {
+      visibleItems = todas;
+    } else if (_statusFilter == 'historial') {
+      visibleItems = pasadas;
+    } else if (_statusFilter == 'canceladas') {
+      visibleItems = canceladas;
+    } else {
+      visibleItems = proximas;
+    }
 
     return Scaffold(
       backgroundColor: theme.primaryBackground,
-      body: Column(
-        children: [
-          Container(
-            color: theme.secondaryBackground,
-            child: TabBar(
-              controller: _tabController,
-              labelColor: const Color(0xFF0284C7),
-              unselectedLabelColor: theme.secondaryText,
-              indicatorColor: const Color(0xFF0284C7),
-              tabs: [
-                Tab(text: isEs ? 'Próximas (${_citasProximas.length})' : 'Upcoming (${_citasProximas.length})'),
-                Tab(text: isEs ? 'Historial (${_citasPasadas.length})' : 'Past (${_citasPasadas.length})'),
-                Tab(text: isEs ? 'Canceladas (${_citasCanceladas.length})' : 'Cancelled (${_citasCanceladas.length})'),
-              ],
-            ),
+      body: RefreshIndicator(
+        onRefresh: _cargarCitas,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 24.0 : 16.0,
+            vertical: isDesktop ? 32.0 : 20.0,
           ),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : TabBarView(
-                    controller: _tabController,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1200),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 16,
+                    runSpacing: 12,
                     children: [
-                      _buildListaCitas(_citasProximas, esProxima: true, isEs: isEs),
-                      _buildListaCitas(_citasPasadas, esProxima: false, isEs: isEs),
-                      _buildListaCitas(_citasCanceladas, esCancelada: true, isEs: isEs),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isEs ? 'Mis Citas' : 'My Appointments',
+                            style: isDesktop ? theme.displayLg : theme.displayLgMobile,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            isEs
+                                ? 'Gestiona tus consultas programadas, reprogramaciones e historial.'
+                                : 'Manage your upcoming consultations, reschedules, and history.',
+                            style: theme.bodyMd.copyWith(color: theme.secondaryText),
+                          ),
+                        ],
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: () => Navigator.of(context).pushNamed('/doctorsList'),
+                        icon: Icon(Icons.add_rounded, size: 18, color: theme.onPrimary),
+                        label: Text(
+                          isEs ? 'Agendar nueva cita' : 'Book new appointment',
+                          style: theme.labelLg.copyWith(color: theme.onPrimary),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: theme.primary,
+                          foregroundColor: theme.onPrimary,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
                     ],
                   ),
+                  const SizedBox(height: 22),
+
+                  // Status Tabs + Patient Filter
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 10,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _buildFilterPill(
+                            theme,
+                            label: isEs ? 'Próximas (${proximas.length})' : 'Upcoming (${proximas.length})',
+                            selected: _statusFilter == 'proximas',
+                            onTap: () => setState(() => _statusFilter = 'proximas'),
+                          ),
+                          _buildFilterPill(
+                            theme,
+                            label: isEs ? 'Todas (${todas.length})' : 'All (${todas.length})',
+                            selected: _statusFilter == 'todas',
+                            onTap: () => setState(() => _statusFilter = 'todas'),
+                          ),
+                          _buildFilterPill(
+                            theme,
+                            label: isEs ? 'Historial (${pasadas.length})' : 'History (${pasadas.length})',
+                            selected: _statusFilter == 'historial',
+                            onTap: () => setState(() => _statusFilter = 'historial'),
+                          ),
+                          _buildFilterPill(
+                            theme,
+                            label: isEs ? 'Canceladas (${canceladas.length})' : 'Cancelled (${canceladas.length})',
+                            selected: _statusFilter == 'canceladas',
+                            onTap: () => setState(() => _statusFilter = 'canceladas'),
+                          ),
+                        ],
+                      ),
+                      if (hasFamilyAppointments)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              isEs ? 'Paciente:' : 'Patient:',
+                              style: theme.labelMd.copyWith(color: theme.secondaryText),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              decoration: BoxDecoration(
+                                color: theme.cardSurface,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: theme.borderColor),
+                              ),
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: _patientFilter,
+                                  dropdownColor: theme.cardSurface,
+                                  style: theme.labelMd.copyWith(color: theme.primaryText),
+                                  items: [
+                                    DropdownMenuItem(value: 'todos', child: Text(isEs ? 'Todos' : 'All')),
+                                    DropdownMenuItem(value: 'propio', child: Text(isEs ? 'Solo para mí' : 'Only for me')),
+                                    DropdownMenuItem(value: 'familiares', child: Text(isEs ? 'Solo familiares' : 'Relatives only')),
+                                  ],
+                                  onChanged: (v) {
+                                    if (v != null) setState(() => _patientFilter = v);
+                                  },
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Divider(height: 1, color: theme.borderColor),
+                  const SizedBox(height: 18),
+
+                  if (_isLoading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 64),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (visibleItems.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 20),
+                      decoration: BoxDecoration(
+                        color: theme.cardSurface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.borderColor),
+                      ),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: theme.primaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(Icons.event_note_outlined, size: 26, color: theme.onPrimaryContainer),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            _statusFilter == 'proximas'
+                                ? (isEs ? 'No tienes citas médicas próximas agendadas.' : 'No upcoming appointments scheduled.')
+                                : (_statusFilter == 'canceladas'
+                                    ? (isEs ? 'No tienes citas canceladas.' : 'No cancelled appointments.')
+                                    : (isEs ? 'No hay citas registradas en esta vista.' : 'No appointments in this view.')),
+                            textAlign: TextAlign.center,
+                            style: theme.bodyMd.copyWith(color: theme.secondaryText),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Column(
+                      children: visibleItems.map((cita) {
+                        final st = (cita['estado'] ?? '').toString().toLowerCase().trim();
+                        final esCancelada = st == 'cancelada' || st == 'rechazada';
+                        final esAtendida = st == 'atendida' || st == 'completada';
+                        final dt = DateTime.tryParse(cita['fecha_hora']?.toString() ?? '')?.toLocal();
+                        final esProxima = !esCancelada && !esAtendida && (dt == null || dt.isAfter(DateTime.now().subtract(const Duration(hours: 3))));
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: _buildCardCita(
+                            cita,
+                            esProxima: esProxima,
+                            esCancelada: esCancelada,
+                            isEs: isEs,
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                ],
+              ),
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildListaCitas(
-    List<Map<String, dynamic>> items, {
-    bool esProxima = false,
-    bool esCancelada = false,
-    required bool isEs,
+  Widget _buildFilterPill(
+    FlutterFlowTheme theme, {
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
   }) {
-    final theme = FlutterFlowTheme.of(context);
-    if (items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.event_note_outlined, size: 54, color: theme.secondaryText.withValues(alpha: 0.6)),
-              const SizedBox(height: 12),
-              Text(
-                esProxima
-                    ? (isEs ? 'No tienes citas médicas próximas agendadas.' : 'No upcoming appointments scheduled.')
-                    : (esCancelada
-                        ? (isEs ? 'No tienes citas canceladas.' : 'No cancelled appointments.')
-                        : (isEs ? 'No tienes citas pasadas en tu historial.' : 'No past appointments in your history.')),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: theme.secondaryText, fontSize: 13.5),
-              ),
-            ],
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(9999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? theme.primary : theme.cardSurface,
+          borderRadius: BorderRadius.circular(9999),
+          border: Border.all(color: selected ? theme.primary : theme.borderColor),
+        ),
+        child: Text(
+          label,
+          style: theme.labelMd.copyWith(
+            color: selected ? theme.onPrimary : theme.primaryText,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _cargarCitas,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemBuilder: (ctx, idx) => _buildCardCita(items[idx], esProxima: esProxima, esCancelada: esCancelada, isEs: isEs),
       ),
     );
   }
@@ -393,31 +566,39 @@ class _PatientMyAppointmentsWidgetState
     required bool isEs,
   }) {
     final theme = FlutterFlowTheme.of(context);
+    final locale = isEs ? 'es' : 'en';
     final dt = DateTime.tryParse(cita['fecha_hora']?.toString() ?? '')?.toLocal();
     final fechaStr = dt != null
-        ? DateFormat(isEs ? 'EEEE d \'de\' MMMM' : 'EEEE, MMMM d', isEs ? 'es' : 'en').format(dt)
+        ? DateFormat(isEs ? 'EEEE d \'de\' MMMM' : 'EEEE, MMMM d', locale).format(dt)
         : (isEs ? 'Fecha por confirmar' : 'Date TBD');
     final horaStr = dt != null ? DateFormat('hh:mm a').format(dt) : '--:--';
+    final monthShort = dt != null ? DateFormat('MMM', locale).format(dt).toUpperCase() : '--';
+    final dayNum = dt != null ? dt.day.toString() : '--';
     final estado = (cita['estado'] ?? 'pendiente').toString().toLowerCase();
 
     final docNombre = cita['doctor_nombre'] ?? (isEs ? 'Médico Especialista' : 'Medical Specialist');
     final docFoto = cita['doctor_foto']?.toString() ?? '';
+    final docEsp = (cita['doctores'] as Map<String, dynamic>?)?['especialidad']?.toString() ?? '';
     final sedeData = cita['doctor_sedes'] as Map<String, dynamic>?;
     final nombreSede = sedeData?['nombre_sede'] ?? (isEs ? 'Consultorio Principal' : 'Main Clinic');
     final motivoCancel = cita['motivo_cancelacion']?.toString();
 
-    Color badgeColor = const Color(0xFF10B981);
+    Color badgeBg = theme.successContainer;
+    Color badgeFg = theme.onSuccessContainer;
     String badgeTexto = isEs ? 'Confirmada' : 'Confirmed';
 
-    if (estado == 'por_confirmar' || estado == 'solicitada') {
-      badgeColor = const Color(0xFFF59E0B);
-      badgeTexto = isEs ? 'Por Confirmar' : 'Pending';
+    if (estado == 'por_confirmar' || estado == 'solicitada' || estado == 'pendiente') {
+      badgeBg = theme.warningContainer;
+      badgeFg = theme.onWarningContainer;
+      badgeTexto = isEs ? 'Por confirmar' : 'Pending';
     } else if (estado == 'cancelada' || estado == 'rechazada') {
-      badgeColor = Colors.redAccent;
+      badgeBg = theme.errorContainer;
+      badgeFg = theme.onErrorContainer;
       badgeTexto = isEs ? 'Cancelada' : 'Cancelled';
     } else if (estado == 'atendida' || estado == 'completada') {
-      badgeColor = const Color(0xFF15803D);
-      badgeTexto = isEs ? 'Atendida' : 'Completed';
+      badgeBg = theme.infoContainer;
+      badgeFg = theme.onInfoContainer;
+      badgeTexto = isEs ? 'Completada' : 'Completed';
     }
 
     final famNombre = cita['familiar_nombre']?.toString();
@@ -425,207 +606,259 @@ class _PatientMyAppointmentsWidgetState
     final estadoPagoCita = (cita['estado_pago_cita'] ?? '').toString().toLowerCase().trim();
     final refPago = cita['referencia_pago']?.toString().trim();
 
-    final pagoAccent = estadoPagoCita == 'verificado'
-        ? const Color(0xFF16A34A)
-        : (estadoPagoCita == 'rechazado'
-            ? const Color(0xFFEF4444)
-            : const Color(0xFFD97706));
+    final Color pagoBg = estadoPagoCita == 'verificado'
+        ? theme.successContainer
+        : (estadoPagoCita == 'rechazado' ? theme.errorContainer : theme.warningContainer);
+    final Color pagoFg = estadoPagoCita == 'verificado'
+        ? theme.onSuccessContainer
+        : (estadoPagoCita == 'rechazado' ? theme.onErrorContainer : theme.onWarningContainer);
 
-    return Card(
-      color: theme.cardSurface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.borderColor),
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.borderColor),
       ),
-      elevation: theme.isDark ? 0 : 1.5,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (famNombre != null && famNombre.isNotEmpty) ...[
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Calendar Date Tile
               Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                width: 54,
+                height: 54,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF7C3AED).withValues(alpha: theme.isDark ? 0.2 : 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFF7C3AED).withValues(alpha: 0.4)),
+                  color: theme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.family_restroom_rounded, size: 14, color: Color(0xFF8B5CF6)),
-                    const SizedBox(width: 6),
                     Text(
-                      isEs
-                          ? 'Cita para: $famNombre${(famParentesco != null && famParentesco.isNotEmpty) ? " ($famParentesco)" : ""}'
-                          : 'For: $famNombre${(famParentesco != null && famParentesco.isNotEmpty) ? " ($famParentesco)" : ""}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: theme.isDark ? const Color(0xFFC4B5FD) : const Color(0xFF5B21B6),
-                      ),
+                      monthShort,
+                      style: theme.labelSm.copyWith(fontSize: 10, color: theme.onPrimaryContainer),
+                    ),
+                    Text(
+                      dayNum,
+                      style: theme.metricLg.copyWith(fontSize: 19, height: 1.1, color: theme.onPrimaryContainer),
                     ),
                   ],
                 ),
               ),
-            ],
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
-                  backgroundImage: docFoto.isNotEmpty ? NetworkImage(docFoto) : null,
-                  child: docFoto.isEmpty ? const Icon(Icons.person, color: Color(0xFF0284C7)) : null,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        docNombre,
-                        style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold, color: theme.primaryText),
-                      ),
-                      Text(nombreSede, style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: badgeColor.withValues(alpha: theme.isDark ? 0.2 : 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: badgeColor.withValues(alpha: 0.45)),
-                  ),
-                  child: Text(badgeTexto, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: badgeColor)),
-                ),
-              ],
-            ),
-            if (estadoPagoCita == 'por_verificar' ||
-                estadoPagoCita == 'verificado' ||
-                estadoPagoCita == 'rechazado') ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: pagoAccent.withValues(alpha: theme.isDark ? 0.2 : 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      estadoPagoCita == 'verificado'
-                          ? Icons.verified_rounded
-                          : (estadoPagoCita == 'rechazado'
-                              ? Icons.error_outline_rounded
-                              : Icons.receipt_long_rounded),
-                      size: 14,
-                      color: pagoAccent,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        estadoPagoCita == 'verificado'
-                            ? (isEs
-                                ? 'Pago verificado${(refPago != null && refPago.isNotEmpty) ? " • Ref: $refPago" : ""}'
-                                : 'Payment verified${(refPago != null && refPago.isNotEmpty) ? " • Ref: $refPago" : ""}')
-                            : (estadoPagoCita == 'rechazado'
-                                ? (isEs
-                                    ? 'Comprobante observado — contacta recepción'
-                                    : 'Receipt issue — contact reception')
-                                : (isEs
-                                    ? 'Comprobante en verificación${(refPago != null && refPago.isNotEmpty) ? " • Ref: $refPago" : ""}'
-                                    : 'Receipt under review${(refPago != null && refPago.isNotEmpty) ? " • Ref: $refPago" : ""}')),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: pagoAccent,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: badgeBg,
+                            borderRadius: BorderRadius.circular(9999),
+                          ),
+                          child: Text(badgeTexto, style: theme.labelSm.copyWith(fontSize: 11, color: badgeFg)),
                         ),
-                      ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: (famNombre != null && famNombre.isNotEmpty)
+                                ? theme.secondaryContainer
+                                : theme.surfaceVariant,
+                            borderRadius: BorderRadius.circular(9999),
+                          ),
+                          child: Text(
+                            (famNombre != null && famNombre.isNotEmpty)
+                                ? '${isEs ? "Familiar" : "Relative"}: $famNombre${(famParentesco != null && famParentesco.isNotEmpty) ? " ($famParentesco)" : ""}'
+                                : (isEs ? 'Para mí' : 'For me'),
+                            style: theme.labelSm.copyWith(
+                              fontSize: 11,
+                              color: (famNombre != null && famNombre.isNotEmpty)
+                                  ? theme.onSecondaryContainer
+                                  : theme.secondaryText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 16,
+                          backgroundColor: theme.surfaceVariant,
+                          backgroundImage: docFoto.isNotEmpty ? NetworkImage(docFoto) : null,
+                          child: docFoto.isEmpty
+                              ? Icon(Icons.person_outline_rounded, size: 16, color: theme.secondaryText)
+                              : null,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(docNombre, style: theme.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              Text(
+                                docEsp.isNotEmpty ? '$docEsp · $nombreSede' : nombreSede,
+                                style: theme.bodySm,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 4,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.calendar_today_outlined, size: 14, color: theme.primary),
+                            const SizedBox(width: 5),
+                            Text(
+                              fechaStr,
+                              style: theme.labelMd.copyWith(
+                                color: theme.primaryText,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.access_time_rounded, size: 14, color: theme.primary),
+                            const SizedBox(width: 5),
+                            Text(
+                              horaStr,
+                              style: theme.labelMd.copyWith(
+                                color: theme.primaryText,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ],
-            const Divider(height: 20),
-            Row(
-              children: [
-                const Icon(Icons.calendar_today_rounded, size: 14, color: Color(0xFF0284C7)),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    fechaStr,
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                const Icon(Icons.access_time_rounded, size: 14, color: Color(0xFF0284C7)),
-                const SizedBox(width: 6),
-                Text(
-                  horaStr,
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText),
-                ),
-              ],
-            ),
-            if (esCancelada && motivoCancel != null && motivoCancel.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: theme.isDark ? 0.18 : 0.08),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.info_outline, size: 14, color: Colors.redAccent),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        isEs ? 'Motivo: $motivoCancel' : 'Reason: $motivoCancel',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: theme.isDark ? const Color(0xFFFCA5A5) : Colors.red.shade900,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+          ),
+          if (estadoPagoCita == 'por_verificar' ||
+              estadoPagoCita == 'verificado' ||
+              estadoPagoCita == 'rechazado') ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: pagoBg,
+                borderRadius: BorderRadius.circular(8),
               ),
-            ],
-            if (esProxima) ...[
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.redAccent,
-                      side: BorderSide(color: Colors.redAccent.withValues(alpha: 0.5)),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    ),
-                    onPressed: () => _cancelarCita(cita),
-                    icon: const Icon(Icons.cancel_outlined, size: 14),
-                    label: Text(isEs ? 'Cancelar Cita' : 'Cancel', style: const TextStyle(fontSize: 11.5)),
+                  Icon(
+                    estadoPagoCita == 'verificado'
+                        ? Icons.verified_rounded
+                        : (estadoPagoCita == 'rechazado'
+                            ? Icons.error_outline_rounded
+                            : Icons.receipt_long_rounded),
+                    size: 14,
+                    color: pagoFg,
                   ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0284C7),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      estadoPagoCita == 'verificado'
+                          ? (isEs
+                              ? 'Pago verificado${(refPago != null && refPago.isNotEmpty) ? " · Ref: $refPago" : ""}'
+                              : 'Payment verified${(refPago != null && refPago.isNotEmpty) ? " · Ref: $refPago" : ""}')
+                          : (estadoPagoCita == 'rechazado'
+                              ? (isEs
+                                  ? 'Comprobante observado — contacta recepción'
+                                  : 'Receipt issue — contact reception')
+                              : (isEs
+                                  ? 'Comprobante en verificación${(refPago != null && refPago.isNotEmpty) ? " · Ref: $refPago" : ""}'
+                                  : 'Receipt under review${(refPago != null && refPago.isNotEmpty) ? " · Ref: $refPago" : ""}')),
+                      style: theme.labelSm.copyWith(color: pagoFg),
                     ),
-                    onPressed: () => _reprogramarCita(cita),
-                    icon: const Icon(Icons.sync_rounded, size: 14),
-                    label: Text(isEs ? 'Cambiar Horario' : 'Reschedule', style: const TextStyle(fontSize: 11.5)),
                   ),
                 ],
               ),
-            ],
+            ),
           ],
-        ),
+          if (esCancelada && motivoCancel != null && motivoCancel.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: theme.errorContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, size: 15, color: theme.onErrorContainer),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      isEs ? 'Motivo: $motivoCancel' : 'Reason: $motivoCancel',
+                      style: theme.bodySm.copyWith(color: theme.onErrorContainer),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (esProxima) ...[
+            const SizedBox(height: 14),
+            Divider(height: 1, color: theme.borderColor),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.error,
+                    side: BorderSide(color: theme.error.withValues(alpha: 0.4)),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  onPressed: () => _cancelarCita(cita),
+                  icon: const Icon(Icons.cancel_outlined, size: 15),
+                  label: Text(isEs ? 'Cancelar cita' : 'Cancel', style: theme.labelMd.copyWith(color: theme.error)),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: theme.primary,
+                    foregroundColor: theme.onPrimary,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  onPressed: () => _reprogramarCita(cita),
+                  icon: const Icon(Icons.sync_rounded, size: 15),
+                  label: Text(
+                    isEs ? 'Reprogramar' : 'Reschedule',
+                    style: theme.labelMd.copyWith(color: theme.onPrimary),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

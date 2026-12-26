@@ -121,11 +121,11 @@ class _NotificationPreferencesDialogState extends State<NotificationPreferencesD
           ),
           title: Text(
             title,
-            style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+            style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.primaryText),
           ),
           subtitle: Text(
             subtitle,
-            style: GoogleFonts.mooli(fontSize: 11.5, color: theme.secondaryText),
+            style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: theme.secondaryText),
           ),
           value: value,
           onChanged: (v) {
@@ -142,7 +142,7 @@ class _NotificationPreferencesDialogState extends State<NotificationPreferencesD
       padding: const EdgeInsets.only(top: 12.0, bottom: 6.0, left: 4.0),
       child: Text(
         title.toUpperCase(),
-        style: GoogleFonts.mooli(fontSize: 11.0, fontWeight: FontWeight.w800, color: const Color(0xFF0284C7), letterSpacing: 0.6),
+        style: GoogleFonts.plusJakartaSans(fontSize: 11.0, fontWeight: FontWeight.w800, color: const Color(0xFF0284C7), letterSpacing: 0.6),
       ),
     );
   }
@@ -358,13 +358,13 @@ class _NotificationPreferencesDialogState extends State<NotificationPreferencesD
               children: [
                 Text(
                   isEs ? 'Preferencias de Notificaciones' : 'Notification Preferences',
-                  style: GoogleFonts.mooli(fontSize: 16.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 16.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                 ),
                 Text(
                   widget.isDoctor
                       ? (isEs ? 'Avisos clínicos y de agenda médica' : 'Clinical & medical schedule alerts')
                       : (isEs ? 'Recordatorios y avisos para el paciente' : 'Reminders & patient alerts'),
-                  style: GoogleFonts.mooli(fontSize: 11.5, color: theme.secondaryText),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: theme.secondaryText),
                 ),
               ],
             ),
@@ -398,7 +398,7 @@ class _NotificationPreferencesDialogState extends State<NotificationPreferencesD
           onPressed: () => Navigator.of(context).pop(),
           child: Text(
             isEs ? 'Listo / Guardar' : 'Done / Save',
-            style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13),
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13),
           ),
         ),
       ],

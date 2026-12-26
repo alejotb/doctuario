@@ -166,11 +166,11 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                       children: [
                         Text(
                           isEs ? 'Aprobación de Consultorios' : 'Medical Tenants Approval',
-                          style: GoogleFonts.mooli(fontSize: 17.0, fontWeight: FontWeight.bold, color: theme.primaryText),
+                          style: GoogleFonts.plusJakartaSans(fontSize: 17.0, fontWeight: FontWeight.bold, color: theme.primaryText),
                         ),
                         Text(
                           isEs ? 'Doctores registrados que necesitan aprobación' : 'Registered doctors awaiting approval',
-                          style: GoogleFonts.mooli(fontSize: 12.0, color: theme.secondaryText),
+                          style: GoogleFonts.plusJakartaSans(fontSize: 12.0, color: theme.secondaryText),
                         ),
                       ],
                     ),
@@ -197,7 +197,7 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                   ChoiceChip(
                     label: Text(
                       isEs ? 'Pendientes ($pendientesCount)' : 'Pending ($pendientesCount)',
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 12.0,
                         fontWeight: FontWeight.bold,
                         color: _soloPendientes
@@ -218,7 +218,7 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                   ChoiceChip(
                     label: Text(
                       isEs ? 'Todos los Doctores' : 'All Doctors',
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 12.0,
                         fontWeight: FontWeight.w500,
                         color: !_soloPendientes
@@ -254,13 +254,13 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                                 const SizedBox(height: 12.0),
                                 Text(
                                   isEs ? 'No hay solicitudes pendientes' : 'No pending requests',
-                                  style: GoogleFonts.mooli(fontSize: 16.0, fontWeight: FontWeight.bold, color: theme.primaryText),
+                                  style: GoogleFonts.plusJakartaSans(fontSize: 16.0, fontWeight: FontWeight.bold, color: theme.primaryText),
                                 ),
                                 const SizedBox(height: 4.0),
                                 Text(
                                   isEs ? 'Todos los médicos registrados cuentan con su consultorio activo.' : 'All registered doctors are approved.',
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.mooli(fontSize: 12.5, color: theme.secondaryText),
+                                  style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: theme.secondaryText),
                                 ),
                               ],
                             ),
@@ -318,12 +318,12 @@ class _AdminDoctorTenantsModalWidgetState extends State<AdminDoctorTenantsModalW
                                           children: [
                                             Text(
                                               doc.nombre,
-                                              style: GoogleFonts.mooli(fontSize: 14.0, fontWeight: FontWeight.bold, color: theme.primaryText),
+                                              style: GoogleFonts.plusJakartaSans(fontSize: 14.0, fontWeight: FontWeight.bold, color: theme.primaryText),
                                             ),
                                             const SizedBox(height: 2.0),
                                             Text(
                                               '${doc.email} • ${doc.especialidad}',
-                                              style: GoogleFonts.mooli(fontSize: 12.0, color: theme.secondaryText),
+                                              style: GoogleFonts.plusJakartaSans(fontSize: 12.0, color: theme.secondaryText),
                                             ),
                                             const SizedBox(height: 4.0),
                                             Wrap(

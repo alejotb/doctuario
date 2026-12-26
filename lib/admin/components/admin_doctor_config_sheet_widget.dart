@@ -181,7 +181,7 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
                   Expanded(
                     child: Text(
                       isEs ? 'Aprobación y Plan: ${doc.nombre}' : 'Practice & Plan: ${doc.nombre}',
-                      style: GoogleFonts.mooli(fontSize: 16.0, fontWeight: FontWeight.bold, color: theme.primaryText),
+                      style: GoogleFonts.plusJakartaSans(fontSize: 16.0, fontWeight: FontWeight.bold, color: theme.primaryText),
                     ),
                   ),
                   IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded)),
@@ -189,7 +189,7 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
               ),
               Text(
                 '${doc.especialidad} • ID: ${doc.idDoctor.length > 8 ? doc.idDoctor.substring(0, 8) : doc.idDoctor}',
-                style: GoogleFonts.mooli(fontSize: 12.0, color: theme.secondaryText),
+                style: GoogleFonts.plusJakartaSans(fontSize: 12.0, color: theme.secondaryText),
               ),
               const SizedBox(height: 14.0),
 
@@ -220,7 +220,7 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
                         _estaAprobado
                             ? (isEs ? 'Cuenta Aprobada y Activa' : 'Account Approved & Active')
                             : (isEs ? 'Pendiente de Aprobación' : 'Pending Approval'),
-                        style: GoogleFonts.mooli(
+                        style: GoogleFonts.plusJakartaSans(
                           fontSize: 13.5,
                           fontWeight: FontWeight.bold,
                           color: _estaAprobado ? const Color(0xFF10B981) : const Color(0xFFD97706),
@@ -236,7 +236,7 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
                         : (isEs
                             ? 'El doctor verá la pantalla "Se está configurando su base de datos".'
                             : 'Doctor will see "Your database is being configured" screen.'),
-                    style: GoogleFonts.mooli(fontSize: 11.0, color: theme.secondaryText),
+                    style: GoogleFonts.plusJakartaSans(fontSize: 11.0, color: theme.secondaryText),
                   ),
                   value: _estaAprobado,
                   onChanged: (val) => setState(() => _estaAprobado = val),
@@ -261,7 +261,7 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
                         const SizedBox(width: 8.0),
                         Text(
                           isEs ? 'Plan Comercial y Facturación' : 'Commercial Plan & Billing',
-                          style: GoogleFonts.mooli(fontSize: 13.0, fontWeight: FontWeight.bold, color: const Color(0xFF249689)),
+                          style: GoogleFonts.plusJakartaSans(fontSize: 13.0, fontWeight: FontWeight.bold, color: const Color(0xFF249689)),
                         ),
                       ],
                     ),
@@ -272,7 +272,7 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
                       initialValue: _selectedPlan,
                       decoration: InputDecoration(
                         labelText: isEs ? 'Tipo de Plan Asignado' : 'Assigned Plan Tier',
-                        labelStyle: GoogleFonts.mooli(fontSize: 12.5),
+                        labelStyle: GoogleFonts.plusJakartaSans(fontSize: 12.5),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.0)),
                         filled: true,
                         fillColor: theme.secondaryBackground,
@@ -300,7 +300,7 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
                             decoration: InputDecoration(
                               labelText: isEs ? 'Precio Mensual (\$)' : 'Monthly Price (\$)',
                               prefixText: '\$ ',
-                              labelStyle: GoogleFonts.mooli(fontSize: 12.0),
+                              labelStyle: GoogleFonts.plusJakartaSans(fontSize: 12.0),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.0)),
                               filled: true,
                               fillColor: theme.secondaryBackground,
@@ -317,7 +317,7 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
                             initialValue: _selectedEstadoPago,
                             decoration: InputDecoration(
                               labelText: isEs ? 'Estado de Pago' : 'Payment Status',
-                              labelStyle: GoogleFonts.mooli(fontSize: 12.0),
+                              labelStyle: GoogleFonts.plusJakartaSans(fontSize: 12.0),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.0)),
                               filled: true,
                               fillColor: theme.secondaryBackground,
@@ -344,13 +344,13 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         isEs ? 'Modo Solo Lectura (Bloqueo por Impago)' : 'Read-Only Mode (Unpaid Suspension)',
-                        style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.bold, color: theme.primaryText),
+                        style: GoogleFonts.plusJakartaSans(fontSize: 12.0, fontWeight: FontWeight.bold, color: theme.primaryText),
                       ),
                       subtitle: Text(
                         isEs
                             ? 'El doctor puede ver y exportar sus historias clínicas, pero no registrar nuevos datos.'
                             : 'Doctor can view and export records, but cannot write new patient consultations.',
-                        style: GoogleFonts.mooli(fontSize: 10.5, color: theme.secondaryText),
+                        style: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: theme.secondaryText),
                       ),
                       value: _modoSoloLectura,
                       activeThumbColor: const Color(0xFF249689),
@@ -380,13 +380,13 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
                           children: [
                             Text(
                               isEs ? 'Recuperación de Contraseña' : 'Password Recovery',
-                              style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                              style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                             ),
                             Text(
                               isEs
                                   ? 'Envía un enlace seguro de restablecimiento a ${doc.email}'
                                   : 'Send a secure reset link to ${doc.email}',
-                              style: GoogleFonts.mooli(fontSize: 11.0, color: theme.secondaryText),
+                              style: GoogleFonts.plusJakartaSans(fontSize: 11.0, color: theme.secondaryText),
                             ),
                           ],
                         ),
@@ -461,7 +461,7 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
                         padding: const EdgeInsets.symmetric(vertical: 12.0),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
                       ),
-                      child: Text(isEs ? 'Cerrar' : 'Close', style: GoogleFonts.mooli(fontSize: 13.0)),
+                      child: Text(isEs ? 'Cerrar' : 'Close', style: GoogleFonts.plusJakartaSans(fontSize: 13.0)),
                     ),
                   ),
                   const SizedBox(width: 10.0),
@@ -483,7 +483,7 @@ class _AdminDoctorConfigSheetWidgetState extends State<AdminDoctorConfigSheetWid
                         _estaAprobado
                             ? (isEs ? 'Guardar Cambios' : 'Save Changes')
                             : (isEs ? 'Aprobar y Activar Cuenta' : 'Approve & Activate Account'),
-                        style: GoogleFonts.mooli(fontSize: 13.0, fontWeight: FontWeight.bold),
+                        style: GoogleFonts.plusJakartaSans(fontSize: 13.0, fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _estaAprobado ? theme.primary : const Color(0xFF10B981),

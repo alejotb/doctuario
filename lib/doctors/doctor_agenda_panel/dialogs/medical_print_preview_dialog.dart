@@ -325,7 +325,7 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
                     Expanded(
                       child: Text(
                         isEs ? 'Vista Previa para Impresión' : 'Print Preview',
-                        style: GoogleFonts.mooli(
+                        style: GoogleFonts.plusJakartaSans(
                           color: Colors.white,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -412,7 +412,7 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
                                       children: [
                                         Text(
                                           _doctorNombre,
-                                          style: GoogleFonts.mooli(
+                                          style: GoogleFonts.plusJakartaSans(
                                             fontSize: 15.5,
                                             fontWeight: FontWeight.bold,
                                             color: const Color(0xFF0F172A),
@@ -512,7 +512,7 @@ class _MedicalPrintPreviewDialogState extends State<MedicalPrintPreviewDialog> {
                             ),
                             child: Text(
                               widget.tituloDocumento.toUpperCase(),
-                              style: GoogleFonts.mooli(
+                              style: GoogleFonts.plusJakartaSans(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
                                 color: const Color(0xFF0369A1),

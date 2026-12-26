@@ -79,7 +79,7 @@ class _HelpWidgetState extends State<HelpWidget> {
                       Text(
                         'Help',
                         style: FlutterFlowTheme.of(context).titleLarge.override(
-                              font: GoogleFonts.mooli(
+                              font: GoogleFonts.plusJakartaSans(
                                 fontWeight: FlutterFlowTheme.of(context)
                                     .titleLarge
                                     .fontWeight,
@@ -125,7 +125,7 @@ class _HelpWidgetState extends State<HelpWidget> {
                               style: FlutterFlowTheme.of(context)
                                   .titleSmall
                                   .override(
-                                    font: GoogleFonts.mooli(
+                                    font: GoogleFonts.plusJakartaSans(
                                       fontWeight: FlutterFlowTheme.of(context)
                                           .titleSmall
                                           .fontWeight,
@@ -179,7 +179,7 @@ class _HelpWidgetState extends State<HelpWidget> {
                               style: FlutterFlowTheme.of(context)
                                   .titleSmall
                                   .override(
-                                    font: GoogleFonts.mooli(
+                                    font: GoogleFonts.plusJakartaSans(
                                       fontWeight: FlutterFlowTheme.of(context)
                                           .titleSmall
                                           .fontWeight,
@@ -236,7 +236,7 @@ class _HelpWidgetState extends State<HelpWidget> {
                             Text(
                               'Centro Legal & Blindaje',
                               style: FlutterFlowTheme.of(context).titleSmall.override(
-                                    font: GoogleFonts.mooli(
+                                    font: GoogleFonts.plusJakartaSans(
                                       fontWeight: FlutterFlowTheme.of(context).titleSmall.fontWeight,
                                     ),
                                     letterSpacing: 0.0,
@@ -282,7 +282,7 @@ class _HelpWidgetState extends State<HelpWidget> {
                             Text(
                               'Terms of Service',
                               style: FlutterFlowTheme.of(context).titleSmall.override(
-                                    font: GoogleFonts.mooli(
+                                    font: GoogleFonts.plusJakartaSans(
                                       fontWeight: FlutterFlowTheme.of(context).titleSmall.fontWeight,
                                     ),
                                     letterSpacing: 0.0,
@@ -328,7 +328,7 @@ class _HelpWidgetState extends State<HelpWidget> {
                             Text(
                               'Privacy Policy',
                               style: FlutterFlowTheme.of(context).titleSmall.override(
-                                    font: GoogleFonts.mooli(
+                                    font: GoogleFonts.plusJakartaSans(
                                       fontWeight: FlutterFlowTheme.of(context).titleSmall.fontWeight,
                                     ),
                                     letterSpacing: 0.0,

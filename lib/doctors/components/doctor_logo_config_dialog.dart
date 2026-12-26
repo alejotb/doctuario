@@ -278,7 +278,7 @@ class _DoctorLogoConfigDialogState extends State<DoctorLogoConfigDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Membrete Institucional', style: GoogleFonts.mooli(fontSize: 17, fontWeight: FontWeight.bold)),
+                      Text('Membrete Institucional', style: GoogleFonts.plusJakartaSans(fontSize: 17, fontWeight: FontWeight.bold)),
                       Text('Sube y asigna logotipos para recetas, informes o sedes', style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
                     ],
                   ),
@@ -296,7 +296,7 @@ class _DoctorLogoConfigDialogState extends State<DoctorLogoConfigDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Tus Logotipos Asignados (${_logos.length})', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
+                    Text('Tus Logotipos Asignados (${_logos.length})', style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
                     Text('Toca uno para activar', style: TextStyle(fontSize: 11, color: theme.secondaryText)),
                   ],
                 ),
@@ -356,7 +356,7 @@ class _DoctorLogoConfigDialogState extends State<DoctorLogoConfigDialog> {
             const SizedBox(height: 10),
             Text(
               _isUploading ? 'Subiendo logotipo a la nube...' : 'Toca aquí para subir logotipo',
-              style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold, color: const Color(0xFF0284C7)),
+              style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.bold, color: const Color(0xFF0284C7)),
             ),
             const SizedBox(height: 3),
             Text('Formatos: PNG, JPG, WEBP (Fondo blanco o transparente recomendado)', style: TextStyle(fontSize: 11, color: theme.secondaryText), textAlign: TextAlign.center),
@@ -401,7 +401,7 @@ class _DoctorLogoConfigDialogState extends State<DoctorLogoConfigDialog> {
                   isDense: true,
                   isExpanded: true,
                   underline: const SizedBox(),
-                  style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText),
                   items: _opcionesUso.map((op) => DropdownMenuItem(value: op, child: Text(op, overflow: TextOverflow.ellipsis))).toList(),
                   onChanged: (nuevoUso) {
                     if (nuevoUso != null) {

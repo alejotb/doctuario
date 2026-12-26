@@ -218,7 +218,7 @@ class _EditAppointmentDialogState extends State<EditAppointmentDialog> {
                     const SizedBox(width: 8),
                     Text(
                       'Modificar Cita y Horario',
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -425,7 +425,7 @@ class _EditAppointmentDialogState extends State<EditAppointmentDialog> {
 
             Text(
               'Exoneración o Descuento en Consulta (visible para Secretaría)',
-              style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13),
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13),
             ),
             const SizedBox(height: 8),
             Wrap(

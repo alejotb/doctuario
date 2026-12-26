@@ -67,7 +67,7 @@ class CreateProfileLocationSelector extends StatelessWidget {
                               Text(
                                 i18n.isSpanish ? 'Selecciona tu Estado' : 'Select State',
                                 style: theme.titleMedium.override(
-                                  font: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                                  font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
                                   fontSize: 17.0,
                                 ),
                               ),
@@ -87,7 +87,7 @@ class CreateProfileLocationSelector extends StatelessWidget {
                         onChanged: (val) => setModalState(() => filtro = val),
                         decoration: InputDecoration(
                           hintText: i18n.isSpanish ? 'Buscar estado...' : 'Search state...',
-                          hintStyle: theme.labelSmall.override(font: GoogleFonts.mooli()),
+                          hintStyle: theme.labelSmall.override(font: GoogleFonts.plusJakartaSans()),
                           prefixIcon: Icon(Icons.search_rounded, color: theme.secondaryText, size: 20.0),
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 12.0),
@@ -106,7 +106,7 @@ class CreateProfileLocationSelector extends StatelessWidget {
                               padding: const EdgeInsets.all(24.0),
                               child: Text(
                                 i18n.isSpanish ? 'No se encontraron estados' : 'No states found',
-                                style: theme.bodySmall.override(font: GoogleFonts.mooli()),
+                                style: theme.bodySmall.override(font: GoogleFonts.plusJakartaSans()),
                               ),
                             )
                           : ListView.separated(
@@ -128,7 +128,7 @@ class CreateProfileLocationSelector extends StatelessWidget {
                                   title: Text(
                                     est,
                                     style: theme.bodyMedium.override(
-                                      font: GoogleFonts.mooli(
+                                      font: GoogleFonts.plusJakartaSans(
                                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                                       ),
                                       color: isSelected ? theme.primary : theme.primaryText,
@@ -217,7 +217,7 @@ class CreateProfileLocationSelector extends StatelessWidget {
                                   child: Text(
                                     '${i18n.isSpanish ? "Ciudades en" : "Cities in"} $estadoOrigen',
                                     style: theme.titleMedium.override(
-                                      font: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                                      font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
                                       fontSize: 16.0,
                                     ),
                                   ),
@@ -239,7 +239,7 @@ class CreateProfileLocationSelector extends StatelessWidget {
                         onChanged: (val) => setModalState(() => filtro = val),
                         decoration: InputDecoration(
                           hintText: i18n.isSpanish ? 'Buscar ciudad...' : 'Search city...',
-                          hintStyle: theme.labelSmall.override(font: GoogleFonts.mooli()),
+                          hintStyle: theme.labelSmall.override(font: GoogleFonts.plusJakartaSans()),
                           prefixIcon: Icon(Icons.search_rounded, color: theme.secondaryText, size: 20.0),
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 12.0),
@@ -260,7 +260,7 @@ class CreateProfileLocationSelector extends StatelessWidget {
                                 i18n.isSpanish
                                     ? 'No se encontraron ciudades para este estado'
                                     : 'No cities found for this state',
-                                style: theme.bodySmall.override(font: GoogleFonts.mooli()),
+                                style: theme.bodySmall.override(font: GoogleFonts.plusJakartaSans()),
                               ),
                             )
                           : ListView.separated(
@@ -283,7 +283,7 @@ class CreateProfileLocationSelector extends StatelessWidget {
                                   title: Text(
                                     ciu,
                                     style: theme.bodyMedium.override(
-                                      font: GoogleFonts.mooli(
+                                      font: GoogleFonts.plusJakartaSans(
                                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                                       ),
                                       color: isSelected ? theme.primary : theme.primaryText,
@@ -347,7 +347,7 @@ class CreateProfileLocationSelector extends StatelessWidget {
                         child: Text(
                           hasEstado ? estadoOrigen! : (i18n.isSpanish ? 'Estado' : 'State'),
                           style: theme.bodyMedium.override(
-                            font: GoogleFonts.mooli(fontWeight: hasEstado ? FontWeight.w600 : FontWeight.normal),
+                            font: GoogleFonts.plusJakartaSans(fontWeight: hasEstado ? FontWeight.w600 : FontWeight.normal),
                             color: hasEstado ? theme.primaryText : theme.secondaryText,
                             fontSize: 14.0,
                           ),
@@ -390,7 +390,7 @@ class CreateProfileLocationSelector extends StatelessWidget {
                           child: Text(
                             hasCiudad ? ciudadActual! : (i18n.isSpanish ? 'Ciudad' : 'City'),
                             style: theme.bodyMedium.override(
-                              font: GoogleFonts.mooli(fontWeight: hasCiudad ? FontWeight.w600 : FontWeight.normal),
+                              font: GoogleFonts.plusJakartaSans(fontWeight: hasCiudad ? FontWeight.w600 : FontWeight.normal),
                               color: hasCiudad ? theme.primaryText : theme.secondaryText,
                               fontSize: 14.0,
                             ),
@@ -419,7 +419,7 @@ class CreateProfileLocationSelector extends StatelessWidget {
                   child: Text(
                     '${i18n.isSpanish ? "Ubicación:" : "Location:"} $ciudadOrigenCompleta',
                     style: theme.bodySmall.override(
-                      font: GoogleFonts.mooli(fontWeight: FontWeight.w600),
+                      font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
                       color: theme.primary,
                       fontSize: 11.5,
                     ),

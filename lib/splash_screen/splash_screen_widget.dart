@@ -273,7 +273,7 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
             const SizedBox(width: 6.0),
             Text(
               isEs ? 'Plataforma Médica Certificada' : 'Certified Medical Platform',
-              style: GoogleFonts.mooli(
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
                 color: theme.secondaryText,
@@ -284,7 +284,7 @@ class _SplashScreenWidgetState extends State<SplashScreenWidget>
         const SizedBox(height: 4.0),
         Text(
           'v1.0 • doctuario.com',
-          style: GoogleFonts.mooli(
+          style: GoogleFonts.plusJakartaSans(
             fontSize: 11.0,
             color: theme.secondaryText.withValues(alpha: 0.7),
             fontWeight: FontWeight.w400,

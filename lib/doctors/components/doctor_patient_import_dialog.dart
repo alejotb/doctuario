@@ -143,7 +143,7 @@ class _DoctorPatientImportDialogState extends State<DoctorPatientImportDialog> {
             isEs
                 ? '¡Éxito! Se importaron $insertados pacientes a tu consultorio.'
                 : 'Success! $insertados patients imported to your clinic.',
-            style: GoogleFonts.mooli(color: Colors.white),
+            style: GoogleFonts.plusJakartaSans(color: Colors.white),
           ),
           backgroundColor: const Color(0xFF10B981),
         ),
@@ -184,12 +184,12 @@ class _DoctorPatientImportDialogState extends State<DoctorPatientImportDialog> {
                 Text(
                   isEs ? 'Importar Pacientes' : 'Import Patients',
                   style: theme.titleMedium.override(
-                    font: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                    font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
                   ),
                 ),
                 Text(
                   'Archivos Excel (CSV) y Word (.docx)',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 12.0,
                     color: theme.secondaryText,
                   ),
@@ -224,7 +224,7 @@ class _DoctorPatientImportDialogState extends State<DoctorPatientImportDialog> {
                         isEs
                             ? 'Para leer documentos Word (.docx) con historias clínicas, configura tu clave de Gemini 3.8 Flash (o hazlo desde tu Perfil).'
                             : 'To read Word (.docx) documents, configure your Gemini 3.8 Flash key (or configure it in Profile).',
-                        style: GoogleFonts.mooli(
+                        style: GoogleFonts.plusJakartaSans(
                           fontSize: 12.0,
                           color: theme.primaryText,
                         ),
@@ -234,7 +234,7 @@ class _DoctorPatientImportDialogState extends State<DoctorPatientImportDialog> {
                       onPressed: _abrirConfigGemini,
                       child: Text(
                         isEs ? 'Configurar' : 'Configure',
-                        style: GoogleFonts.mooli(
+                        style: GoogleFonts.plusJakartaSans(
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF4F46E5),
                         ),
@@ -252,7 +252,7 @@ class _DoctorPatientImportDialogState extends State<DoctorPatientImportDialog> {
                   icon: const Icon(Icons.folder_open_rounded, size: 18.0),
                   label: Text(
                     isEs ? 'Seleccionar Archivos' : 'Select Files',
-                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF0284C7),
@@ -267,7 +267,7 @@ class _DoctorPatientImportDialogState extends State<DoctorPatientImportDialog> {
                   _pacientesExtraidos.isNotEmpty
                       ? '$validos pacientes listos'
                       : 'Formatos: .csv, .docx, .txt',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 12.5,
                     color: theme.secondaryText,
                   ),
@@ -285,7 +285,7 @@ class _DoctorPatientImportDialogState extends State<DoctorPatientImportDialog> {
               const SizedBox(height: 6.0),
               Text(
                 _currentStepText,
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 12.0,
                   color: theme.secondaryText,
                 ),
@@ -300,7 +300,7 @@ class _DoctorPatientImportDialogState extends State<DoctorPatientImportDialog> {
                             ? 'No has cargado archivos aún.\nSelecciona tu archivo de Excel (.csv) o carpetas con documentos Word.'
                             : 'No files loaded yet.\nSelect your Excel (.csv) or Word documents.',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.mooli(
+                        style: GoogleFonts.plusJakartaSans(
                           color: theme.secondaryText,
                           fontSize: 13.0,
                         ),
@@ -324,14 +324,14 @@ class _DoctorPatientImportDialogState extends State<DoctorPatientImportDialog> {
                           ),
                           title: Text(
                             item.nombre ?? 'Sin nombre detectado',
-                            style: GoogleFonts.mooli(
+                            style: GoogleFonts.plusJakartaSans(
                               fontWeight: FontWeight.w600,
                               fontSize: 13.5,
                             ),
                           ),
                           subtitle: Text(
                             'Cédula: ${item.cedula ?? "N/A"} | Tlf: ${item.telefono ?? "N/A"} (${item.sourceFile})',
-                            style: GoogleFonts.mooli(
+                            style: GoogleFonts.plusJakartaSans(
                               fontSize: 11.5,
                               color: theme.secondaryText,
                             ),
@@ -356,7 +356,7 @@ class _DoctorPatientImportDialogState extends State<DoctorPatientImportDialog> {
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(
             isEs ? 'Cancelar' : 'Cancel',
-            style: GoogleFonts.mooli(color: Colors.grey.shade600),
+            style: GoogleFonts.plusJakartaSans(color: Colors.grey.shade600),
           ),
         ),
         ElevatedButton(
@@ -382,7 +382,7 @@ class _DoctorPatientImportDialogState extends State<DoctorPatientImportDialog> {
                   isEs
                       ? 'Importar $validos Pacientes'
                       : 'Import $validos Patients',
-                  style: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
                 ),
         ),
       ],

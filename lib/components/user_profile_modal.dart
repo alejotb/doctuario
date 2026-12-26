@@ -130,20 +130,21 @@ class _UserProfileModalState extends State<UserProfileModal> {
     final userPhoto = _usuario?.fotoUrl;
     final userCity = _usuario?.ciudadOrigen;
 
+    final theme = FlutterFlowTheme.of(context);
     return Container(
       width: modalWidth,
       decoration: BoxDecoration(
-        color: FlutterFlowTheme.of(context).secondaryBackground,
-        borderRadius: BorderRadius.circular(20.0),
+        color: theme.cardSurface,
+        borderRadius: BorderRadius.circular(16.0),
         border: Border.all(
-          color: FlutterFlowTheme.of(context).alternate.withValues(alpha: 0.8),
+          color: theme.borderColor,
           width: 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 20.0,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: theme.isDark ? 0.35 : 0.10),
+            blurRadius: 16.0,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -153,7 +154,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
               alignment: Alignment.center,
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                color: FlutterFlowTheme.of(context).primary,
+                color: theme.primary,
               ),
             )
           : Column(
@@ -214,7 +215,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                             Text(
                               userName,
                               style: FlutterFlowTheme.of(context).titleMedium.override(
-                                    font: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                                    font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
                                     fontSize: 15.0,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -244,7 +245,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                                             ? (isSpanish ? 'Secretaria' : 'Secretary')
                                             : (isSpanish ? 'Paciente' : 'Patient'))),
                                 style: FlutterFlowTheme.of(context).bodySmall.override(
-                                      font: GoogleFonts.mooli(fontWeight: FontWeight.w600),
+                                      font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
                                       color: isDoctor
                                           ? FlutterFlowTheme.of(context).secondary
                                           : (rawRole == 'administrador'
@@ -259,7 +260,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                               Text(
                                 currentUserEmail,
                                 style: FlutterFlowTheme.of(context).bodySmall.override(
-                                      font: GoogleFonts.mooli(),
+                                      font: GoogleFonts.plusJakartaSans(),
                                       color: FlutterFlowTheme.of(context).secondaryText,
                                       fontSize: 11.0,
                                     ),
@@ -281,7 +282,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                                     child: Text(
                                       userCity,
                                       style: FlutterFlowTheme.of(context).bodySmall.override(
-                                            font: GoogleFonts.mooli(),
+                                            font: GoogleFonts.plusJakartaSans(),
                                             color: FlutterFlowTheme.of(context).secondaryText,
                                             fontSize: 10.5,
                                           ),
@@ -315,7 +316,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                               Text(
                                 isSpanish ? 'Modo Doctor' : 'Doctor Mode',
                                 style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                      font: GoogleFonts.mooli(
+                                      font: GoogleFonts.plusJakartaSans(
                                         fontWeight: FontWeight.w600,
                                       ),
                                       fontSize: 13.0,
@@ -325,7 +326,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                               Text(
                                 isSpanish ? 'Alternar vista doctor / paciente' : 'Toggle doctor / patient view',
                                 style: FlutterFlowTheme.of(context).bodySmall.override(
-                                      font: GoogleFonts.mooli(),
+                                      font: GoogleFonts.plusJakartaSans(),
                                       color: FlutterFlowTheme.of(context).secondaryText,
                                       fontSize: 10.5,
                                     ),
@@ -381,7 +382,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10.0),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
                         leading: Icon(Icons.account_circle_outlined, color: FlutterFlowTheme.of(context).primary, size: 20.0),
-                        title: Text(isSpanish ? 'Ver perfil completo' : 'View full profile', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w500), fontSize: 13.0)),
+                        title: Text(isSpanish ? 'Ver perfil completo' : 'View full profile', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500), fontSize: 13.0)),
                         trailing: const Icon(Icons.chevron_right_rounded, size: 18.0),
                         onTap: () {
                           Navigator.of(context).pop();
@@ -394,7 +395,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10.0),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
                         leading: const Icon(Icons.tune_rounded, color: Color(0xFFEAB308), size: 20.0),
-                        title: Text(isSpanish ? 'Preferencias de notificaciones' : 'Notification preferences', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w500), fontSize: 13.0)),
+                        title: Text(isSpanish ? 'Preferencias de notificaciones' : 'Notification preferences', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500), fontSize: 13.0)),
                         trailing: const Icon(Icons.chevron_right_rounded, size: 18.0),
                         onTap: () {
                           Navigator.of(context).pop();
@@ -407,7 +408,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10.0),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
                           leading: const Icon(Icons.dashboard_customize_rounded, color: Color(0xFF3B82F6), size: 20.0),
-                          title: Text(isSpanish ? 'Control de Cuentas' : 'Accounts Control', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w500), fontSize: 13.0)),
+                          title: Text(isSpanish ? 'Control de Cuentas' : 'Accounts Control', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500), fontSize: 13.0)),
                           trailing: const Icon(Icons.chevron_right_rounded, size: 18.0),
                           onTap: () {
                             Navigator.of(context).pop();
@@ -419,7 +420,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10.0),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
                           leading: const Icon(Icons.admin_panel_settings_rounded, color: Color(0xFF249689), size: 20.0),
-                          title: Text(isSpanish ? 'Aprobación de Consultorios' : 'Tenants Approval', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w500), fontSize: 13.0)),
+                          title: Text(isSpanish ? 'Aprobación de Consultorios' : 'Tenants Approval', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500), fontSize: 13.0)),
                           trailing: const Icon(Icons.chevron_right_rounded, size: 18.0),
                           onTap: () {
                             Navigator.of(context).pop();
@@ -433,7 +434,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10.0),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
                           leading: const Icon(Icons.business_rounded, color: Color(0xFF0284C7), size: 20.0),
-                          title: Text(isSpanish ? 'Membrete y Logo Médico' : 'Medical Letterhead / Logo', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w500), fontSize: 13.0)),
+                          title: Text(isSpanish ? 'Membrete y Logo Médico' : 'Medical Letterhead / Logo', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500), fontSize: 13.0)),
                           trailing: const Icon(Icons.chevron_right_rounded, size: 18.0),
                           onTap: () {
                             Navigator.of(context).pop();
@@ -446,7 +447,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10.0),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
                           leading: const Icon(Icons.beach_access_rounded, color: Color(0xFFD97706), size: 20.0),
-                          title: Text(isSpanish ? 'Días No Disponibles' : 'Unavailable Days', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w500), fontSize: 13.0)),
+                          title: Text(isSpanish ? 'Días No Disponibles' : 'Unavailable Days', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500), fontSize: 13.0)),
                           trailing: const Icon(Icons.chevron_right_rounded, size: 18.0),
                           onTap: () {
                             Navigator.of(context).pop();
@@ -459,7 +460,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10.0),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
                           leading: const Icon(Icons.auto_awesome_rounded, color: Color(0xFF6366F1), size: 20.0),
-                          title: Text(isSpanish ? 'Asistente IA (Gemini)' : 'AI Assistant (Gemini)', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w500), fontSize: 13.0)),
+                          title: Text(isSpanish ? 'Asistente IA (Gemini)' : 'AI Assistant (Gemini)', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500), fontSize: 13.0)),
                           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -492,7 +493,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10.0),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
                           leading: const Icon(Icons.headset_mic_rounded, color: Color(0xFF0EA5E9), size: 20.0),
-                          title: Text(isSpanish ? 'Soporte y Ayuda (Tickets)' : 'Support & Help (Tickets)', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w500), fontSize: 13.0)),
+                          title: Text(isSpanish ? 'Soporte y Ayuda (Tickets)' : 'Support & Help (Tickets)', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500), fontSize: 13.0)),
                           trailing: const Icon(Icons.chevron_right_rounded, size: 18.0),
                           onTap: () {
                             Navigator.of(context).pop();
@@ -509,7 +510,7 @@ class _UserProfileModalState extends State<UserProfileModal> {
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10.0),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
                         leading: const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 20.0),
-                        title: Text(isSpanish ? 'Cerrar sesión' : 'Sign out', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w500), color: Colors.redAccent, fontSize: 13.0)),
+                        title: Text(isSpanish ? 'Cerrar sesión' : 'Sign out', style: FlutterFlowTheme.of(context).bodyMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500), color: Colors.redAccent, fontSize: 13.0)),
                         onTap: () async {
                           Navigator.of(context).pop();
                           AppStateNotifier.instance.updateNotifyOnAuthChange(true);

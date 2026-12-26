@@ -116,7 +116,7 @@ class _FrequentlyAskedQuestionsWidgetState
                       Text(
                         'Frequently Asked Questions',
                         style: FlutterFlowTheme.of(context).titleLarge.override(
-                              font: GoogleFonts.mooli(
+                              font: GoogleFonts.plusJakartaSans(
                                 fontWeight: FlutterFlowTheme.of(context)
                                     .titleLarge
                                     .fontWeight,
@@ -145,7 +145,7 @@ class _FrequentlyAskedQuestionsWidgetState
                           useToggleButtonStyle: true,
                           labelStyle:
                               FlutterFlowTheme.of(context).titleMedium.override(
-                                    font: GoogleFonts.mooli(
+                                    font: GoogleFonts.plusJakartaSans(
                                       fontWeight: FlutterFlowTheme.of(context)
                                           .titleMedium
                                           .fontWeight,
@@ -164,7 +164,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                   ),
                           unselectedLabelStyle:
                               FlutterFlowTheme.of(context).titleMedium.override(
-                                    font: GoogleFonts.mooli(
+                                    font: GoogleFonts.plusJakartaSans(
                                       fontWeight: FlutterFlowTheme.of(context)
                                           .titleMedium
                                           .fontWeight,
@@ -267,7 +267,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                           .titleLarge
                                                           .override(
                                                             font: GoogleFonts
-                                                                .mooli(
+                                                                .plusJakartaSans(
                                                               fontWeight:
                                                                   FlutterFlowTheme.of(
                                                                           context)
@@ -307,7 +307,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -346,7 +346,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -431,7 +431,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                           .titleLarge
                                                           .override(
                                                             font: GoogleFonts
-                                                                .mooli(
+                                                                .plusJakartaSans(
                                                               fontWeight:
                                                                   FlutterFlowTheme.of(
                                                                           context)
@@ -471,7 +471,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -510,7 +510,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -595,7 +595,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                           .titleLarge
                                                           .override(
                                                             font: GoogleFonts
-                                                                .mooli(
+                                                                .plusJakartaSans(
                                                               fontWeight:
                                                                   FlutterFlowTheme.of(
                                                                           context)
@@ -635,7 +635,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -674,7 +674,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -778,7 +778,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                           .titleLarge
                                                           .override(
                                                             font: GoogleFonts
-                                                                .mooli(
+                                                                .plusJakartaSans(
                                                               fontWeight:
                                                                   FlutterFlowTheme.of(
                                                                           context)
@@ -818,7 +818,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -857,7 +857,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -942,7 +942,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                           .titleLarge
                                                           .override(
                                                             font: GoogleFonts
-                                                                .mooli(
+                                                                .plusJakartaSans(
                                                               fontWeight:
                                                                   FlutterFlowTheme.of(
                                                                           context)
@@ -982,7 +982,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -1021,7 +1021,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -1106,7 +1106,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                           .titleLarge
                                                           .override(
                                                             font: GoogleFonts
-                                                                .mooli(
+                                                                .plusJakartaSans(
                                                               fontWeight:
                                                                   FlutterFlowTheme.of(
                                                                           context)
@@ -1146,7 +1146,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -1185,7 +1185,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -1270,7 +1270,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                           .titleLarge
                                                           .override(
                                                             font: GoogleFonts
-                                                                .mooli(
+                                                                .plusJakartaSans(
                                                               fontWeight:
                                                                   FlutterFlowTheme.of(
                                                                           context)
@@ -1310,7 +1310,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -1349,7 +1349,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                               .override(
                                                                 font:
                                                                     GoogleFonts
-                                                                        .mooli(
+                                                                        .plusJakartaSans(
                                                                   fontWeight: FlutterFlowTheme.of(
                                                                           context)
                                                                       .bodyMedium
@@ -1450,7 +1450,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                         .titleLarge
                                                         .override(
                                                           font:
-                                                              GoogleFonts.mooli(
+                                                              GoogleFonts.plusJakartaSans(
                                                             fontWeight:
                                                                 FlutterFlowTheme.of(
                                                                         context)
@@ -1491,7 +1491,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                                 .override(
                                                                   font:
                                                                       GoogleFonts
-                                                                          .mooli(
+                                                                          .plusJakartaSans(
                                                                     fontWeight: FlutterFlowTheme.of(
                                                                             context)
                                                                         .bodyMedium
@@ -1531,7 +1531,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                                 .override(
                                                                   font:
                                                                       GoogleFonts
-                                                                          .mooli(
+                                                                          .plusJakartaSans(
                                                                     fontWeight: FlutterFlowTheme.of(
                                                                             context)
                                                                         .bodyMedium
@@ -1615,7 +1615,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                         .titleLarge
                                                         .override(
                                                           font:
-                                                              GoogleFonts.mooli(
+                                                              GoogleFonts.plusJakartaSans(
                                                             fontWeight:
                                                                 FlutterFlowTheme.of(
                                                                         context)
@@ -1656,7 +1656,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                                 .override(
                                                                   font:
                                                                       GoogleFonts
-                                                                          .mooli(
+                                                                          .plusJakartaSans(
                                                                     fontWeight: FlutterFlowTheme.of(
                                                                             context)
                                                                         .bodyMedium
@@ -1696,7 +1696,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                                 .override(
                                                                   font:
                                                                       GoogleFonts
-                                                                          .mooli(
+                                                                          .plusJakartaSans(
                                                                     fontWeight: FlutterFlowTheme.of(
                                                                             context)
                                                                         .bodyMedium
@@ -1780,7 +1780,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                         .titleLarge
                                                         .override(
                                                           font:
-                                                              GoogleFonts.mooli(
+                                                              GoogleFonts.plusJakartaSans(
                                                             fontWeight:
                                                                 FlutterFlowTheme.of(
                                                                         context)
@@ -1821,7 +1821,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                                 .override(
                                                                   font:
                                                                       GoogleFonts
-                                                                          .mooli(
+                                                                          .plusJakartaSans(
                                                                     fontWeight: FlutterFlowTheme.of(
                                                                             context)
                                                                         .bodyMedium
@@ -1861,7 +1861,7 @@ class _FrequentlyAskedQuestionsWidgetState
                                                                 .override(
                                                                   font:
                                                                       GoogleFonts
-                                                                          .mooli(
+                                                                          .plusJakartaSans(
                                                                     fontWeight: FlutterFlowTheme.of(
                                                                             context)
                                                                         .bodyMedium

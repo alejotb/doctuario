@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../components/medical_exam_viewer_dialog.dart';
 import '../../backend/supabase/supabase.dart';
 import '../../flutter_flow/flutter_flow_theme.dart';
@@ -80,7 +79,6 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
   Future<void> _cargarDetalles() async {
     setState(() => _isLoading = true);
     try {
-      // 1. Cargar datos del paciente (tabla pacientes con fallback a usuarios)
       final docClient = DualDatabaseConfig.instance.doctorClient;
       try {
         final resPac = await docClient.from('pacientes').select().eq('id', widget.idPaciente).limit(1);
@@ -93,7 +91,6 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
         if (userRows.isNotEmpty) _usuarioPaciente = userRows.first;
       }
 
-      // 2. Cargar datos del doctor actual
       final docUserRows = await UsuariosTable().queryRows(
         queryFn: (q) => q.eq('id', widget.idDoctor),
       );
@@ -108,14 +105,12 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
         _doctorActualInfo = docRows.first;
       }
 
-      // 3. Cargar TODAS las historias clínicas de este paciente
       _historiasClinicas = await HistoriasClinicasTable().queryRows(
         queryFn: (q) => q
             .eq('id_paciente', widget.idPaciente)
             .order('created_at', ascending: false),
       );
 
-      // Cargar resumen privado actual del doctor si ya existe
       final miUltimaHistoria = _historiasClinicas
           .where((h) => h.idDoctor == widget.idDoctor)
           .toList();
@@ -125,21 +120,18 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
         _resumenPrivadoCtrl.text = miUltimaHistoria.first.notasPrivadas!;
       }
 
-      // 4. Cargar TODOS los exámenes médicos del paciente
       _examenesMedicos = await ExamenesMedicosTable().queryRows(
         queryFn: (q) => q
             .eq('id_paciente', widget.idPaciente)
             .order('fecha_estudio', ascending: false),
       );
 
-      // 5. Cargar TODAS las citas que ha tenido el paciente
       _citas = await CitasTable().queryRows(
         queryFn: (q) => q
             .eq('id_paciente', widget.idPaciente)
             .order('fecha_hora', ascending: false),
       );
 
-      // 6. Cargar triaje de las citas
       if (_citas.isNotEmpty) {
         final idsCitas = _citas.map((c) => c.id).toList();
         final triages = await TriageConsultasTable().queryRows(
@@ -151,7 +143,6 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
         };
       }
 
-      // 7. Cargar nombres y especialidades de los doctores involucrados
       final Set<String> idsDoctores = {widget.idDoctor};
       for (final h in _historiasClinicas) {
         if (h.idDoctor != null) idsDoctores.add(h.idDoctor!);
@@ -196,7 +187,10 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('✨ Resumen clínico generado con éxito.'), backgroundColor: Color(0xFF0284C7)),
+        SnackBar(
+          content: const Text('Resumen clínico generado con éxito.'),
+          backgroundColor: FlutterFlowTheme.of(context).primary,
+        ),
       );
     } catch (e) {
       debugPrint('Error generando resumen con IA: $e');
@@ -221,7 +215,10 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
       setState(() => _resumenModificado = false);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('🔒 Resumen clínico privado guardado.'), backgroundColor: Color(0xFF059669)),
+        SnackBar(
+          content: const Text('Resumen clínico privado guardado.'),
+          backgroundColor: FlutterFlowTheme.of(context).success,
+        ),
       );
     } catch (e) {
       debugPrint('Error guardando resumen privado: $e');
@@ -293,6 +290,7 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
   }
 
   void _abrirModalEditarHallazgo(ExamenesMedicosRow ex) {
+    final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
     final hallazgoCtrl = TextEditingController(text: ex.hallazgos ?? ex.notas ?? '');
     DateTime? fechaEntrega = ex.fechaEntrega;
@@ -301,29 +299,55 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text(isEs ? 'Editar Hallazgos del Estudio' : 'Edit Study Findings', style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold)),
+          backgroundColor: theme.cardSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: theme.borderColor),
+          ),
+          title: Text(
+            isEs ? 'Editar hallazgos del estudio' : 'Edit study findings',
+            style: theme.headlineMd,
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: hallazgoCtrl, maxLines: 3, decoration: InputDecoration(labelText: isEs ? 'Hallazgos Clínicos' : 'Clinical Findings', border: const OutlineInputBorder())),
+              TextField(
+                controller: hallazgoCtrl,
+                maxLines: 3,
+                style: theme.bodyMd,
+                decoration: InputDecoration(
+                  labelText: isEs ? 'Hallazgos clínicos' : 'Clinical findings',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
               const SizedBox(height: 12),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.event),
-                title: Text(fechaEntrega != null
-                    ? '${isEs ? "Fecha Entrega" : "Delivery Date"}: ${DateFormat('dd/MM/yyyy').format(fechaEntrega!)}'
-                    : (isEs ? 'Definir Fecha de Entrega' : 'Set Delivery Date')),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                leading: Icon(Icons.event_outlined, color: theme.primary),
+                title: Text(
+                  fechaEntrega != null
+                      ? '${isEs ? "Fecha entrega" : "Delivery date"}: ${DateFormat('dd/MM/yyyy').format(fechaEntrega!)}'
+                      : (isEs ? 'Definir fecha de entrega' : 'Set delivery date'),
+                  style: theme.bodyMd,
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded, size: 18),
                 onTap: () async {
-                  final picked = await showDatePicker(context: ctx, initialDate: fechaEntrega ?? DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2030));
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: fechaEntrega ?? DateTime.now(),
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2030),
+                  );
                   if (picked != null) setModalState(() => fechaEntrega = picked);
                 },
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isEs ? 'Cancelar' : 'Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(isEs ? 'Cancelar' : 'Cancel'),
+            ),
             ElevatedButton(
               onPressed: () async {
                 await MedicalExamService().guardarHallazgosYRevisar(
@@ -347,8 +371,8 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
     await MedicalExamService().marcarComoRevisado(idExamen: ex.id);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(isEs ? '✅ Estudio marcado como revisado.' : '✅ Study marked as reviewed.'),
-      backgroundColor: const Color(0xFF10B981),
+      content: Text(isEs ? 'Estudio marcado como revisado.' : 'Study marked as reviewed.'),
+      backgroundColor: FlutterFlowTheme.of(context).success,
     ));
     _cargarDetalles();
   }
@@ -372,6 +396,7 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
     final esPrimeraConsulta = _citas.length <= 1;
     final ahora = DateTime.now();
@@ -397,34 +422,31 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
     }
 
     return Scaffold(
-      backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
+      backgroundColor: theme.primaryBackground,
       appBar: AppBar(
         title: Text(
-          isEs ? 'Expediente del Paciente' : 'Patient Chart',
-          style: GoogleFonts.mooli(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: FlutterFlowTheme.of(context).primaryText,
-          ),
+          isEs ? 'Expediente del paciente' : 'Patient chart',
+          style: theme.headlineMd,
         ),
-        backgroundColor: FlutterFlowTheme.of(context).secondaryBackground,
-        elevation: 0.5,
+        backgroundColor: theme.cardSurface,
+        foregroundColor: theme.primaryText,
+        elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: theme.borderColor),
+        ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded,
-              color: FlutterFlowTheme.of(context).primaryText),
+          icon: Icon(Icons.arrow_back_rounded, color: theme.primaryText),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF0284C7)),
-            )
+          ? Center(child: CircularProgressIndicator(color: theme.primary))
           : NestedScrollView(
               headerSliverBuilder: (context, innerBoxIsScrolled) => [
                 SliverToBoxAdapter(
                   child: Column(
                     children: [
-                      // 1. Cabecera con datos del paciente (Componente modular)
                       PatientHeaderCard(
                         paciente: _usuarioPaciente,
                         esPrimeraConsulta: esPrimeraConsulta,
@@ -433,8 +455,6 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
                         ultimaConsulta: ultConsulta,
                         proximaConsulta: proxConsulta,
                       ),
-
-                      // 2. Resumen privado con IA (Componente modular)
                       AiClinicalSummaryCard(
                         controller: _resumenPrivadoCtrl,
                         generandoConIA: _generandoConIA,
@@ -448,25 +468,66 @@ class _DoctorPatientDetailWidgetState extends State<DoctorPatientDetailWidget>
                 ),
                 SliverToBoxAdapter(
                   child: Container(
-                    color: FlutterFlowTheme.of(context).secondaryBackground,
+                    color: theme.cardSurface,
                     child: Column(
                       children: [
-                        TabBar(
-                          controller: _tabController,
-                          labelColor: const Color(0xFF0284C7),
-                          unselectedLabelColor: FlutterFlowTheme.of(context).secondaryText,
-                          indicatorColor: const Color(0xFF0284C7),
-                          indicatorWeight: 3,
-                          isScrollable: true,
-                          labelStyle: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 12.5),
-                          tabs: [
-                            Tab(icon: const Icon(Icons.history_edu, size: 18), text: '${isEs ? "Historia" : "History"} (${_historiasClinicas.length})'),
-                            Tab(icon: const Icon(Icons.biotech_outlined, size: 18), text: '${isEs ? "Estudios" : "Studies"} (${_examenesMedicos.length})'),
-                            Tab(icon: const Icon(Icons.calendar_month, size: 18), text: '${isEs ? "Consultas" : "Visits"} (${_citas.length})'),
-                            Tab(icon: const Icon(Icons.monitor_heart_outlined, size: 18), text: isEs ? 'Signos & Antecedentes' : 'Vitals & History'),
-                          ],
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1100),
+                            child: TabBar(
+                              controller: _tabController,
+                              labelColor: theme.primary,
+                              unselectedLabelColor: theme.secondaryText,
+                              indicatorColor: theme.primary,
+                              indicatorWeight: 2.5,
+                              dividerColor: Colors.transparent,
+                              isScrollable: true,
+                              tabAlignment: TabAlignment.start,
+                              labelStyle: theme.labelLg,
+                              unselectedLabelStyle: theme.labelLg
+                                  .copyWith(fontWeight: FontWeight.w500),
+                              tabs: [
+                                Tab(
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.history_edu_rounded, size: 17),
+                                      const SizedBox(width: 6),
+                                      Text('${isEs ? "Historia" : "History"} (${_historiasClinicas.length})'),
+                                    ],
+                                  ),
+                                ),
+                                Tab(
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.biotech_outlined, size: 17),
+                                      const SizedBox(width: 6),
+                                      Text('${isEs ? "Estudios" : "Studies"} (${_examenesMedicos.length})'),
+                                    ],
+                                  ),
+                                ),
+                                Tab(
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.calendar_month_outlined, size: 17),
+                                      const SizedBox(width: 6),
+                                      Text('${isEs ? "Consultas" : "Visits"} (${_citas.length})'),
+                                    ],
+                                  ),
+                                ),
+                                Tab(
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.monitor_heart_outlined, size: 17),
+                                      const SizedBox(width: 6),
+                                      Text(isEs ? 'Signos y antecedentes' : 'Vitals & history'),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        const Divider(height: 1),
+                        Divider(height: 1, color: theme.borderColor),
                       ],
                     ),
                   ),

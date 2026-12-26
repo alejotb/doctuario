@@ -246,7 +246,7 @@ class _EditVitalsDialogState extends State<EditVitalsDialog> {
                       children: [
                         Text(
                           isEs ? 'Registrar Signos Vitales' : 'Record Vital Signs',
-                          style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
+                          style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
                         ),
                         Text(
                           isEs

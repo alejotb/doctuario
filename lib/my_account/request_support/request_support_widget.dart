@@ -86,7 +86,7 @@ class _RequestSupportWidgetState extends State<RequestSupportWidget> {
                       Text(
                         'Request Support',
                         style: FlutterFlowTheme.of(context).titleLarge.override(
-                              font: GoogleFonts.mooli(
+                              font: GoogleFonts.plusJakartaSans(
                                 fontWeight: FlutterFlowTheme.of(context)
                                     .titleLarge
                                     .fontWeight,
@@ -117,7 +117,7 @@ class _RequestSupportWidgetState extends State<RequestSupportWidget> {
                       isDense: true,
                       labelStyle:
                           FlutterFlowTheme.of(context).labelMedium.override(
-                                font: GoogleFonts.mooli(
+                                font: GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w500,
                                   fontStyle: FlutterFlowTheme.of(context)
                                       .labelMedium
@@ -132,7 +132,7 @@ class _RequestSupportWidgetState extends State<RequestSupportWidget> {
                       hintText: 'Full Name',
                       hintStyle:
                           FlutterFlowTheme.of(context).labelMedium.override(
-                                font: GoogleFonts.mooli(
+                                font: GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w500,
                                   fontStyle: FlutterFlowTheme.of(context)
                                       .labelMedium
@@ -177,7 +177,7 @@ class _RequestSupportWidgetState extends State<RequestSupportWidget> {
                       contentPadding: const EdgeInsets.all(20.0),
                     ),
                     style: FlutterFlowTheme.of(context).bodyMedium.override(
-                          font: GoogleFonts.mooli(
+                          font: GoogleFonts.plusJakartaSans(
                             fontWeight: FontWeight.w500,
                             fontStyle: FlutterFlowTheme.of(context)
                                 .bodyMedium
@@ -206,7 +206,7 @@ class _RequestSupportWidgetState extends State<RequestSupportWidget> {
                         isDense: true,
                         labelStyle:
                             FlutterFlowTheme.of(context).labelMedium.override(
-                                  font: GoogleFonts.mooli(
+                                  font: GoogleFonts.plusJakartaSans(
                                     fontWeight: FontWeight.w500,
                                     fontStyle: FlutterFlowTheme.of(context)
                                         .labelMedium
@@ -221,7 +221,7 @@ class _RequestSupportWidgetState extends State<RequestSupportWidget> {
                         hintText: 'Email',
                         hintStyle:
                             FlutterFlowTheme.of(context).labelMedium.override(
-                                  font: GoogleFonts.mooli(
+                                  font: GoogleFonts.plusJakartaSans(
                                     fontWeight: FontWeight.w500,
                                     fontStyle: FlutterFlowTheme.of(context)
                                         .labelMedium
@@ -267,7 +267,7 @@ class _RequestSupportWidgetState extends State<RequestSupportWidget> {
                         contentPadding: const EdgeInsets.all(20.0),
                       ),
                       style: FlutterFlowTheme.of(context).bodyMedium.override(
-                            font: GoogleFonts.mooli(
+                            font: GoogleFonts.plusJakartaSans(
                               fontWeight: FontWeight.w500,
                               fontStyle: FlutterFlowTheme.of(context)
                                   .bodyMedium
@@ -298,7 +298,7 @@ class _RequestSupportWidgetState extends State<RequestSupportWidget> {
                       labelText: 'What is the issue you are facing right now',
                       labelStyle:
                           FlutterFlowTheme.of(context).labelLarge.override(
-                                font: GoogleFonts.mooli(
+                                font: GoogleFonts.plusJakartaSans(
                                   fontWeight: FlutterFlowTheme.of(context)
                                       .labelLarge
                                       .fontWeight,
@@ -317,7 +317,7 @@ class _RequestSupportWidgetState extends State<RequestSupportWidget> {
                       alignLabelWithHint: true,
                       hintStyle:
                           FlutterFlowTheme.of(context).labelMedium.override(
-                                font: GoogleFonts.mooli(
+                                font: GoogleFonts.plusJakartaSans(
                                   fontWeight: FlutterFlowTheme.of(context)
                                       .labelMedium
                                       .fontWeight,
@@ -335,7 +335,7 @@ class _RequestSupportWidgetState extends State<RequestSupportWidget> {
                               ),
                       errorStyle:
                           FlutterFlowTheme.of(context).bodyMedium.override(
-                                font: GoogleFonts.mooli(
+                                font: GoogleFonts.plusJakartaSans(
                                   fontWeight: FlutterFlowTheme.of(context)
                                       .bodyMedium
                                       .fontWeight,
@@ -388,7 +388,7 @@ class _RequestSupportWidgetState extends State<RequestSupportWidget> {
                           16.0, 16.0, 16.0, 16.0),
                     ),
                     style: FlutterFlowTheme.of(context).bodyLarge.override(
-                          font: GoogleFonts.mooli(
+                          font: GoogleFonts.plusJakartaSans(
                             fontWeight: FlutterFlowTheme.of(context)
                                 .bodyLarge
                                 .fontWeight,
@@ -442,7 +442,7 @@ class _RequestSupportWidgetState extends State<RequestSupportWidget> {
                       child: Text(
                         'Submit Request',
                         style: FlutterFlowTheme.of(context).bodyMedium.override(
-                              font: GoogleFonts.mooli(
+                              font: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.w600,
                                 fontStyle: FlutterFlowTheme.of(context)
                                     .bodyMedium

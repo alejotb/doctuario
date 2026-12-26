@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../../flutter_flow/flutter_flow_theme.dart';
+import '../../../services/i18n_service.dart';
 
 /// Componente modular: Resumen clínico privado del médico con asistencia de IA.
 class AiClinicalSummaryCard extends StatelessWidget {
@@ -22,112 +23,133 @@ class AiClinicalSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0F9FF),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFBAE6FD)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.lock_outline,
-                      size: 16, color: Color(0xFF0369A1)),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Resumen Clínico Confidencial (Solo para ti)',
-                    style: GoogleFonts.mooli(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF0369A1),
+    final theme = FlutterFlowTheme.of(context);
+    final isEs = context.isEs;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: theme.primaryContainer.withValues(
+                  alpha: theme.isDark ? 0.35 : 0.45),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                  color: theme.primary.withValues(alpha: 0.3)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(Icons.lock_outline_rounded,
+                              size: 16, color: theme.onPrimaryContainer),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              isEs
+                                  ? 'Resumen clínico confidencial (Solo para ti)'
+                                  : 'Confidential clinical summary (Doctor only)',
+                              style: theme.labelLg
+                                  .copyWith(color: theme.onPrimaryContainer),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (generandoConIA)
+                      const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else
+                      TextButton.icon(
+                        onPressed: onGenerarConIA,
+                        icon: Icon(Icons.auto_awesome_rounded,
+                            size: 15, color: theme.primary),
+                        label: Text(
+                          isEs ? 'Generar con IA' : 'Generate with AI',
+                          style: theme.labelMd.copyWith(color: theme.primary),
+                        ),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: controller,
+                  maxLines: 4,
+                  style: theme.bodyMd,
+                  decoration: InputDecoration(
+                    hintText: isEs
+                        ? 'Escribe un resumen privado sobre este paciente o pulsa "Generar con IA" para sintetizar sus consultas y estudios...'
+                        : 'Write a private summary for this patient or tap "Generate with AI" to synthesize prior visits and studies...',
+                    hintStyle: theme.bodySm,
+                    filled: true,
+                    fillColor: theme.cardSurface,
+                    contentPadding: const EdgeInsets.all(12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: theme.borderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: theme.borderColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: theme.primary, width: 1.5),
+                    ),
+                  ),
+                ),
+                if (resumenModificado) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: ElevatedButton.icon(
+                      onPressed: guardandoResumen ? null : onGuardarResumen,
+                      icon: guardandoResumen
+                          ? SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: theme.onPrimary),
+                            )
+                          : const Icon(Icons.save_outlined, size: 15),
+                      label: Text(
+                        isEs ? 'Guardar resumen privado' : 'Save private summary',
+                        style: theme.labelMd.copyWith(color: theme.onPrimary),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.primary,
+                        foregroundColor: theme.onPrimary,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
                     ),
                   ),
                 ],
-              ),
-              if (generandoConIA)
-                const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else
-                TextButton.icon(
-                  onPressed: onGenerarConIA,
-                  icon: const Icon(Icons.auto_awesome,
-                      size: 14, color: Color(0xFF0284C7)),
-                  label: const Text(
-                    'Generar con IA',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-                  ),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: controller,
-            maxLines: 4,
-            style: GoogleFonts.mooli(fontSize: 12.5, color: const Color(0xFF0F172A)),
-            decoration: InputDecoration(
-              hintText:
-                  'Escribe un resumen privado sobre este paciente o pulsa "Generar con IA" para sintetizar las consultas y estudios previos...',
-              hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade500),
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.all(10),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFF0284C7)),
-              ),
+              ],
             ),
           ),
-          if (resumenModificado) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: ElevatedButton.icon(
-                onPressed: guardandoResumen ? null : onGuardarResumen,
-                icon: guardandoResumen
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Icon(Icons.save_outlined, size: 14),
-                label: const Text('Guardar Resumen Privado',
-                    style: TextStyle(fontSize: 11.5)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0284C7),
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

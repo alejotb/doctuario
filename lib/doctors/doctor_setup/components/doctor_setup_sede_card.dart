@@ -141,7 +141,7 @@ class DoctorSetupSedeCard extends StatelessWidget {
                     index == 0
                         ? (isEs ? 'Sede #1 (Sede Principal)' : 'Clinic #1 (Main Location)')
                         : (isEs ? 'Sede #${index + 1}' : 'Clinic #${index + 1}'),
-                    style: GoogleFonts.mooli(fontSize: 14.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                    style: GoogleFonts.plusJakartaSans(fontSize: 14.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                   ),
                 ),
                 if (index > 0)
@@ -416,7 +416,7 @@ class DoctorSetupSedeCard extends StatelessWidget {
                   children: [
                     Icon(Icons.access_time_filled_rounded, size: 18, color: theme.isDark ? const Color(0xFF34D399) : const Color(0xFF059669)),
                     const SizedBox(width: 6),
-                    Text(isEs ? 'Días y Horarios en esta sede:' : 'Days & Hours at this clinic:', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
+                    Text(isEs ? 'Días y Horarios en esta sede:' : 'Days & Hours at this clinic:', style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
                   ],
                 ),
                 if (diasLibres.isNotEmpty && index > 0)

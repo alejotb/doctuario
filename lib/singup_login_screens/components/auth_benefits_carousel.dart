@@ -285,7 +285,7 @@ class _AuthBenefitsCarouselState extends State<AuthBenefitsCarousel> {
                             children: [
                               Text(
                                 i18n.isSpanish ? slide.titleEs : slide.titleEn,
-                                style: GoogleFonts.mooli(
+                                style: GoogleFonts.plusJakartaSans(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16.0,
@@ -296,7 +296,7 @@ class _AuthBenefitsCarouselState extends State<AuthBenefitsCarousel> {
                               const SizedBox(height: 3.0),
                               Text(
                                 i18n.isSpanish ? slide.subtitleEs : slide.subtitleEn,
-                                style: GoogleFonts.mooli(
+                                style: GoogleFonts.plusJakartaSans(
                                   color: Colors.white.withValues(alpha: 0.9),
                                   fontSize: 12.0,
                                 ),
@@ -360,7 +360,7 @@ class _AuthBenefitsCarouselState extends State<AuthBenefitsCarousel> {
                       i18n.isSpanish
                           ? 'Beneficios de usar Doctuario'
                           : 'Benefits of using Doctuario',
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 15.0,
                         fontWeight: FontWeight.bold,
                         color: FlutterFlowTheme.of(context).primaryText,
@@ -391,7 +391,7 @@ class _AuthBenefitsCarouselState extends State<AuthBenefitsCarousel> {
                               children: [
                                 Text(
                                   i18n.isSpanish ? b.titleEs : b.titleEn,
-                                  style: GoogleFonts.mooli(
+                                  style: GoogleFonts.plusJakartaSans(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 12.5,
                                     color: FlutterFlowTheme.of(context).primaryText,
@@ -400,7 +400,7 @@ class _AuthBenefitsCarouselState extends State<AuthBenefitsCarousel> {
                                 const SizedBox(height: 2.0),
                                 Text(
                                   i18n.isSpanish ? b.descriptionEs : b.descriptionEn,
-                                  style: GoogleFonts.mooli(
+                                  style: GoogleFonts.plusJakartaSans(
                                     fontSize: 11.5,
                                     color: FlutterFlowTheme.of(context).secondaryText,
                                     height: 1.25,

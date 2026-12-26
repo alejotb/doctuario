@@ -248,8 +248,8 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(isEs ? 'Subir Estudio del Paciente' : 'Upload Patient Study', style: GoogleFonts.mooli(fontSize: 17, fontWeight: FontWeight.bold, color: theme.primaryText)),
-              Text(isEs ? 'Selecciona el estudio (quedará por revisar)' : 'Select the study (will be pending review)', style: GoogleFonts.mooli(fontSize: 11, color: theme.secondaryText)),
+              Text(isEs ? 'Subir Estudio del Paciente' : 'Upload Patient Study', style: GoogleFonts.plusJakartaSans(fontSize: 17, fontWeight: FontWeight.bold, color: theme.primaryText)),
+              Text(isEs ? 'Selecciona el estudio (quedará por revisar)' : 'Select the study (will be pending review)', style: GoogleFonts.plusJakartaSans(fontSize: 11, color: theme.secondaryText)),
             ],
           ),
         ),
@@ -262,7 +262,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(isEs ? '1. Seleccionar Paciente' : '1. Select Patient', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
+        Text(isEs ? '1. Seleccionar Paciente' : '1. Select Patient', style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
         const SizedBox(height: 6),
         if (_pacienteSeleccionado != null)
           Container(
@@ -280,9 +280,9 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_pacienteSeleccionado!.nombre ?? (isEs ? 'Sin nombre' : 'Unnamed'), style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText)),
+                      Text(_pacienteSeleccionado!.nombre ?? (isEs ? 'Sin nombre' : 'Unnamed'), style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13, color: theme.primaryText)),
                       Text('ID: ${_pacienteSeleccionado!.cedula ?? "N/D"} | Tel: ${_pacienteSeleccionado!.telefono ?? "N/D"}',
-                          style: GoogleFonts.mooli(fontSize: 11, color: theme.secondaryText)),
+                          style: GoogleFonts.plusJakartaSans(fontSize: 11, color: theme.secondaryText)),
                     ],
                   ),
                 ),
@@ -315,7 +315,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
                   final p = _pacientesEncontrados[idx];
                   return ListTile(
                     dense: true,
-                    title: Text(p.nombre ?? (isEs ? 'Sin nombre' : 'Unnamed'), style: GoogleFonts.mooli(fontWeight: FontWeight.w600, fontSize: 13, color: theme.primaryText)),
+                    title: Text(p.nombre ?? (isEs ? 'Sin nombre' : 'Unnamed'), style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 13, color: theme.primaryText)),
                     subtitle: Text('ID: ${p.cedula ?? "N/D"} • ${p.telefono ?? "N/D"}', style: TextStyle(fontSize: 11, color: theme.secondaryText)),
                     onTap: () => setState(() { _pacienteSeleccionado = p; _pacientesEncontrados = []; _searchCtrl.clear(); }),
                   );
@@ -335,7 +335,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(isEs ? '2. Clasificación del Estudio Realizado' : '2. Study Classification', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
+        Text(isEs ? '2. Clasificación del Estudio Realizado' : '2. Study Classification', style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
         const SizedBox(height: 6),
         DropdownButtonFormField<String>(
           initialValue: _categoriaSeleccionada,
@@ -345,7 +345,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
-          items: categorias.map((c) => DropdownMenuItem(value: c, child: Text(c, style: GoogleFonts.mooli(fontSize: 12)))).toList(),
+          items: categorias.map((c) => DropdownMenuItem(value: c, child: Text(c, style: GoogleFonts.plusJakartaSans(fontSize: 12)))).toList(),
           onChanged: (val) {
             if (val != null) {
               setState(() {
@@ -367,7 +367,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
-          items: estudiosDisponibles.map((e) => DropdownMenuItem(value: e, child: Text(e, style: GoogleFonts.mooli(fontSize: 12)))).toList(),
+          items: estudiosDisponibles.map((e) => DropdownMenuItem(value: e, child: Text(e, style: GoogleFonts.plusJakartaSans(fontSize: 12)))).toList(),
           onChanged: (val) {
             if (val != null) {
               setState(() {
@@ -407,7 +407,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(isEs ? '3. Archivo Adjunto (PDF o Imagen)' : '3. Attached File (PDF or Image)', style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
+        Text(isEs ? '3. Archivo Adjunto (PDF o Imagen)' : '3. Attached File (PDF or Image)', style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold, color: theme.primaryText)),
         const SizedBox(height: 6),
         InkWell(
           onTap: _seleccionarArchivo,
@@ -435,7 +435,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
                       Expanded(
                         child: Text(
                           '${_archivoSeleccionado!.name} (${((_archivoSeleccionado!.size) / 1024).toStringAsFixed(1)} KB)',
-                          style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 12, color: theme.primaryText),
+                          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 12, color: theme.primaryText),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -448,7 +448,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
                       const SizedBox(height: 4),
                       Text(
                         isEs ? 'Seleccionar archivo (PDF, JPG, PNG)' : 'Select file (PDF, JPG, PNG)',
-                        style: GoogleFonts.mooli(fontSize: 12, color: theme.primaryText, fontWeight: FontWeight.w500),
+                        style: GoogleFonts.plusJakartaSans(fontSize: 12, color: theme.primaryText, fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
@@ -472,7 +472,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(isEs ? '¿Compartir con el paciente?' : 'Share with patient?', style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText)),
+              Text(isEs ? '¿Compartir con el paciente?' : 'Share with patient?', style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText)),
               Switch(
                 value: _compartirConPaciente,
                 activeThumbColor: const Color(0xFF0284C7),
@@ -485,7 +485,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
             isEs
                 ? 'Asocia correo de familiar/tutor si es un paciente sin correo:'
                 : 'Link a family/guardian email if the patient has none:',
-            style: GoogleFonts.mooli(fontSize: 11, color: theme.secondaryText),
+            style: GoogleFonts.plusJakartaSans(fontSize: 11, color: theme.secondaryText),
           ),
           const SizedBox(height: 8),
           TextField(
@@ -510,7 +510,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
       children: [
         TextButton(
           onPressed: _guardando ? null : () => Navigator.pop(context),
-          child: Text(isEs ? 'Cancelar' : 'Cancel', style: GoogleFonts.mooli(color: theme.secondaryText, fontSize: 13)),
+          child: Text(isEs ? 'Cancelar' : 'Cancel', style: GoogleFonts.plusJakartaSans(color: theme.secondaryText, fontSize: 13)),
         ),
         const SizedBox(width: 10),
         ElevatedButton.icon(
@@ -527,7 +527,7 @@ class _UploadPatientStudyDialogState extends State<UploadPatientStudyDialog> {
             _guardando
                 ? (isEs ? 'Subiendo...' : 'Uploading...')
                 : (isEs ? 'Guardar (Por Revisar)' : 'Save (Pending Review)'),
-            style: GoogleFonts.mooli(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+            style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
           ),
         ),
       ],

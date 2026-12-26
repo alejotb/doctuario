@@ -147,11 +147,11 @@ class _CreateProfileSpecialtiesSectionState extends State<CreateProfileSpecialti
                               children: [
                                 Text(
                                   i18n.isSpanish ? 'Selecciona tus Especialidades' : 'Select Your Specialties',
-                                  style: theme.titleMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), fontSize: 16.0),
+                                  style: theme.titleMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold), fontSize: 16.0),
                                 ),
                                 Text(
                                   i18n.isSpanish ? 'Puedes marcar una o varias especialidades' : 'You can select one or multiple specialties',
-                                  style: GoogleFonts.mooli(fontSize: 11.5, color: theme.secondaryText),
+                                  style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: theme.secondaryText),
                                 ),
                               ],
                             ),
@@ -170,14 +170,14 @@ class _CreateProfileSpecialtiesSectionState extends State<CreateProfileSpecialti
                         onChanged: (val) => setModalState(() => filtro = val),
                         decoration: InputDecoration(
                           hintText: i18n.isSpanish ? 'Buscar especialidad...' : 'Search specialty...',
-                          hintStyle: theme.labelSmall.override(font: GoogleFonts.mooli()),
+                          hintStyle: theme.labelSmall.override(font: GoogleFonts.plusJakartaSans()),
                           prefixIcon: Icon(Icons.search, size: 18.0, color: theme.secondaryText),
                           filled: true,
                           fillColor: theme.primaryBackground,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0), borderSide: BorderSide.none),
                         ),
-                        style: theme.bodyMedium.override(font: GoogleFonts.mooli()),
+                        style: theme.bodyMedium.override(font: GoogleFonts.plusJakartaSans()),
                       ),
                     ),
                     Padding(
@@ -202,7 +202,7 @@ class _CreateProfileSpecialtiesSectionState extends State<CreateProfileSpecialti
                               Expanded(
                                 child: Text(
                                   i18n.isSpanish ? '+ ¿No encuentras tu especialidad? Agrégala aquí' : "+ Can't find your specialty? Add it here",
-                                  style: theme.bodySmall.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w600), color: theme.primary),
+                                  style: theme.bodySmall.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600), color: theme.primary),
                                 ),
                               ),
                             ],
@@ -229,7 +229,7 @@ class _CreateProfileSpecialtiesSectionState extends State<CreateProfileSpecialti
                             title: Text(
                               esp,
                               style: theme.bodyMedium.override(
-                                font: GoogleFonts.mooli(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal),
+                                font: GoogleFonts.plusJakartaSans(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal),
                                 color: isSelected ? theme.primary : theme.primaryText,
                                 fontSize: 14.0,
                               ),
@@ -258,7 +258,7 @@ class _CreateProfileSpecialtiesSectionState extends State<CreateProfileSpecialti
                             i18n.isSpanish
                                 ? 'Confirmar Selección (${_localSpecs.length})'
                                 : 'Confirm Selection (${_localSpecs.length})',
-                            style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 14.0),
+                            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 14.0),
                           ),
                         ),
                       ),
@@ -285,7 +285,7 @@ class _CreateProfileSpecialtiesSectionState extends State<CreateProfileSpecialti
           children: [
             Icon(Icons.add_circle, color: theme.primary, size: 22.0),
             const SizedBox(width: 8.0),
-            Text(i18n.isSpanish ? 'Nueva Especialidad' : 'New Specialty', style: theme.titleMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold))),
+            Text(i18n.isSpanish ? 'Nueva Especialidad' : 'New Specialty', style: theme.titleMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold))),
           ],
         ),
         content: TextField(
@@ -348,7 +348,7 @@ class _CreateProfileSpecialtiesSectionState extends State<CreateProfileSpecialti
                     children: [
                       Text(
                         isEs ? 'Especialidades Médicas (Puedes elegir una o varias)' : 'Medical Specialties (Select one or more)',
-                        style: theme.labelSmall.override(font: GoogleFonts.mooli(), color: theme.secondaryText, fontSize: 11.0),
+                        style: theme.labelSmall.override(font: GoogleFonts.plusJakartaSans(), color: theme.secondaryText, fontSize: 11.0),
                       ),
                       const SizedBox(height: 2.0),
                       Text(
@@ -356,7 +356,7 @@ class _CreateProfileSpecialtiesSectionState extends State<CreateProfileSpecialti
                             ? _localSpecs.join(' • ')
                             : (isEs ? 'Seleccionar Especialidades Médicas...' : 'Select Medical Specialties...'),
                         style: theme.bodyMedium.override(
-                          font: GoogleFonts.mooli(fontWeight: hasSpecs ? FontWeight.w600 : FontWeight.normal),
+                          font: GoogleFonts.plusJakartaSans(fontWeight: hasSpecs ? FontWeight.w600 : FontWeight.normal),
                           color: hasSpecs ? theme.primaryText : theme.secondaryText,
                           fontSize: 14.0,
                         ),
@@ -394,7 +394,7 @@ class _CreateProfileSpecialtiesSectionState extends State<CreateProfileSpecialti
                       Expanded(
                         child: Text(
                           isEs ? 'Subespecialidades / Enfoque en $esp' : 'Subspecialties / Focus in $esp',
-                          style: GoogleFonts.mooli(fontSize: 13.0, fontWeight: FontWeight.bold, color: theme.primaryText),
+                          style: GoogleFonts.plusJakartaSans(fontSize: 13.0, fontWeight: FontWeight.bold, color: theme.primaryText),
                         ),
                       ),
                       InkWell(
@@ -408,7 +408,7 @@ class _CreateProfileSpecialtiesSectionState extends State<CreateProfileSpecialti
                     isEs
                         ? 'Selecciona una o varias opciones o escribe las tuyas para $esp:'
                         : 'Select one or more options or add custom ones for $esp:',
-                    style: GoogleFonts.mooli(fontSize: 11.5, color: theme.secondaryText),
+                    style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: theme.secondaryText),
                   ),
                   const SizedBox(height: 8.0),
                   Wrap(
@@ -447,21 +447,21 @@ class _CreateProfileSpecialtiesSectionState extends State<CreateProfileSpecialti
                           decoration: InputDecoration(
                             isDense: true,
                             hintText: isEs ? 'Otra subespecialidad para $esp...' : 'Other subspecialty for $esp...',
-                            hintStyle: GoogleFonts.mooli(fontSize: 12.0, color: theme.secondaryText),
+                            hintStyle: GoogleFonts.plusJakartaSans(fontSize: 12.0, color: theme.secondaryText),
                             filled: true,
                             fillColor: theme.secondaryBackground,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 9.0),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0), borderSide: BorderSide(color: theme.alternate)),
                             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0), borderSide: BorderSide(color: theme.alternate)),
                           ),
-                          style: GoogleFonts.mooli(fontSize: 12.5, color: theme.primaryText),
+                          style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: theme.primaryText),
                         ),
                       ),
                       const SizedBox(width: 8.0),
                       ElevatedButton.icon(
                         onPressed: () => _addCustomSubspecialty(esp),
                         icon: const Icon(Icons.add_rounded, size: 16.0),
-                        label: Text(isEs ? 'Añadir' : 'Add', style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.bold)),
+                        label: Text(isEs ? 'Añadir' : 'Add', style: GoogleFonts.plusJakartaSans(fontSize: 12.0, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: theme.primary,
                           foregroundColor: Colors.white,

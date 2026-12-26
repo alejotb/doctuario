@@ -90,7 +90,7 @@ class _EditFamiliarColegaDialogState extends State<EditFamiliarColegaDialog> {
           Expanded(
             child: Text(
               'Familiar de Colega',
-              style: GoogleFonts.mooli(
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),

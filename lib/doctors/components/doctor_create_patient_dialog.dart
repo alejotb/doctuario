@@ -193,7 +193,7 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Registrar Nuevo Paciente', style: GoogleFonts.mooli(fontSize: 17, fontWeight: FontWeight.bold)),
+                          Text('Registrar Nuevo Paciente', style: GoogleFonts.plusJakartaSans(fontSize: 17, fontWeight: FontWeight.bold)),
                           Text('Expediente privado en tu consultorio', style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
                         ],
                       ),
@@ -203,12 +203,12 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                 ),
                 const Divider(height: 20),
 
-                Text('Nombre Completo *', style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold)),
+                Text('Nombre Completo *', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 TextFormField(
                   controller: _nombreCtrl,
                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Ingresa el nombre del paciente' : null,
-                  style: GoogleFonts.mooli(fontSize: 13),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 13),
                   decoration: _buildInputDeco('Ej: Juan Carlos Pérez', Icons.person_outline, theme),
                 ),
                 const SizedBox(height: 10),
@@ -219,9 +219,9 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Cédula / Identificación', style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text('Cédula / Identificación', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 4),
-                          TextFormField(controller: _cedulaCtrl, style: GoogleFonts.mooli(fontSize: 13), decoration: _buildInputDeco('V-12.345.678', Icons.badge_outlined, theme)),
+                          TextFormField(controller: _cedulaCtrl, style: GoogleFonts.plusJakartaSans(fontSize: 13), decoration: _buildInputDeco('V-12.345.678', Icons.badge_outlined, theme)),
                         ],
                       ),
                     ),
@@ -230,9 +230,9 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Teléfono / WhatsApp', style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text('Teléfono / WhatsApp', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 4),
-                          TextFormField(controller: _telefonoCtrl, keyboardType: TextInputType.phone, style: GoogleFonts.mooli(fontSize: 13), decoration: _buildInputDeco('+58 414 1234567', Icons.phone_outlined, theme)),
+                          TextFormField(controller: _telefonoCtrl, keyboardType: TextInputType.phone, style: GoogleFonts.plusJakartaSans(fontSize: 13), decoration: _buildInputDeco('+58 414 1234567', Icons.phone_outlined, theme)),
                         ],
                       ),
                     ),
@@ -246,7 +246,7 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Fecha de Nacimiento', style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text('Fecha de Nacimiento', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 4),
                           InkWell(
                             onTap: _seleccionarFechaNacimiento,
@@ -260,7 +260,7 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                                   const SizedBox(width: 6),
                                   Text(
                                     _fechaNacimiento != null ? DateFormat('dd/MM/yyyy').format(_fechaNacimiento!) : 'Seleccionar fecha',
-                                    style: GoogleFonts.mooli(fontSize: 12.5, color: _fechaNacimiento != null ? theme.primaryText : theme.secondaryText),
+                                    style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: _fechaNacimiento != null ? theme.primaryText : theme.secondaryText),
                                   ),
                                 ],
                               ),
@@ -274,12 +274,12 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Tipo de Sangre', style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text('Tipo de Sangre', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 4),
                           DropdownButtonFormField<String>(
                             initialValue: _tipoSangre,
                             isDense: true,
-                            style: GoogleFonts.mooli(fontSize: 12.5, color: theme.primaryText),
+                            style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: theme.primaryText),
                             decoration: _buildInputDeco('Selecciona', Icons.bloodtype_outlined, theme),
                             items: _tiposSangre.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
                             onChanged: (val) => setState(() => _tipoSangre = val),
@@ -297,9 +297,9 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Correo Electrónico', style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text('Correo Electrónico', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 4),
-                          TextFormField(controller: _emailCtrl, keyboardType: TextInputType.emailAddress, style: GoogleFonts.mooli(fontSize: 13), decoration: _buildInputDeco('paciente@correo.com', Icons.email_outlined, theme)),
+                          TextFormField(controller: _emailCtrl, keyboardType: TextInputType.emailAddress, style: GoogleFonts.plusJakartaSans(fontSize: 13), decoration: _buildInputDeco('paciente@correo.com', Icons.email_outlined, theme)),
                         ],
                       ),
                     ),
@@ -308,9 +308,9 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Ciudad de Origen', style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text('Ciudad de Origen', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 4),
-                          TextFormField(controller: _ciudadCtrl, style: GoogleFonts.mooli(fontSize: 13), decoration: _buildInputDeco('Ej: Valencia, Caracas', Icons.location_city_outlined, theme)),
+                          TextFormField(controller: _ciudadCtrl, style: GoogleFonts.plusJakartaSans(fontSize: 13), decoration: _buildInputDeco('Ej: Valencia, Caracas', Icons.location_city_outlined, theme)),
                         ],
                       ),
                     ),
@@ -321,19 +321,19 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,
-                  title: Text('Paciente foráneo (viaja desde otra ciudad o estado)', style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.w500)),
+                  title: Text('Paciente foráneo (viaja desde otra ciudad o estado)', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w500)),
                   value: _esForaneo,
                   activeColor: const Color(0xFF0284C7),
                   onChanged: (val) => setState(() => _esForaneo = val ?? false),
                 ),
                 const SizedBox(height: 4),
 
-                Text('Antecedentes Médicos / Motivo Inicial', style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold)),
+                Text('Antecedentes Médicos / Motivo Inicial', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 TextFormField(
                   controller: _antecedentesCtrl,
                   maxLines: 2,
-                  style: GoogleFonts.mooli(fontSize: 12),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 12),
                   decoration: _buildInputDeco('Alergias, intervenciones previas, patologías crónicas...', Icons.history_edu_outlined, theme),
                 ),
                 const SizedBox(height: 18),
@@ -343,7 +343,7 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                   children: [
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(false),
-                      child: Text('Cancelar', style: GoogleFonts.mooli(color: Colors.grey.shade600)),
+                      child: Text('Cancelar', style: GoogleFonts.plusJakartaSans(color: Colors.grey.shade600)),
                     ),
                     const SizedBox(width: 10),
                     ElevatedButton.icon(
@@ -351,7 +351,7 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
                       icon: _isSaving
                           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                           : const Icon(Icons.check_rounded, size: 18),
-                      label: Text(_isSaving ? 'Guardando...' : 'Crear Paciente', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                      label: Text(_isSaving ? 'Guardando...' : 'Crear Paciente', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0284C7),
                         foregroundColor: Colors.white,
@@ -372,7 +372,7 @@ class _DoctorCreatePatientDialogState extends State<DoctorCreatePatientDialog> {
   InputDecoration _buildInputDeco(String hint, IconData icon, FlutterFlowTheme theme) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.mooli(fontSize: 12, color: theme.secondaryText),
+      hintStyle: GoogleFonts.plusJakartaSans(fontSize: 12, color: theme.secondaryText),
       prefixIcon: Icon(icon, size: 17, color: theme.secondaryText),
       filled: true,
       fillColor: theme.primaryBackground,

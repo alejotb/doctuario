@@ -63,7 +63,7 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
                     children: [
                       Text(
                         isEs ? 'Pacientes por Día' : 'Patients per Day',
-                        style: GoogleFonts.mooli(
+                        style: GoogleFonts.plusJakartaSans(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: amberFg,
@@ -98,7 +98,7 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
                       alignment: Alignment.center,
                       child: Text(
                         '$pacientesPorDia',
-                        style: GoogleFonts.mooli(
+                        style: GoogleFonts.plusJakartaSans(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                           color: amberFg,
@@ -135,7 +135,7 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 title: Text(
                   isEs ? 'Aceptar Consultas Virtuales / Telemedicina' : 'Accept Virtual Visits / Telemedicine',
-                  style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                 ),
                 subtitle: Text(
                   isEs
@@ -152,7 +152,7 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 title: Text(
                   isEs ? 'Aceptar Pacientes de Emergencia / Sin Cita' : 'Accept Emergency / Walk-in Patients',
-                  style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                 ),
                 subtitle: Text(
                   isEs
@@ -217,7 +217,7 @@ class DoctorCapacityPreferencesStep extends StatelessWidget {
                           logoUrl != null && logoUrl!.isNotEmpty
                               ? (isEs ? 'Logotipo configurado' : 'Logo configured')
                               : (isEs ? 'Sin logotipo configurado' : 'No logo configured'),
-                          style: GoogleFonts.mooli(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: logoUrl != null && logoUrl!.isNotEmpty

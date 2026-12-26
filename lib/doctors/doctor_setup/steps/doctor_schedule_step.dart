@@ -60,7 +60,7 @@ class DoctorScheduleStep extends StatelessWidget {
         children: [
           Text(
             'Días de Consulta Activa:',
-            style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold),
+            style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -134,7 +134,7 @@ class DoctorScheduleStep extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         'Pausa de Almuerzo / Hora de Comer',
-                        style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold),
+                        style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -176,7 +176,7 @@ class DoctorScheduleStep extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'Modalidad de Atención:',
-            style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold),
+            style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Row(
@@ -205,7 +205,7 @@ class DoctorScheduleStep extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'Duración Estimada por Consulta:',
-            style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold),
+            style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Wrap(

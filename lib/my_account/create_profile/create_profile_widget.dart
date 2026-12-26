@@ -365,7 +365,7 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
       onFieldSubmitted: onSubmitted,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: theme.labelMedium.override(font: GoogleFonts.mooli()),
+        labelStyle: theme.labelMedium.override(font: GoogleFonts.plusJakartaSans()),
         prefixIcon: Icon(icon, color: theme.secondaryText, size: 20.0),
         enabledBorder: OutlineInputBorder(borderSide: const BorderSide(color: Color(0x6257636C), width: 1.0), borderRadius: BorderRadius.circular(12.0)),
         focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: theme.primary, width: 1.5), borderRadius: BorderRadius.circular(12.0)),
@@ -373,7 +373,7 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
         fillColor: theme.primaryBackground,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
       ),
-      style: theme.bodyMedium.override(font: GoogleFonts.mooli()),
+      style: theme.bodyMedium.override(font: GoogleFonts.plusJakartaSans()),
     );
   }
 
@@ -439,7 +439,7 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
             onChanged: (val) => safeSetState(() => _model.genderValue = val),
             width: double.infinity,
             height: 50.0,
-            textStyle: theme.bodyMedium.override(font: GoogleFonts.mooli(), fontSize: 14.0),
+            textStyle: theme.bodyMedium.override(font: GoogleFonts.plusJakartaSans(), fontSize: 14.0),
             hintText: i18n.isSpanish ? 'Seleccionar Género' : 'Select Gender',
             icon: Icon(Icons.keyboard_arrow_down_rounded, color: theme.secondaryText, size: 24.0),
             fillColor: theme.primaryBackground,

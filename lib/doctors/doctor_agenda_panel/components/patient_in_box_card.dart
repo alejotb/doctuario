@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../backend/supabase/supabase.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
@@ -48,29 +47,27 @@ class PatientInBoxCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
-    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
-    final tealFg = theme.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E);
-    final amberFg = theme.isDark ? const Color(0xFFFBBF24) : Colors.amber.shade900;
 
     if (citaSeleccionada == null || pacienteSeleccionado == null) {
       return Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: theme.cardSurface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: theme.borderColor),
         ),
         child: Center(
           child: Column(
             children: [
-              Icon(Icons.person_pin_circle_outlined, size: 48, color: theme.secondaryText.withValues(alpha: 0.6)),
+              Icon(Icons.person_pin_circle_outlined,
+                  size: 44, color: theme.secondaryText.withValues(alpha: 0.6)),
               const SizedBox(height: 10),
               Text(
                 isEs
                     ? 'Selecciona un paciente en la agenda para ver su ficha y signos.'
                     : 'Select a patient from the schedule to view their chart and vitals.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: theme.secondaryText),
+                style: theme.bodyMd.copyWith(color: theme.secondaryText),
               ),
             ],
           ),
@@ -81,8 +78,13 @@ class PatientInBoxCard extends StatelessWidget {
     final p = pacienteSeleccionado!;
     final pDetalle = pacienteDetalleSeleccionado;
     final esEnConsulta = citaSeleccionada?.estado == 'en_consulta';
+    final esBorrador = citaSeleccionada?.data['es_borrador'] == true;
+    final alergias = (pDetalle?.data['alergias']?.toString() ??
+            p.data['alergias']?.toString() ??
+            '')
+        .trim();
 
-    String pa = '?', fc = '?', temp = '?', spo2 = '?';
+    String pa = '—', fc = '—', temp = '—', spo2 = '—';
     try {
       Map<String, dynamic>? d;
       final rawSignos = citaSeleccionada?.signosVitales;
@@ -106,45 +108,81 @@ class PatientInBoxCard extends StatelessWidget {
     } catch (_) {}
 
     final sang = pDetalle?.tipoSangre ?? p.data['tipo_sangre']?.toString();
-    final unknownBlood = isEs ? 'Desconocido' : 'Unknown';
-    final sangreStr = (sang != null && sang.isNotEmpty) ? sang : unknownBlood;
-    final tieneSangre = sangreStr != unknownBlood && sangreStr != 'Desconocido';
+    final tieneSangre = sang != null &&
+        sang.trim().isNotEmpty &&
+        sang.trim().toLowerCase() != 'desconocido' &&
+        sang.trim().toLowerCase() != 'unknown';
+    final sangreStr = tieneSangre ? sang.trim() : '—';
     final medicamentosActivos = _obtenerMedicamentosActivos(isEs);
+
+    final idParts = <String>[
+      if (p.cedula != null && p.cedula!.trim().isNotEmpty)
+        '${isEs ? "C.I." : "ID"}: ${p.cedula!.trim()}',
+      if (p.ciudadOrigen != null && p.ciudadOrigen!.trim().isNotEmpty)
+        p.ciudadOrigen!.trim(),
+    ];
 
     return Container(
       decoration: BoxDecoration(
         color: theme.cardSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.5 : 0.35)),
-        boxShadow: [BoxShadow(color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.14 : 0.05), blurRadius: 10, offset: const Offset(0, 4))],
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: esEnConsulta ? theme.primary : theme.borderColor,
+          width: esEnConsulta ? 2.0 : 1.0,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Stitch flat status bar
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFF0284C7), Color(0xFF0369A1)],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-              ),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(15)),
+            decoration: BoxDecoration(
+              color: esEnConsulta
+                  ? theme.primaryContainer
+                  : theme.surfaceVariant,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(10)),
+              border: Border(bottom: BorderSide(color: theme.borderColor)),
             ),
             child: Row(
               children: [
                 Container(
                   width: 8,
                   height: 8,
-                  decoration: BoxDecoration(color: esEnConsulta ? const Color(0xFF34D399) : Colors.amber, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    color: esEnConsulta ? theme.primary : theme.secondary,
+                    shape: BoxShape.circle,
+                  ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  esEnConsulta
-                      ? (isEs ? 'PACIENTE EN CONSULTA ACTIVA' : 'PATIENT IN ACTIVE CONSULTATION')
-                      : (isEs ? 'PACIENTE SELECCIONADO' : 'SELECTED PATIENT'),
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5, color: Colors.white),
+                Expanded(
+                  child: Text(
+                    esEnConsulta
+                        ? (isEs
+                            ? 'En consulta ahora'
+                            : 'In consultation now')
+                        : (isEs
+                            ? 'Paciente seleccionado'
+                            : 'Selected patient'),
+                    style: theme.labelMd.copyWith(
+                      color: esEnConsulta
+                          ? theme.onPrimaryContainer
+                          : theme.primaryText,
+                    ),
+                  ),
                 ),
+                if (citaSeleccionada?.fechaHora != null)
+                  Text(
+                    DateFormat('hh:mm a')
+                        .format(citaSeleccionada!.fechaHora!.toLocal()),
+                    style: theme.labelSm.copyWith(
+                      color: esEnConsulta
+                          ? theme.onPrimaryContainer
+                          : theme.secondaryText,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
               ],
             ),
           ),
@@ -157,28 +195,73 @@ class PatientInBoxCard extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 24,
-                      backgroundColor: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
-                      backgroundImage: (p.fotoUrl != null && p.fotoUrl!.isNotEmpty) ? NetworkImage(p.fotoUrl!) : null,
-                      child: (p.fotoUrl == null || p.fotoUrl!.isEmpty) ? Icon(Icons.person, color: accentBlue, size: 28) : null,
+                      backgroundColor: theme.primaryContainer,
+                      backgroundImage:
+                          (p.fotoUrl != null && p.fotoUrl!.isNotEmpty)
+                              ? NetworkImage(p.fotoUrl!)
+                              : null,
+                      child: (p.fotoUrl == null || p.fotoUrl!.isEmpty)
+                          ? Icon(Icons.person_rounded,
+                              color: theme.onPrimaryContainer, size: 24)
+                          : null,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(p.nombre ?? (isEs ? 'Paciente' : 'Patient'),
-                              style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText)),
-                          Text('${isEs ? "Cédula" : "ID"}: ${p.cedula ?? "N/A"} • ${p.ciudadOrigen ?? "Valera"}',
-                              style: TextStyle(fontSize: 11.5, color: theme.secondaryText)),
+                          Text(
+                            p.nombre ?? (isEs ? 'Paciente' : 'Patient'),
+                            style: theme.titleMd,
+                          ),
+                          if (idParts.isNotEmpty)
+                            Text(
+                              idParts.join(' · '),
+                              style: theme.bodySm.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
                         ],
                       ),
                     ),
                   ],
                 ),
+                if (alergias.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: theme.errorContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.warning_amber_rounded,
+                            size: 15, color: theme.onErrorContainer),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '${isEs ? "Alergias" : "Allergies"}: $alergias',
+                            style: theme.labelMd
+                                .copyWith(color: theme.onErrorContainer),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
+                // Vitals Box
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  decoration: BoxDecoration(color: theme.surfaceTint, borderRadius: BorderRadius.circular(12), border: Border.all(color: theme.borderColor)),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: theme.surfaceVariant,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: theme.borderColor),
+                  ),
                   child: Column(
                     children: [
                       Row(
@@ -186,11 +269,15 @@ class PatientInBoxCard extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.monitor_heart_outlined, size: 14, color: accentBlue),
-                              const SizedBox(width: 5),
+                              Icon(Icons.monitor_heart_outlined,
+                                  size: 15, color: theme.primary),
+                              const SizedBox(width: 6),
                               Text(
-                                isEs ? 'Signos Vitales & Grupo Sanguíneo' : 'Vital Signs & Blood Type',
-                                style: GoogleFonts.mooli(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryText),
+                                isEs
+                                    ? 'Signos vitales y grupo'
+                                    : 'Vital signs & blood type',
+                                style: theme.labelMd
+                                    .copyWith(color: theme.secondaryText),
                               ),
                             ],
                           ),
@@ -201,43 +288,82 @@ class PatientInBoxCard extends StatelessWidget {
                                   context,
                                   cita: citaSeleccionada!,
                                   idPaciente: citaSeleccionada!.idPaciente,
-                                  initialPA: pa == '?' ? '' : pa,
-                                  initialFC: fc == '?' ? '' : fc,
-                                  initialTemp: temp == '?' ? '' : temp,
-                                  initialSpO2: spo2 == '?' ? '' : spo2,
-                                  initialTipoSangre: sangreStr,
-                                  onVitalsActualizados: onVitalsActualizados ?? () {},
+                                  initialPA: pa == '—' ? '' : pa,
+                                  initialFC: fc == '—' ? '' : fc,
+                                  initialTemp: temp == '—' ? '' : temp,
+                                  initialSpO2: spo2 == '—' ? '' : spo2,
+                                  initialTipoSangre:
+                                      tieneSangre ? sangreStr : '',
+                                  onVitalsActualizados:
+                                      onVitalsActualizados ?? () {},
                                 );
                               }
                             },
                             borderRadius: BorderRadius.circular(6),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.edit_note_rounded, size: 15, color: accentBlue),
-                                  const SizedBox(width: 3),
-                                  Text(isEs ? 'Rellenar / Editar' : 'Fill / Edit',
-                                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: accentBlue)),
+                                  Icon(Icons.edit_outlined,
+                                      size: 14, color: theme.primary),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    isEs ? 'Editar' : 'Edit',
+                                    style: theme.labelMd
+                                        .copyWith(color: theme.primary),
+                                  ),
                                 ],
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       Row(
                         children: [
-                          _buildVitalItem(theme, isEs ? 'Presión Art.' : 'Blood Press.', pa, pa != '?' ? 'mmHg' : '', pa != '?' ? theme.primaryText : theme.secondaryText.withValues(alpha: 0.6)),
+                          _buildVitalItem(
+                            theme,
+                            isEs ? 'TA' : 'BP',
+                            pa,
+                            pa != '—' ? 'mmHg' : '',
+                            pa != '—' ? theme.primaryText : theme.secondaryText,
+                          ),
                           _buildVitalDivider(theme),
-                          _buildVitalItem(theme, isEs ? 'Frec. Card.' : 'Heart Rate', fc, fc != '?' ? (isEs ? 'lpm' : 'bpm') : '', fc != '?' ? theme.primaryText : theme.secondaryText.withValues(alpha: 0.6)),
+                          _buildVitalItem(
+                            theme,
+                            isEs ? 'FC' : 'HR',
+                            fc,
+                            fc != '—' ? (isEs ? 'lpm' : 'bpm') : '',
+                            fc != '—' ? theme.primaryText : theme.secondaryText,
+                          ),
                           _buildVitalDivider(theme),
-                          _buildVitalItem(theme, isEs ? 'Temperatura' : 'Temperature', temp, temp != '?' ? '°C' : '', temp != '?' ? theme.primaryText : theme.secondaryText.withValues(alpha: 0.6)),
+                          _buildVitalItem(
+                            theme,
+                            isEs ? 'Temp.' : 'Temp',
+                            temp,
+                            temp != '—' ? '°C' : '',
+                            temp != '—'
+                                ? theme.primaryText
+                                : theme.secondaryText,
+                          ),
                           _buildVitalDivider(theme),
-                          _buildVitalItem(theme, isEs ? 'Saturación' : 'Saturation', spo2, spo2 != '?' ? '% SpO2' : '', spo2 != '?' ? const Color(0xFF10B981) : theme.secondaryText.withValues(alpha: 0.6)),
+                          _buildVitalItem(
+                            theme,
+                            'SpO₂',
+                            spo2,
+                            spo2 != '—' ? '%' : '',
+                            spo2 != '—' ? theme.success : theme.secondaryText,
+                          ),
                           _buildVitalDivider(theme),
-                          _buildVitalItem(theme, isEs ? 'G. Sanguíneo' : 'Blood Type', sangreStr, '', tieneSangre ? const Color(0xFFE11D48) : theme.secondaryText.withValues(alpha: 0.6)),
+                          _buildVitalItem(
+                            theme,
+                            isEs ? 'Grupo' : 'Blood',
+                            sangreStr,
+                            '',
+                            tieneSangre ? theme.error : theme.secondaryText,
+                          ),
                         ],
                       ),
                     ],
@@ -246,11 +372,14 @@ class PatientInBoxCard extends StatelessWidget {
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Icon(Icons.medication_liquid_rounded, size: 15, color: tealFg),
-                    const SizedBox(width: 5),
+                    Icon(Icons.medication_outlined,
+                        size: 16, color: theme.secondary),
+                    const SizedBox(width: 6),
                     Text(
-                      isEs ? 'Medicamentos Actuales & Duración:' : 'Current Medications & Duration:',
-                      style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold, color: tealFg),
+                      isEs
+                          ? 'Tratamiento actual'
+                          : 'Current medications',
+                      style: theme.labelLg.copyWith(color: theme.primaryText),
                     ),
                   ],
                 ),
@@ -258,56 +387,78 @@ class PatientInBoxCard extends StatelessWidget {
                 if (medicamentosActivos.isEmpty)
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0D9488).withValues(alpha: theme.isDark ? 0.16 : 0.08),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.35)),
+                      color: theme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.check_circle_outline_rounded, size: 14, color: tealFg),
+                        Icon(Icons.check_circle_outline_rounded,
+                            size: 15, color: theme.onSecondaryContainer),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            isEs ? 'Sin medicamentos activos registrados actualmente.' : 'No active medications currently recorded.',
-                            style: TextStyle(fontSize: 11, color: tealFg, fontWeight: FontWeight.w500),
+                            isEs
+                                ? 'Sin medicamentos activos registrados.'
+                                : 'No active medications recorded.',
+                            style: theme.bodySm.copyWith(
+                              color: theme.onSecondaryContainer,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   )
                 else
-                  Column(children: medicamentosActivos.take(2).map((m) => _buildMedItem(theme, m, isEs)).toList()),
+                  Column(
+                    children: medicamentosActivos
+                        .take(2)
+                        .map((m) => _buildMedItem(theme, m, isEs))
+                        .toList(),
+                  ),
                 const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(isEs ? 'Síntomas & Consultas Pasadas:' : 'Symptoms & Past Consultations:',
-                        style: GoogleFonts.mooli(fontSize: 12, fontWeight: FontWeight.bold, color: theme.primaryText)),
-                    if (historiasPreviasPaciente.isNotEmpty) _buildIaSummaryTrigger(context, isEs),
+                    Text(
+                      isEs ? 'Consultas previas' : 'Past consultations',
+                      style: theme.labelLg,
+                    ),
+                    if (historiasPreviasPaciente.isNotEmpty)
+                      _buildIaSummaryTrigger(context, theme, isEs),
                   ],
                 ),
                 const SizedBox(height: 6),
                 if (cargandoHistoriaPaciente)
-                  const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  )
                 else if (historiasPreviasPaciente.isEmpty)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF59E0B).withValues(alpha: theme.isDark ? 0.16 : 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.4)),
+                      color: theme.surfaceVariant,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: theme.borderColor),
                     ),
                     child: Text(
                       isEs
-                          ? 'Primera consulta registrada para este paciente o sin antecedentes previos documentados.'
-                          : 'First consultation recorded for this patient or no previous history documented.',
-                      style: TextStyle(fontSize: 11.5, color: amberFg),
+                          ? 'Primera consulta registrada o sin antecedentes previos documentados.'
+                          : 'First consultation recorded or no previous history documented.',
+                      style: theme.bodySm,
                     ),
                   )
-                else ...[
+                else
                   Builder(
                     builder: (ctx) {
                       final seenKeys = <String>{};
@@ -323,36 +474,47 @@ class PatientInBoxCard extends StatelessWidget {
                       return Column(
                         children: unicas
                             .take(2)
-                            .map((h) => _buildConsultaPreviaItem(ctx, theme, h, isEs))
+                            .map((h) =>
+                                _buildConsultaPreviaItem(ctx, theme, h, isEs))
                             .toList(),
                       );
                     },
                   ),
-                ],
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 SizedBox(
                   width: double.infinity,
+                  height: 44,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: (esEnConsulta || citaSeleccionada?.data['es_borrador'] == true)
-                          ? const Color(0xFFD97706)
-                          : const Color(0xFF10B981),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      elevation: 1,
+                      backgroundColor: (esEnConsulta || esBorrador)
+                          ? theme.primary
+                          : theme.secondary,
+                      foregroundColor: (esEnConsulta || esBorrador)
+                          ? theme.onPrimary
+                          : theme.onSecondary,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
                     ),
                     icon: Icon(
-                      (esEnConsulta || citaSeleccionada?.data['es_borrador'] == true)
+                      (esEnConsulta || esBorrador)
                           ? Icons.edit_note_rounded
-                          : Icons.medical_services_rounded,
+                          : Icons.medical_services_outlined,
                       size: 18,
                     ),
                     label: Text(
-                      (esEnConsulta || citaSeleccionada?.data['es_borrador'] == true)
-                          ? (isEs ? 'Continuar Consulta (Borrador Activo)' : 'Resume Consultation (Draft)')
-                          : (isEs ? 'Atender / Iniciar Consulta Médica' : 'Start Medical Consultation'),
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                      (esEnConsulta || esBorrador)
+                          ? (isEs
+                              ? 'Continuar consulta'
+                              : 'Resume consultation')
+                          : (isEs
+                              ? 'Iniciar consulta médica'
+                              : 'Start medical consultation'),
+                      style: theme.labelLg.copyWith(
+                        color: (esEnConsulta || esBorrador)
+                            ? theme.onPrimary
+                            : theme.onSecondary,
+                      ),
                     ),
                     onPressed: () {
                       if (onIniciarConsulta != null) {
@@ -369,80 +531,95 @@ class PatientInBoxCard extends StatelessWidget {
                     },
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                      icon: const Icon(Icons.description_rounded, size: 15, color: Color(0xFF10B981)),
-                      label: Text(isEs ? 'Receta' : 'Prescription', style: const TextStyle(fontSize: 11.5)),
-                      onPressed: onAbrirFichaReceta,
+                    _buildQuickDocBtn(
+                      theme: theme,
+                      icon: Icons.description_outlined,
+                      iconColor: theme.success,
+                      label: isEs ? 'Récipe' : 'Prescription',
+                      onTap: onAbrirFichaReceta,
                     ),
                     if (onOrdenMedica != null)
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: const Icon(Icons.science_rounded, size: 15, color: Color(0xFF0284C7)),
-                        label: Text(isEs ? 'Orden Médica' : 'Medical Order', style: const TextStyle(fontSize: 11.5)),
-                        onPressed: onOrdenMedica,
+                      _buildQuickDocBtn(
+                        theme: theme,
+                        icon: Icons.biotech_outlined,
+                        iconColor: theme.primary,
+                        label: isEs ? 'Orden médica' : 'Medical order',
+                        onTap: onOrdenMedica!,
                       ),
                     if (onReposoMedico != null)
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: const Icon(Icons.hotel_rounded, size: 15, color: Color(0xFF7C3AED)),
-                        label: Text(isEs ? 'Reposo' : 'Sick Leave', style: const TextStyle(fontSize: 11.5)),
-                        onPressed: onReposoMedico,
+                      _buildQuickDocBtn(
+                        theme: theme,
+                        icon: Icons.hotel_outlined,
+                        iconColor: theme.warning,
+                        label: isEs ? 'Reposo' : 'Sick leave',
+                        onTap: onReposoMedico!,
                       ),
                     if (onInterconsulta != null)
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: const Icon(Icons.alt_route_rounded, size: 15, color: Color(0xFF0D9488)),
-                        label: Text(isEs ? 'Interconsulta' : 'Referral', style: const TextStyle(fontSize: 11.5)),
-                        onPressed: onInterconsulta,
+                      _buildQuickDocBtn(
+                        theme: theme,
+                        icon: Icons.alt_route_rounded,
+                        iconColor: theme.secondary,
+                        label: isEs ? 'Interconsulta' : 'Referral',
+                        onTap: onInterconsulta!,
                       ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                    icon: const Icon(Icons.history_edu_rounded, size: 15),
-                    label: Text(isEs ? 'Historia Completa' : 'Full History', style: const TextStyle(fontSize: 11.5)),
-                    onPressed: onVerHistoriaCompleta,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: accentBlue,
-                      side: BorderSide(color: accentBlue.withValues(alpha: 0.45)),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: theme.primaryText,
+                          side: BorderSide(color: theme.borderColor),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                        ),
+                        icon: const Icon(Icons.history_edu_rounded, size: 16),
+                        label: Text(
+                          isEs ? 'Historia completa' : 'Full history',
+                          style: theme.labelMd,
+                        ),
+                        onPressed: onVerHistoriaCompleta,
+                      ),
                     ),
-                    onPressed: () {
-                      if (citaSeleccionada != null) {
-                        AppointmentStudiesProceduresModal.show(context, cita: citaSeleccionada!, paciente: pacienteSeleccionado, idDoctor: idDoctor, idUsuarioOperador: idDoctor, onHorariosRecalculados: onVitalsActualizados ?? () {});
-                      }
-                    },
-                    icon: const Icon(Icons.biotech_rounded, size: 16),
-                    label: Text(isEs ? 'Estudios & Procedimientos (Recalcular Horarios)' : 'Studies & Procedures (Recalculate)', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                  ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: theme.primary,
+                          side: BorderSide(color: theme.borderColor),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                        ),
+                        onPressed: () {
+                          if (citaSeleccionada != null) {
+                            AppointmentStudiesProceduresModal.show(
+                              context,
+                              cita: citaSeleccionada!,
+                              paciente: pacienteSeleccionado,
+                              idDoctor: idDoctor,
+                              idUsuarioOperador: idDoctor,
+                              onHorariosRecalculados:
+                                  onVitalsActualizados ?? () {},
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.biotech_rounded, size: 16),
+                        label: Text(
+                          isEs ? 'Estudios / turnos' : 'Studies / slots',
+                          style: theme.labelMd.copyWith(color: theme.primary),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -452,44 +629,74 @@ class PatientInBoxCard extends StatelessWidget {
     );
   }
 
-  Widget _buildMedItem(FlutterFlowTheme theme, Map<String, String> m, bool isEs) {
-    final greenFg = theme.isDark ? const Color(0xFF4ADE80) : const Color(0xFF14532D);
-    final greenSub = theme.isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534);
+  Widget _buildQuickDocBtn({
+    required FlutterFlowTheme theme,
+    required IconData icon,
+    required Color iconColor,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: theme.primaryText,
+        side: BorderSide(color: theme.borderColor),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      icon: Icon(icon, size: 15, color: iconColor),
+      label: Text(label, style: theme.labelMd),
+      onPressed: onTap,
+    );
+  }
+
+  Widget _buildMedItem(
+      FlutterFlowTheme theme, Map<String, String> m, bool isEs) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 5),
+      margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.16 : 0.08),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.4)),
+        color: theme.successContainer,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
-          const Icon(Icons.medication_rounded, size: 15, color: Color(0xFF16A34A)),
-          const SizedBox(width: 7),
+          Icon(Icons.medication_rounded,
+              size: 16, color: theme.onSuccessContainer),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(m['medicamento']!, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: greenFg), maxLines: 2, overflow: TextOverflow.ellipsis),
-                Text('${isEs ? "Prescrito" : "Prescribed"}: ${m['fecha']}', style: TextStyle(fontSize: 9.5, color: greenSub)),
+                Text(
+                  m['medicamento']!,
+                  style: theme.labelMd
+                      .copyWith(color: theme.onSuccessContainer),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '${isEs ? "Prescrito" : "Prescribed"}: ${m['fecha']}',
+                  style: theme.bodySm.copyWith(
+                    fontSize: 11,
+                    color: theme.onSuccessContainer.withValues(alpha: 0.8),
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               ],
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xFF16A34A).withValues(alpha: theme.isDark ? 0.25 : 0.16),
+              color: theme.cardSurface.withValues(alpha: 0.65),
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.45)),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.timer_outlined, size: 11, color: greenSub),
-                const SizedBox(width: 3),
-                Text(m['tiempo']!, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: greenSub)),
-              ],
+            child: Text(
+              m['tiempo']!,
+              style: theme.labelSm.copyWith(
+                fontSize: 10.5,
+                color: theme.onSuccessContainer,
+              ),
             ),
           ),
         ],
@@ -497,28 +704,30 @@ class PatientInBoxCard extends StatelessWidget {
     );
   }
 
-  Widget _buildConsultaPreviaItem(
-      BuildContext context, FlutterFlowTheme theme, HistoriasClinicasRow h, bool isEs) {
+  Widget _buildConsultaPreviaItem(BuildContext context, FlutterFlowTheme theme,
+      HistoriasClinicasRow h, bool isEs) {
     final fechaStr = DateFormat('dd/MM/yyyy').format(h.createdAt);
     final diag = (h.diagnostico ?? '').trim();
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: () {
         showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            backgroundColor: theme.cardSurface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: theme.borderColor),
+            ),
             title: Row(
               children: [
-                const Icon(Icons.history_edu_rounded,
-                    color: Color(0xFF0284C7), size: 22),
+                Icon(Icons.history_edu_rounded,
+                    color: theme.primary, size: 22),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     '${isEs ? "Consulta del" : "Visit on"} $fechaStr',
-                    style: GoogleFonts.mooli(
-                        fontWeight: FontWeight.bold, fontSize: 16),
+                    style: theme.headlineMd,
                   ),
                 ),
               ],
@@ -529,41 +738,34 @@ class PatientInBoxCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (h.motivoConsulta?.isNotEmpty ?? false) ...[
-                    Text(isEs ? 'Motivo:' : 'Reason:',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 12)),
-                    Text(h.motivoConsulta!,
-                        style: const TextStyle(fontSize: 13)),
+                    Text(isEs ? 'Motivo:' : 'Reason:', style: theme.labelMd),
+                    Text(h.motivoConsulta!, style: theme.bodyMd),
                     const SizedBox(height: 8),
                   ],
                   if (h.sintomas?.isNotEmpty ?? false) ...[
                     Text(isEs ? 'Síntomas:' : 'Symptoms:',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 12)),
-                    Text(h.sintomas!, style: const TextStyle(fontSize: 13)),
+                        style: theme.labelMd),
+                    Text(h.sintomas!, style: theme.bodyMd),
                     const SizedBox(height: 8),
                   ],
                   if (h.examenFisico?.isNotEmpty ?? false) ...[
-                    Text(isEs ? 'Examen Físico:' : 'Physical Exam:',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 12)),
-                    Text(h.examenFisico!, style: const TextStyle(fontSize: 13)),
+                    Text(isEs ? 'Examen físico:' : 'Physical exam:',
+                        style: theme.labelMd),
+                    Text(h.examenFisico!, style: theme.bodyMd),
                     const SizedBox(height: 8),
                   ],
                   if (diag.isNotEmpty) ...[
                     Text(isEs ? 'Diagnóstico:' : 'Diagnosis:',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 12)),
+                        style: theme.labelMd),
                     Text(diag,
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
+                        style: theme.bodyMd
+                            .copyWith(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 8),
                   ],
                   if (h.tratamiento?.isNotEmpty ?? false) ...[
                     Text(isEs ? 'Tratamiento:' : 'Treatment:',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 12)),
-                    Text(h.tratamiento!, style: const TextStyle(fontSize: 13)),
+                        style: theme.labelMd),
+                    Text(h.tratamiento!, style: theme.bodyMd),
                   ],
                 ],
               ),
@@ -574,15 +776,11 @@ class PatientInBoxCard extends StatelessWidget {
                 child: Text(isEs ? 'Cerrar' : 'Close'),
               ),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0284C7),
-                  foregroundColor: Colors.white,
-                ),
                 onPressed: () {
                   Navigator.of(ctx).pop();
                   onVerHistoriaCompleta();
                 },
-                child: Text(isEs ? 'Ver Historia Completa' : 'Full History'),
+                child: Text(isEs ? 'Ver historia completa' : 'Full history'),
               ),
             ],
           ),
@@ -593,26 +791,23 @@ class PatientInBoxCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: theme.surfaceTint,
-          borderRadius: BorderRadius.circular(10),
+          color: theme.surfaceVariant,
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: theme.borderColor),
         ),
         child: Row(
           children: [
-            const Icon(Icons.description_outlined,
-                size: 15, color: Color(0xFF0284C7)),
+            Icon(Icons.description_outlined, size: 15, color: theme.primary),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 diag.isNotEmpty
-                    ? '${isEs ? "Consulta del" : "Visit on"} $fechaStr • $diag'
+                    ? '$fechaStr · $diag'
                     : '${isEs ? "Consulta del" : "Visit on"} $fechaStr',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: theme.primaryText,
+                style: theme.labelMd.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),
@@ -639,30 +834,66 @@ class PatientInBoxCard extends StatelessWidget {
         final trat = h.tratamiento!;
         for (final part in trat.split('|')) {
           final t = part.trim();
-          if (t.startsWith('Medicamentos:')) med = t.replaceFirst('Medicamentos:', '').trim();
-          if (t.startsWith('Duración:')) tiempo = t.replaceFirst('Duración:', '').trim();
+          if (t.startsWith('Medicamentos:')) {
+            med = t.replaceFirst('Medicamentos:', '').trim();
+          }
+          if (t.startsWith('Duración:')) {
+            tiempo = t.replaceFirst('Duración:', '').trim();
+          }
         }
         if (med.isEmpty) med = trat;
       }
       if (med.isNotEmpty) {
-        result.add({'medicamento': med, 'tiempo': tiempo.isNotEmpty ? tiempo : (isEs ? 'Según indicación' : 'As directed'), 'fecha': fechaStr});
+        result.add({
+          'medicamento': med,
+          'tiempo': tiempo.isNotEmpty
+              ? tiempo
+              : (isEs ? 'Según indicación' : 'As directed'),
+          'fecha': fechaStr,
+        });
       }
     }
     return result;
   }
 
-  Widget _buildVitalItem(FlutterFlowTheme theme, String label, String value, String unit, Color color) => Expanded(
-        child: Column(children: [
-          Text(label.toUpperCase(), style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: theme.secondaryText), overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 2),
-          Text(value, style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold, color: color)),
-          Text(unit, style: TextStyle(fontSize: 8.5, color: theme.secondaryText.withValues(alpha: 0.75))),
-        ]),
+  Widget _buildVitalItem(FlutterFlowTheme theme, String label, String value,
+          String unit, Color color) =>
+      Expanded(
+        child: Column(
+          children: [
+            Text(
+              label,
+              style: theme.labelSm.copyWith(fontSize: 10.5),
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: theme.labelLg.copyWith(
+                color: color,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (unit.isNotEmpty)
+              Text(
+                unit,
+                style: theme.bodySm.copyWith(fontSize: 10),
+              ),
+          ],
+        ),
       );
 
-  Widget _buildVitalDivider(FlutterFlowTheme theme) => Container(width: 1, height: 28, color: theme.borderColor, margin: const EdgeInsets.symmetric(horizontal: 2));
+  Widget _buildVitalDivider(FlutterFlowTheme theme) => Container(
+        width: 1,
+        height: 28,
+        color: theme.borderColor,
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+      );
 
-  Widget _buildIaSummaryTrigger(BuildContext context, bool isEs) {
+  Widget _buildIaSummaryTrigger(
+      BuildContext context, FlutterFlowTheme theme, bool isEs) {
     final hasKey = GeminiAiService.instance.hasKey;
     return InkWell(
       onTap: () {
@@ -673,7 +904,26 @@ class PatientInBoxCard extends StatelessWidget {
         showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: Row(children: [const Icon(Icons.auto_awesome_rounded, color: Color(0xFF4F46E5), size: 18), const SizedBox(width: 6), Text(isEs ? 'Evolución con IA (Gemini)' : 'AI Clinical Summary (Gemini)', style: GoogleFonts.mooli(fontSize: 13.5, fontWeight: FontWeight.bold))]),
+            backgroundColor: theme.cardSurface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: theme.borderColor),
+            ),
+            title: Row(
+              children: [
+                Icon(Icons.auto_awesome_rounded,
+                    color: theme.secondary, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    isEs
+                        ? 'Resumen clínico con IA'
+                        : 'AI Clinical Summary',
+                    style: theme.titleMd,
+                  ),
+                ),
+              ],
+            ),
             content: FutureBuilder<String?>(
               future: GeminiAiService.instance.summarizePatientHistory(
                 historiasPreviasPaciente,
@@ -682,23 +932,59 @@ class PatientInBoxCard extends StatelessWidget {
                 patientPhone: pacienteSeleccionado?.telefono,
                 patientEmail: pacienteSeleccionado?.email,
               ),
-              builder: (ctx, snap) => snap.connectionState == ConnectionState.waiting
-                  ? const SizedBox(height: 60, child: Center(child: CircularProgressIndicator()))
-                  : Text(snap.data ?? (isEs ? 'Sin información suficiente para resumir.' : 'Not enough information to summarize.'), style: const TextStyle(fontSize: 12.5)),
+              builder: (ctx, snap) =>
+                  snap.connectionState == ConnectionState.waiting
+                      ? const SizedBox(
+                          height: 60,
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      : SingleChildScrollView(
+                          child: Text(
+                            snap.data ??
+                                (isEs
+                                    ? 'Sin información suficiente para resumir.'
+                                    : 'Not enough information to summarize.'),
+                            style: theme.bodyMd,
+                          ),
+                        ),
             ),
-            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isEs ? 'Cerrar' : 'Close'))],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(isEs ? 'Cerrar' : 'Close'),
+              ),
+            ],
           ),
         );
       },
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: hasKey ? theme.secondaryContainer : theme.surfaceVariant,
+          borderRadius: BorderRadius.circular(999),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.auto_awesome_rounded, size: 12, color: hasKey ? const Color(0xFF6366F1) : const Color(0xFF94A3B8)),
-            const SizedBox(width: 3),
-            Text(hasKey ? (isEs ? 'Resumen IA' : 'AI Summary') : (isEs ? 'IA Apagada' : 'AI Off'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: hasKey ? const Color(0xFF6366F1) : const Color(0xFF94A3B8))),
+            Icon(
+              Icons.auto_awesome_rounded,
+              size: 13,
+              color:
+                  hasKey ? theme.onSecondaryContainer : theme.secondaryText,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              hasKey
+                  ? (isEs ? 'Resumen IA' : 'AI Summary')
+                  : (isEs ? 'Configurar IA' : 'Setup AI'),
+              style: theme.labelSm.copyWith(
+                fontSize: 10.5,
+                color: hasKey
+                    ? theme.onSecondaryContainer
+                    : theme.secondaryText,
+              ),
+            ),
           ],
         ),
       ),

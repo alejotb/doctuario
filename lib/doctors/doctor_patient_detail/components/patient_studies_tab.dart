@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../backend/supabase/supabase.dart';
@@ -42,9 +41,13 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
   String _filtroTipo = 'Todos';
 
   void _imprimirEstudio(BuildContext context, ExamenesMedicosRow ex) {
-    final doctorSubio = widget.doctoresMap[ex.idDoctor] ?? widget.doctorActualUsuario;
-    final fechaStr = ex.fechaEstudio != null ? DateFormat('dd/MM/yyyy').format(ex.fechaEstudio!) : 'No especificada';
-    final hallazgosTexto = ex.hallazgos ?? ex.notas ?? 'Sin hallazgos descritos.';
+    final doctorSubio =
+        widget.doctoresMap[ex.idDoctor] ?? widget.doctorActualUsuario;
+    final fechaStr = ex.fechaEstudio != null
+        ? DateFormat('dd/MM/yyyy').format(ex.fechaEstudio!)
+        : 'No especificada';
+    final hallazgosTexto =
+        ex.hallazgos ?? ex.notas ?? 'Sin hallazgos descritos.';
     final textoResumen = [
       'INFORME DE ESTUDIO MÉDICO: ${ex.titulo ?? "Estudio Clínico"}',
       'Tipo de Estudio: ${ex.tipoExamen ?? "General"}',
@@ -53,7 +56,9 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
       '',
       'HALLAZGOS Y CONCLUSIONES:',
       hallazgosTexto,
-      if (ex.notas != null && ex.notas!.trim().isNotEmpty && ex.notas!.trim() != hallazgosTexto.trim())
+      if (ex.notas != null &&
+          ex.notas!.trim().isNotEmpty &&
+          ex.notas!.trim() != hallazgosTexto.trim())
         '\nNOTAS ADICIONALES:\n${ex.notas!.trim()}',
     ].join('\n');
 
@@ -68,17 +73,29 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
       contenidoCuerpo: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('INFORME DE ESTUDIO MÉDICO: ${ex.titulo ?? "Estudio Clínico"}',
-              style: GoogleFonts.mooli(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A))),
+          Text(
+            'INFORME DE ESTUDIO MÉDICO: ${ex.titulo ?? "Estudio Clínico"}',
+            style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF0F172A)),
+          ),
           const SizedBox(height: 4),
           Row(
             children: [
-              Text('Tipo: ${ex.tipoExamen ?? "General"}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+              Text('Tipo: ${ex.tipoExamen ?? "General"}',
+                  style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF0F172A))),
               const SizedBox(width: 12),
-              Text('Especialidad: ${ex.especialidad ?? "General"}', style: const TextStyle(fontSize: 12, color: Color(0xFF0284C7))),
+              Text('Especialidad: ${ex.especialidad ?? "General"}',
+                  style: const TextStyle(
+                      fontSize: 12, color: Color(0xFF0369A1))),
             ],
           ),
-          Text('Fecha de Realización: $fechaStr', style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+          Text('Fecha de Realización: $fechaStr',
+              style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
           const SizedBox(height: 12),
           Container(
             width: double.infinity,
@@ -91,17 +108,25 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('HALLAZGOS Y CONCLUSIONES:',
-                    style: GoogleFonts.mooli(fontSize: 11.5, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A))),
+                const Text('HALLAZGOS Y CONCLUSIONES:',
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0F172A))),
                 const SizedBox(height: 4),
-                Text(hallazgosTexto, style: GoogleFonts.mooli(fontSize: 12, color: const Color(0xFF1E293B))),
+                Text(hallazgosTexto,
+                    style: const TextStyle(
+                        fontSize: 12, color: Color(0xFF1E293B))),
               ],
             ),
           ),
           if (ex.archivoUrl != null && ex.archivoUrl!.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text('Archivo adjunto disponible en la plataforma digital.',
-                style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.grey.shade600)),
+                style: TextStyle(
+                    fontSize: 11,
+                    fontStyle: FontStyle.italic,
+                    color: Colors.grey.shade600)),
           ],
         ],
       ),
@@ -128,59 +153,86 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: widget.onSubirEstudio,
-        backgroundColor: const Color(0xFF0284C7),
-        icon: const Icon(Icons.upload_file, color: Colors.white),
+        backgroundColor: theme.primary,
+        foregroundColor: theme.onPrimary,
+        elevation: 0,
+        icon: const Icon(Icons.upload_file_outlined),
         label: Text(
-          isEs ? 'Subir Estudio' : 'Upload Study',
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          isEs ? 'Subir estudio' : 'Upload study',
+          style: theme.labelLg.copyWith(color: theme.onPrimary),
         ),
       ),
-      body: Column(
-        children: [
-          if (todosLosTipos.length > 2)
-            Container(
-              height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              color: theme.primaryBackground,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: todosLosTipos.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, idx) {
-                  final tipo = todosLosTipos[idx];
-                  final isSelected = tipo == _filtroTipo;
-                  final count = tipo == 'Todos'
-                      ? widget.examenes.length
-                      : (agrupadosPorTipo[tipo]?.length ?? 0);
-                  final labelTipo = tipo == 'Todos' ? (isEs ? 'Todos' : 'All') : tipo;
-                  return ChoiceChip(
-                    label: Text('$labelTipo ($count)',
-                        style: const TextStyle(fontSize: 11.5)),
-                    selected: isSelected,
-                    onSelected: (val) {
-                      if (val) setState(() => _filtroTipo = tipo);
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: Column(
+            children: [
+              if (todosLosTipos.length > 2)
+                SizedBox(
+                  height: 52,
+                  child: ListView.separated(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: todosLosTipos.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (context, idx) {
+                      final tipo = todosLosTipos[idx];
+                      final isSelected = tipo == _filtroTipo;
+                      final count = tipo == 'Todos'
+                          ? widget.examenes.length
+                          : (agrupadosPorTipo[tipo]?.length ?? 0);
+                      final labelTipo =
+                          tipo == 'Todos' ? (isEs ? 'Todos' : 'All') : tipo;
+                      return InkWell(
+                        onTap: () => setState(() => _filtroTipo = tipo),
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? theme.primary
+                                : theme.cardSurface,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: isSelected
+                                  ? theme.primary
+                                  : theme.borderColor,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '$labelTipo ($count)',
+                              style: theme.labelMd.copyWith(
+                                color: isSelected
+                                    ? theme.onPrimary
+                                    : theme.primaryText,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
                     },
-                    selectedColor: const Color(0xFF0284C7),
-                    labelStyle: TextStyle(
-                      color: isSelected ? Colors.white : theme.primaryText,
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.normal,
-                    ),
-                  );
-                },
-              ),
-            ),
-          Expanded(
-            child: widget.examenes.isEmpty
-                ? _buildEmptyState(theme, isEs)
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 80),
-                    children: agrupadosFiltrados.entries.map((entry) {
-                      return _buildTipoSection(theme, isEs, entry.key, entry.value);
-                    }).toList(),
                   ),
+                ),
+              Expanded(
+                child: widget.examenes.isEmpty
+                    ? _buildEmptyState(theme, isEs)
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+                        children: agrupadosFiltrados.entries.map((entry) {
+                          return _buildTipoSection(
+                              theme, isEs, entry.key, entry.value);
+                        }).toList(),
+                      ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -192,21 +244,23 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.biotech_outlined, size: 52, color: theme.secondaryText.withValues(alpha: 0.6)),
+            Icon(Icons.biotech_outlined, size: 48, color: theme.secondaryText),
             const SizedBox(height: 10),
             Text(
               isEs
                   ? 'No hay estudios médicos registrados para este paciente.'
                   : 'No medical studies registered for this patient.',
-              style: GoogleFonts.mooli(fontSize: 14, color: theme.secondaryText),
+              style: theme.bodyMd.copyWith(color: theme.secondaryText),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             ElevatedButton.icon(
               onPressed: widget.onSubirEstudio,
-              icon: const Icon(Icons.upload_file),
-              label: Text(isEs ? 'Subir Primer Estudio' : 'Upload First Study'),
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7), foregroundColor: Colors.white),
+              icon: const Icon(Icons.upload_file_outlined, size: 18),
+              label: Text(
+                isEs ? 'Subir primer estudio' : 'Upload first study',
+                style: theme.labelLg.copyWith(color: theme.onPrimary),
+              ),
             ),
           ],
         ),
@@ -214,32 +268,40 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
     );
   }
 
-  Widget _buildTipoSection(FlutterFlowTheme theme, bool isEs, String tipo, List<ExamenesMedicosRow> lista) {
+  Widget _buildTipoSection(FlutterFlowTheme theme, bool isEs, String tipo,
+      List<ExamenesMedicosRow> lista) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.22 : 0.12),
+                  color: theme.primaryContainer,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.folder_shared_rounded, size: 18, color: Color(0xFF0284C7)),
+                child: Icon(Icons.folder_shared_outlined,
+                    size: 16, color: theme.onPrimaryContainer),
               ),
               const SizedBox(width: 8),
-              Text(
-                tipo.toUpperCase(),
-                style: GoogleFonts.mooli(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 0.5, color: theme.primaryText),
-              ),
+              Text(tipo, style: theme.titleMd),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: theme.surfaceTint, borderRadius: BorderRadius.circular(12), border: Border.all(color: theme.borderColor)),
-                child: Text('${lista.length}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.primaryText)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: theme.surfaceVariant,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${lista.length}',
+                  style: theme.labelSm.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               ),
             ],
           ),
@@ -250,7 +312,8 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
     );
   }
 
-  Widget _buildEstudioCard(FlutterFlowTheme theme, bool isEs, ExamenesMedicosRow ex) {
+  Widget _buildEstudioCard(
+      FlutterFlowTheme theme, bool isEs, ExamenesMedicosRow ex) {
     final fechaStr = ex.fechaEstudio != null
         ? DateFormat('dd/MM/yyyy').format(ex.fechaEstudio!)
         : (isEs ? 'Sin fecha' : 'No date');
@@ -260,149 +323,146 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
     final esPdf = ex.formato?.toLowerCase() == 'pdf';
     final esPorRevisar = (ex.estado ?? 'por_revisar') == 'por_revisar';
 
-    return Card(
-      color: theme.cardSurface,
-      elevation: theme.isDark ? 0 : 1,
+    return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: esPorRevisar
-              ? const Color(0xFFF59E0B)
-              : theme.borderColor,
+        border: Border.all(
+          color: esPorRevisar ? theme.warning : theme.borderColor,
           width: esPorRevisar ? 1.5 : 1.0,
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: (esPorRevisar ? const Color(0xFFD97706) : const Color(0xFF0284C7))
-                        .withValues(alpha: theme.isDark ? 0.22 : 0.14),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    esPdf ? Icons.picture_as_pdf : Icons.image,
-                    color: esPorRevisar
-                        ? const Color(0xFFD97706)
-                        : const Color(0xFF0284C7),
-                    size: 22,
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: esPorRevisar
+                      ? theme.warningContainer
+                      : theme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              ex.titulo ?? (isEs ? 'Estudio Clínico' : 'Clinical Study'),
-                              style: GoogleFonts.mooli(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: theme.primaryText,
-                              ),
-                            ),
-                          ),
-                          _buildStatusBadge(theme, isEs, esPorRevisar),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${isEs ? "Fecha" : "Date"}: $fechaStr • ${isEs ? "Tipo" : "Type"}: ${ex.tipoExamen ?? "General"}',
-                        style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
-                      ),
-                      if (doctorSubio != null)
-                        Text(
-                          '${isEs ? "Médico" : "Doctor"}: Dr(a). ${doctorSubio.nombre}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontStyle: FontStyle.italic,
-                            color: theme.secondaryText,
+                child: Icon(
+                  esPdf
+                      ? Icons.picture_as_pdf_outlined
+                      : Icons.image_outlined,
+                  color: esPorRevisar
+                      ? theme.onWarningContainer
+                      : theme.onPrimaryContainer,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            ex.titulo ??
+                                (isEs ? 'Estudio clínico' : 'Clinical study'),
+                            style: theme.titleMd,
                           ),
                         ),
-                    ],
+                        const SizedBox(width: 8),
+                        _buildStatusBadge(theme, isEs, esPorRevisar),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '$fechaStr · ${ex.tipoExamen ?? "General"}',
+                      style: theme.bodySm.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    if (doctorSubio != null)
+                      Text(
+                        '${isEs ? "Médico" : "Doctor"}: Dr(a). ${doctorSubio.nombre}',
+                        style: theme.bodySm,
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.print_outlined,
+                    size: 20, color: theme.primary),
+                onPressed: () => _imprimirEstudio(context, ex),
+                tooltip: isEs ? 'Imprimir informe' : 'Print report',
+              ),
+            ],
+          ),
+          Divider(height: 20, color: theme.borderColor),
+          _buildHallazgosContainer(theme, isEs, ex, tieneHallazgos),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (ex.archivoUrl != null && ex.archivoUrl!.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => widget.onVerArchivo(
+                      ex.archivoUrl!, ex.titulo ?? (isEs ? 'Estudio' : 'Study')),
+                  icon: const Icon(Icons.visibility_outlined, size: 16),
+                  label: Text(
+                    isEs ? 'Ver archivo' : 'View file',
+                    style: theme.labelMd.copyWith(color: theme.primary),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.primary,
+                    side: BorderSide(color: theme.borderColor),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 6),
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
+              if (esPorRevisar)
+                ElevatedButton.icon(
+                  onPressed: () {
+                    if (widget.onMarcarRevisado != null) {
+                      widget.onMarcarRevisado!(ex);
+                    } else {
+                      widget.onEditarHallazgo(ex);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: theme.success,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8)),
+                  ),
+                  icon: const Icon(Icons.done_all_rounded, size: 16),
+                  label: Text(
+                    isEs ? 'Validar y archivar' : 'Validate & archive',
+                    style: theme.labelMd.copyWith(color: Colors.white),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.print_outlined,
-                      size: 20, color: Color(0xFF0284C7)),
-                  onPressed: () => _imprimirEstudio(context, ex),
-                  tooltip: isEs ? 'Imprimir informe' : 'Print report',
-                ),
-              ],
-            ),
-            const Divider(height: 14),
-            _buildHallazgosContainer(theme, isEs, ex, tieneHallazgos),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                if (ex.archivoUrl != null && ex.archivoUrl!.isNotEmpty)
-                  TextButton.icon(
-                    onPressed: () => widget.onVerArchivo(
-                        ex.archivoUrl!, ex.titulo ?? (isEs ? 'Estudio' : 'Study')),
-                    icon: const Icon(Icons.visibility_outlined, size: 16),
-                    label: Text(isEs ? 'Ver Archivo' : 'View File',
-                        style: const TextStyle(fontSize: 11.5)),
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF0284C7),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  )
-                else
-                  const SizedBox.shrink(),
-                if (esPorRevisar)
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      if (widget.onMarcarRevisado != null) {
-                        widget.onMarcarRevisado!(ex);
-                      } else {
-                        widget.onEditarHallazgo(ex);
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      visualDensity: VisualDensity.compact,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6)),
-                    ),
-                    icon: const Icon(Icons.done_all_rounded, size: 16),
-                    label: Text(
-                      isEs ? 'Marcar Revisado' : 'Mark Reviewed',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildStatusBadge(FlutterFlowTheme theme, bool isEs, bool esPorRevisar) {
-    final accent = esPorRevisar ? const Color(0xFFD97706) : const Color(0xFF10B981);
+  Widget _buildStatusBadge(
+      FlutterFlowTheme theme, bool isEs, bool esPorRevisar) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: theme.isDark ? 0.22 : 0.14),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: accent.withValues(alpha: 0.6)),
+        color:
+            esPorRevisar ? theme.warningContainer : theme.successContainer,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -410,19 +470,22 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
           Icon(
             esPorRevisar
                 ? Icons.pending_actions_rounded
-                : Icons.check_circle_rounded,
-            size: 13,
-            color: accent,
+                : Icons.check_circle_outline_rounded,
+            size: 12,
+            color: esPorRevisar
+                ? theme.onWarningContainer
+                : theme.onSuccessContainer,
           ),
           const SizedBox(width: 4),
           Text(
             esPorRevisar
-                ? (isEs ? 'POR REVISAR' : 'PENDING')
-                : (isEs ? 'REVISADO' : 'REVIEWED'),
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w900,
-              color: accent,
+                ? (isEs ? 'Por revisar' : 'Pending')
+                : (isEs ? 'Validado' : 'Reviewed'),
+            style: theme.labelSm.copyWith(
+              fontSize: 10.5,
+              color: esPorRevisar
+                  ? theme.onWarningContainer
+                  : theme.onSuccessContainer,
             ),
           ),
         ],
@@ -438,16 +501,14 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
   ) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(9),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: tieneHallazgos
-            ? theme.surfaceTint
-            : const Color(0xFFF59E0B).withValues(alpha: theme.isDark ? 0.14 : 0.12),
+        color: tieneHallazgos ? theme.surfaceVariant : theme.warningContainer,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: tieneHallazgos
               ? theme.borderColor
-              : const Color(0xFFF59E0B).withValues(alpha: 0.45),
+              : theme.warning.withValues(alpha: 0.4),
         ),
       ),
       child: Column(
@@ -457,48 +518,39 @@ class _PatientStudiesTabState extends State<PatientStudiesTab> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                isEs ? 'HALLAZGOS DEL ESTUDIO:' : 'STUDY FINDINGS:',
-                style: GoogleFonts.mooli(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
+                isEs ? 'Interpretación / hallazgos' : 'Clinical findings',
+                style: theme.labelMd.copyWith(
                   color: tieneHallazgos
                       ? theme.secondaryText
-                      : const Color(0xFFD97706),
+                      : theme.onWarningContainer,
                 ),
               ),
               InkWell(
                 onTap: () => widget.onEditarHallazgo(ex),
                 child: Row(
                   children: [
-                    const Icon(Icons.edit, size: 13, color: Color(0xFF0284C7)),
-                    const SizedBox(width: 3),
+                    Icon(Icons.edit_outlined, size: 14, color: theme.primary),
+                    const SizedBox(width: 4),
                     Text(
-                      isEs ? 'Editar Hallazgos' : 'Edit Findings',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF0284C7),
-                      ),
+                      isEs ? 'Editar hallazgos' : 'Edit findings',
+                      style: theme.labelMd.copyWith(color: theme.primary),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Text(
             tieneHallazgos
                 ? (ex.hallazgos ?? ex.notas!)
                 : (isEs
-                    ? 'Pendiente por registrar hallazgos clínicos.'
+                    ? 'Pendiente por registrar interpretación médica.'
                     : 'Clinical findings pending.'),
-            style: TextStyle(
-              fontSize: 12,
+            style: theme.bodyMd.copyWith(
               color: tieneHallazgos
                   ? theme.primaryText
-                  : (theme.isDark ? const Color(0xFFFCD34D) : Colors.brown),
-              fontStyle:
-                  tieneHallazgos ? FontStyle.normal : FontStyle.italic,
+                  : theme.onWarningContainer,
             ),
           ),
         ],

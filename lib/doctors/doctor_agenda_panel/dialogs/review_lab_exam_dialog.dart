@@ -124,7 +124,7 @@ class _ReviewLabExamDialogState extends State<ReviewLabExamDialog> {
             child: Text(
               widget.examen.titulo ?? 'Revisión de Estudio Médico',
               style:
-                  GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold),
+                  GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ),
         ],

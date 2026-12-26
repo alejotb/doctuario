@@ -100,8 +100,8 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(isEs ? 'Guía: Cómo Obtener tu Clave' : 'Guide: How to Get Your Key', style: theme.titleMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), color: theme.primaryText)),
-                    Text(isEs ? 'Google AI Studio (Cloud) • 100% Gratis' : 'Google AI Studio (Cloud) • 100% Free', style: GoogleFonts.mooli(fontSize: 12.0, color: accentBlue, fontWeight: FontWeight.w600)),
+                    Text(isEs ? 'Guía: Cómo Obtener tu Clave' : 'Guide: How to Get Your Key', style: theme.titleMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold), color: theme.primaryText)),
+                    Text(isEs ? 'Google AI Studio (Cloud) • 100% Gratis' : 'Google AI Studio (Cloud) • 100% Free', style: GoogleFonts.plusJakartaSans(fontSize: 12.0, color: accentBlue, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -116,7 +116,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                 children: [
                   Text(
                     isEs ? 'Sigue estos 3 pasos sencillos para activar tu asistente médico inteligente:' : 'Follow these 3 easy steps to activate your AI medical assistant:',
-                    style: GoogleFonts.mooli(fontSize: 13.0, color: theme.secondaryText),
+                    style: GoogleFonts.plusJakartaSans(fontSize: 13.0, color: theme.secondaryText),
                   ),
                   const SizedBox(height: 14.0),
                   _buildGuiaPaso(
@@ -143,7 +143,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                             children: [
                               Icon(Icons.open_in_new_rounded, size: 14.0, color: accentBlue),
                               const SizedBox(width: 6.0),
-                              Text('aistudio.google.com/app/apikey', style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.bold, color: accentBlue, decoration: TextDecoration.underline)),
+                              Text('aistudio.google.com/app/apikey', style: GoogleFonts.plusJakartaSans(fontSize: 12.0, fontWeight: FontWeight.bold, color: accentBlue, decoration: TextDecoration.underline)),
                             ],
                           ),
                         ),
@@ -181,7 +181,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                             isEs
                                 ? 'Es 100% gratis con 1.500 consultas médicas diarias. No requiere tarjeta ni suscripción.'
                                 : '100% free with up to 1,500 daily requests. No credit card required.',
-                            style: GoogleFonts.mooli(fontSize: 11.5, color: theme.primaryText),
+                            style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: theme.primaryText),
                           ),
                         ),
                       ],
@@ -206,7 +206,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
               ),
               child: Text(
                 isEs ? 'Entendido' : 'Understood',
-                style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13.0),
+                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13.0),
               ),
             ),
           ],
@@ -228,15 +228,15 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
         CircleAvatar(
           radius: 12.0,
           backgroundColor: const Color(0xFF4F46E5),
-          child: Text(numero, style: GoogleFonts.mooli(color: Colors.white, fontSize: 12.0, fontWeight: FontWeight.bold)),
+          child: Text(numero, style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 12.0, fontWeight: FontWeight.bold)),
         ),
         const SizedBox(width: 10.0),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(titulo, style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 12.5, color: theme.primaryText)),
-              Text(detalle, style: GoogleFonts.mooli(fontSize: 12.0, color: theme.secondaryText)),
+              Text(titulo, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 12.5, color: theme.primaryText)),
+              Text(detalle, style: GoogleFonts.plusJakartaSans(fontSize: 12.0, color: theme.secondaryText)),
               if (extraWidget != null) extraWidget,
             ],
           ),
@@ -286,7 +286,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
             isEs
                 ? 'Configuración de Google Gemini IA guardada con éxito.'
                 : 'Google Gemini AI settings saved.',
-            style: GoogleFonts.mooli(color: Colors.white),
+            style: GoogleFonts.plusJakartaSans(color: Colors.white),
           ),
           backgroundColor: const Color(0xFF10B981),
         ),
@@ -301,7 +301,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
       final isEs = I18nService.instance.isSpanish;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(isEs ? 'Clave eliminada.' : 'Key removed.', style: GoogleFonts.mooli(color: Colors.white)),
+          content: Text(isEs ? 'Clave eliminada.' : 'Key removed.', style: GoogleFonts.plusJakartaSans(color: Colors.white)),
           backgroundColor: Colors.grey.shade700,
         ),
       );
@@ -335,10 +335,10 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(isEs ? 'Inteligencia Artificial Médica' : 'Medical Artificial Intelligence', style: theme.titleMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), color: theme.primaryText)),
+                Text(isEs ? 'Inteligencia Artificial Médica' : 'Medical Artificial Intelligence', style: theme.titleMedium.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold), color: theme.primaryText)),
                 Text(
                   GeminiAiService.instance.activeModelDisplay,
-                  style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.w600, color: theme.isDark ? const Color(0xFF22D3EE) : const Color(0xFF0891B2)),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 12.0, fontWeight: FontWeight.w600, color: theme.isDark ? const Color(0xFF22D3EE) : const Color(0xFF0891B2)),
                 ),
               ],
             ),
@@ -356,7 +356,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                 isEs
                     ? 'Conecta tu clave personal (BYOK) para habilitar lectura de documentos clínicos, importación masiva de pacientes y resúmenes automáticos con privacidad total.'
                     : 'Connect your personal API key (BYOK) to enable reading clinical documents, bulk patient imports and summaries with complete privacy.',
-                style: theme.bodyMedium.override(font: GoogleFonts.mooli(), color: theme.secondaryText, fontSize: 13.0),
+                style: theme.bodyMedium.override(font: GoogleFonts.plusJakartaSans(), color: theme.secondaryText, fontSize: 13.0),
               ),
               const SizedBox(height: 16.0),
               Container(
@@ -373,7 +373,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                     Expanded(
                       child: Text(
                         isEs ? 'Google ofrece 1.500 peticiones diarias gratis por cuenta.' : 'Google offers 1,500 daily requests free.',
-                        style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: FontWeight.w500, color: theme.primaryText),
+                        style: GoogleFonts.plusJakartaSans(fontSize: 12.0, fontWeight: FontWeight.w500, color: theme.primaryText),
                       ),
                     ),
                     ElevatedButton.icon(
@@ -381,7 +381,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                       icon: const Icon(Icons.help_outline_rounded, size: 14.0),
                       label: Text(
                         isEs ? 'Obtener Clave' : 'Get Key',
-                        style: GoogleFonts.mooli(fontSize: 11.5, fontWeight: FontWeight.bold),
+                        style: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0284C7),
@@ -397,17 +397,17 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
               const SizedBox(height: 16.0),
               Text(
                 isEs ? 'Clave de API de Gemini' : 'Gemini API Key',
-                style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText),
+                style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.primaryText),
               ),
               const SizedBox(height: 6.0),
               TextField(
                 controller: _keyController,
                 focusNode: _keyFocusNode,
                 obscureText: _obscureText,
-                style: GoogleFonts.mooli(fontSize: 13.0, color: theme.primaryText),
+                style: GoogleFonts.plusJakartaSans(fontSize: 13.0, color: theme.primaryText),
                 decoration: InputDecoration(
                   hintText: 'AIzaSy...',
-                  hintStyle: GoogleFonts.mooli(color: theme.secondaryText),
+                  hintStyle: GoogleFonts.plusJakartaSans(color: theme.secondaryText),
                   filled: true,
                   fillColor: theme.surfaceTint,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
@@ -428,7 +428,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                     icon: _isTesting
                         ? const SizedBox(width: 14.0, height: 14.0, child: CircularProgressIndicator(strokeWidth: 2.0))
                         : const Icon(Icons.bolt_rounded, size: 16.0),
-                    label: Text(isEs ? 'Probar Conexión' : 'Test Connection', style: GoogleFonts.mooli(fontSize: 12.5)),
+                    label: Text(isEs ? 'Probar Conexión' : 'Test Connection', style: GoogleFonts.plusJakartaSans(fontSize: 12.5)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: accentIndigo,
                       side: BorderSide(color: accentIndigo),
@@ -440,7 +440,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                     TextButton.icon(
                       onPressed: _eliminarClave,
                       icon: const Icon(Icons.delete_outline_rounded, size: 16.0, color: Colors.redAccent),
-                      label: Text(isEs ? 'Eliminar' : 'Remove', style: GoogleFonts.mooli(fontSize: 12.0, color: Colors.redAccent)),
+                      label: Text(isEs ? 'Eliminar' : 'Remove', style: GoogleFonts.plusJakartaSans(fontSize: 12.0, color: Colors.redAccent)),
                     ),
                   ],
                 ],
@@ -467,7 +467,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                       Expanded(
                         child: Text(
                           _testResult!,
-                          style: GoogleFonts.mooli(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 12.0,
                             color: _isSuccess == true
                                 ? (theme.isDark ? const Color(0xFF4ADE80) : Colors.green)
@@ -487,7 +487,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(isEs ? 'Cerrar' : 'Close', style: GoogleFonts.mooli(color: theme.secondaryText)),
+          child: Text(isEs ? 'Cerrar' : 'Close', style: GoogleFonts.plusJakartaSans(color: theme.secondaryText)),
         ),
         ElevatedButton(
           onPressed: _isSaving ? null : _guardarClave,
@@ -502,7 +502,7 @@ class _DoctorGeminiConfigDialogState extends State<DoctorGeminiConfigDialog> {
                   height: 16.0,
                   child: CircularProgressIndicator(strokeWidth: 2.0, valueColor: AlwaysStoppedAnimation(Colors.white)),
                 )
-              : Text(isEs ? 'Guardar Clave' : 'Save Key', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+              : Text(isEs ? 'Guardar Clave' : 'Save Key', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
         ),
       ],
     );

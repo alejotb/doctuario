@@ -157,13 +157,13 @@ class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWid
       decoration: BoxDecoration(color: theme.secondaryBackground, borderRadius: BorderRadius.circular(12.0), border: Border.all(color: theme.alternate, width: 1.0)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(title, style: GoogleFonts.mooli(fontSize: 12.0, color: theme.secondaryText, fontWeight: FontWeight.w600)),
+          Text(title, style: GoogleFonts.plusJakartaSans(fontSize: 12.0, color: theme.secondaryText, fontWeight: FontWeight.w600)),
           Container(padding: const EdgeInsets.all(5.0), decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle), child: Icon(icon, color: color, size: 16.0)),
         ]),
         const SizedBox(height: 4.0),
-        Text(value, style: GoogleFonts.mooli(fontSize: 20.0, fontWeight: FontWeight.bold, color: theme.primaryText)),
+        Text(value, style: GoogleFonts.plusJakartaSans(fontSize: 20.0, fontWeight: FontWeight.bold, color: theme.primaryText)),
         const SizedBox(height: 2.0),
-        Text(subtitle, style: GoogleFonts.mooli(fontSize: 11.0, color: theme.secondaryText), maxLines: 1, overflow: TextOverflow.ellipsis),
+        Text(subtitle, style: GoogleFonts.plusJakartaSans(fontSize: 11.0, color: theme.secondaryText), maxLines: 1, overflow: TextOverflow.ellipsis),
       ]),
     );
     if (onTap != null) {
@@ -187,7 +187,7 @@ class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWid
         onChanged: (val) => setState(() => _searchQuery = val.trim()),
         decoration: InputDecoration(
           hintText: isEs ? 'Buscar por nombre, email, teléfono o especialidad...' : 'Search by name, email, phone...',
-          hintStyle: GoogleFonts.mooli(fontSize: 13.0, color: theme.secondaryText),
+          hintStyle: GoogleFonts.plusJakartaSans(fontSize: 13.0, color: theme.secondaryText),
           prefixIcon: const Icon(Icons.search_rounded, size: 20.0),
           suffixIcon: _searchQuery.isNotEmpty ? IconButton(icon: const Icon(Icons.clear_rounded, size: 18.0), onPressed: () => setState(() { _searchCtrl.clear(); _searchQuery = ''; })) : null,
           filled: true,
@@ -222,7 +222,7 @@ class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWid
   Widget _buildFilterChip(String key, String label) {
     final selected = _filtroRol == key;
     return ChoiceChip(
-      label: Text(label, style: GoogleFonts.mooli(fontSize: 12.0, fontWeight: selected ? FontWeight.bold : FontWeight.w500, color: selected ? Colors.white : null)),
+      label: Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 12.0, fontWeight: selected ? FontWeight.bold : FontWeight.w500, color: selected ? Colors.white : null)),
       selected: selected,
       selectedColor: const Color(0xFF249689),
       onSelected: (_) => setState(() => _filtroRol = key),
@@ -232,14 +232,14 @@ class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWid
   Widget _buildAccountsHeader(FlutterFlowTheme theme, bool isEs) {
     final total = _cuentasFiltradas.length;
     return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      Text(isEs ? 'Listado de Cuentas ($total)' : 'Account Directory ($total)', style: GoogleFonts.mooli(fontSize: 15.0, fontWeight: FontWeight.bold, color: theme.primaryText)),
+      Text(isEs ? 'Listado de Cuentas ($total)' : 'Account Directory ($total)', style: GoogleFonts.plusJakartaSans(fontSize: 15.0, fontWeight: FontWeight.bold, color: theme.primaryText)),
       if (_stats.doctoresPendientes > 0)
         GestureDetector(
           onTap: () => AdminDoctorTenantsModalWidget.show(context, onUpdated: _cargarDatos),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
             decoration: BoxDecoration(color: Colors.redAccent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8.0)),
-            child: Text(isEs ? '${_stats.doctoresPendientes} por activar' : '${_stats.doctoresPendientes} pending', style: GoogleFonts.mooli(fontSize: 11.0, color: Colors.redAccent, fontWeight: FontWeight.bold)),
+            child: Text(isEs ? '${_stats.doctoresPendientes} por activar' : '${_stats.doctoresPendientes} pending', style: GoogleFonts.plusJakartaSans(fontSize: 11.0, color: Colors.redAccent, fontWeight: FontWeight.bold)),
           ),
         ),
     ]);
@@ -254,7 +254,7 @@ class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWid
           child: Column(children: [
             Icon(Icons.person_search_rounded, size: 48.0, color: theme.secondaryText),
             const SizedBox(height: 8.0),
-            Text(isEs ? 'No se encontraron cuentas con los filtros actuales.' : 'No accounts found.', style: GoogleFonts.mooli(color: theme.secondaryText)),
+            Text(isEs ? 'No se encontraron cuentas con los filtros actuales.' : 'No accounts found.', style: GoogleFonts.plusJakartaSans(color: theme.secondaryText)),
           ]),
         ),
       );
@@ -289,13 +289,13 @@ class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWid
           ),
           const SizedBox(width: 10.0),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(account.nombre, style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13.5, color: theme.primaryText)),
-            Text(account.email, style: GoogleFonts.mooli(fontSize: 11.5, color: theme.secondaryText)),
+            Text(account.nombre, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13.5, color: theme.primaryText)),
+            Text(account.email, style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: theme.secondaryText)),
           ])),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.5),
             decoration: BoxDecoration(color: badgeColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6.0)),
-            child: Text(rolNombre, style: GoogleFonts.mooli(fontSize: 10.0, fontWeight: FontWeight.bold, color: badgeColor)),
+            child: Text(rolNombre, style: GoogleFonts.plusJakartaSans(fontSize: 10.0, fontWeight: FontWeight.bold, color: badgeColor)),
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded, size: 20.0),
@@ -346,7 +346,7 @@ class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWid
             child: Row(children: [
               const Icon(Icons.medical_information_outlined, size: 15.0, color: Color(0xFF10B981)),
               const SizedBox(width: 6.0),
-              Text(account.especialidad ?? (isEs ? 'Medicina General' : 'General Practice'), style: GoogleFonts.mooli(fontSize: 11.5, fontWeight: FontWeight.w600)),
+              Text(account.especialidad ?? (isEs ? 'Medicina General' : 'General Practice'), style: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w600)),
               const Spacer(),
               InkWell(
                 borderRadius: BorderRadius.circular(6.0),
@@ -371,7 +371,7 @@ class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWid
                     account.esSoloLectura
                         ? (isEs ? 'Solo Lectura (Pago Pendiente)' : 'Read-Only (Pending)')
                         : (account.estaAprobado ? (isEs ? 'Activo' : 'Active') : (isEs ? 'Pendiente' : 'Pending')),
-                    style: GoogleFonts.mooli(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 11.0,
                       color: account.esSoloLectura ? Colors.orange.shade800 : (account.estaAprobado ? Colors.green : Colors.orange),
                       fontWeight: FontWeight.bold,
@@ -443,9 +443,9 @@ class _AdminAccountsDashboardWidgetState extends State<AdminAccountsDashboardWid
         builder: (modalCtx, setModalState) => Padding(
           padding: const EdgeInsets.all(20.0),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(isEs ? 'Cambiar Rol de Usuario' : 'Change User Role', style: GoogleFonts.mooli(fontSize: 16.0, fontWeight: FontWeight.bold)),
+            Text(isEs ? 'Cambiar Rol de Usuario' : 'Change User Role', style: GoogleFonts.plusJakartaSans(fontSize: 16.0, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4.0),
-            Text('${account.nombre} (${account.email})', style: GoogleFonts.mooli(fontSize: 12.5, color: Colors.grey.shade600)),
+            Text('${account.nombre} (${account.email})', style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: Colors.grey.shade600)),
             const SizedBox(height: 14.0),
             DropdownButtonFormField<String>(
               initialValue: nuevoRol,

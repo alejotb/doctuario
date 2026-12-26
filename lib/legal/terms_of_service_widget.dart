@@ -26,7 +26,7 @@ class TermsOfServiceWidget extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           isEs ? 'Condiciones del Servicio' : 'Terms of Service',
-          style: GoogleFonts.mooli(
+          style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.bold,
             fontSize: 18.0,
             color: theme.primaryText,
@@ -179,7 +179,7 @@ class TermsOfServiceWidget extends StatelessWidget {
                 isEs
                     ? 'Explorar el Centro Legal Completo con búsqueda y pestañas interactivas →'
                     : 'Explore the Full Legal Center with search and interactive tabs →',
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 12.5,
                   fontWeight: FontWeight.bold,
                   color: const Color(0xFF249689),
@@ -229,7 +229,7 @@ class TermsOfServiceWidget extends StatelessWidget {
               children: [
                 Text(
                   'Doctuario Terms of Service',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 17.0,
                     fontWeight: FontWeight.bold,
                     color: theme.primaryText,
@@ -240,7 +240,7 @@ class TermsOfServiceWidget extends StatelessWidget {
                   isEs
                       ? 'Acuerdo legal de usuario • Versión 2.0 (Actualizada Noviembre 2026)'
                       : 'Legal User Agreement • Version 2.0 (Updated November 2026)',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 12.0,
                     color: theme.secondaryText,
                   ),
@@ -285,7 +285,7 @@ class TermsOfServiceWidget extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 15.5,
                     fontWeight: FontWeight.bold,
                     color: theme.primaryText,
@@ -297,7 +297,7 @@ class TermsOfServiceWidget extends StatelessWidget {
           const SizedBox(height: 14.0),
           Text(
             body,
-            style: GoogleFonts.mooli(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 13.5,
               height: 1.55,
               color: theme.secondaryText,
@@ -314,7 +314,7 @@ class TermsOfServiceWidget extends StatelessWidget {
         children: [
           Text(
             '© 2026 Doctuario Inc. Todos los derechos reservados.',
-            style: GoogleFonts.mooli(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 12.0,
               color: theme.secondaryText,
             ),
@@ -323,7 +323,7 @@ class TermsOfServiceWidget extends StatelessWidget {
           const SizedBox(height: 4.0),
           Text(
             'https://doctuario.com',
-            style: GoogleFonts.mooli(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 12.0,
               fontWeight: FontWeight.w600,
               color: const Color(0xFF0284C7),

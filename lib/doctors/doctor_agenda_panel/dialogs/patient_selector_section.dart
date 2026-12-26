@@ -133,7 +133,7 @@ class _PatientSelectorSectionState extends State<PatientSelectorSection> {
       children: [
         Text(
           '1. Datos del Paciente:',
-          style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13),
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13),
         ),
         const SizedBox(height: 6),
         if (!widget.crearNuevo) ...[

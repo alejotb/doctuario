@@ -205,7 +205,7 @@ class _ManageDayAppointmentsDialogState
               children: [
                 Text(
                   isEs ? 'Ajustar Citas del Día' : 'Manage Day Appointments',
-                  style: GoogleFonts.mooli(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.bold, color: theme.primaryText),
                 ),
                 Text(
                   fechaStr,
@@ -270,7 +270,7 @@ class _ManageDayAppointmentsDialogState
               // Selector de tipo de acción
               Text(
                 isEs ? 'Selecciona la acción para todas las citas:' : 'Select action for all appointments:',
-                style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
               ),
               const SizedBox(height: 8),
               Row(
@@ -302,7 +302,7 @@ class _ManageDayAppointmentsDialogState
               if (_modo == 1) ...[
                 Text(
                   isEs ? 'Nueva fecha para reprogramar:' : 'New date to reschedule:',
-                  style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
                 ),
                 const SizedBox(height: 6),
                 InkWell(
@@ -344,7 +344,7 @@ class _ManageDayAppointmentsDialogState
               // Razón / Motivo para el paciente
               Text(
                 isEs ? 'Motivo que se enviará a los pacientes:' : 'Reason to send to patients:',
-                style: GoogleFonts.mooli(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
+                style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.primaryText),
               ),
               const SizedBox(height: 6),
               Wrap(

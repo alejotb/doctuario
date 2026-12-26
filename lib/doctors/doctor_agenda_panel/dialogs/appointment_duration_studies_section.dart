@@ -127,7 +127,7 @@ class _AppointmentDurationStudiesSectionState
               Expanded(
                 child: Text(
                   isEs ? 'Duración de la Cita:' : 'Appointment Duration:',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.bold,
                     fontSize: 12.5,
                     color: theme.primaryText,
@@ -251,7 +251,7 @@ class _AppointmentDurationStudiesSectionState
               Expanded(
                 child: Text(
                   isEs ? 'Estudios o Procedimientos:' : 'Studies or Procedures:',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.bold,
                     fontSize: 12.5,
                     color: theme.primaryText,

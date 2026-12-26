@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../backend/supabase/supabase.dart';
 import '../flutter_flow/flutter_flow_theme.dart';
@@ -551,20 +550,59 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
     final isEs = context.isEs;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isDesktop = screenWidth >= 900;
     final isModalOrSubpage = widget.nombrePaciente != null || Navigator.of(context).canPop();
+
+    final categoryOptions = <Map<String, String>>[
+      {'id': 'todos', 'label': isEs ? 'Todos' : 'All'},
+      {'id': 'Laboratorio', 'label': isEs ? 'Laboratorio' : 'Labs'},
+      {'id': 'Imagenología', 'label': isEs ? 'Imagenología' : 'Imaging'},
+      {'id': 'Cardiología', 'label': isEs ? 'Cardiología' : 'Cardiology'},
+      {'id': 'Ecografía', 'label': isEs ? 'Ecografía' : 'Ultrasound'},
+    ];
+
+    final filtered = _examenesFiltrados;
+
     return Scaffold(
       backgroundColor: theme.primaryBackground,
       appBar: isModalOrSubpage
-          ? AppBar(
-              title: Text(
-                widget.nombrePaciente != null
-                    ? (isEs ? 'Exámenes de ${widget.nombrePaciente}' : '${widget.nombrePaciente}\'s Exams')
-                    : (isEs ? 'Mis Exámenes y Estudios Médicos' : 'My Medical Exams & Studies'),
-                style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 17),
+          ? PreferredSize(
+              preferredSize: const Size.fromHeight(60),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: theme.cardSurface,
+                  border: Border(bottom: BorderSide(color: theme.borderColor)),
+                ),
+                child: SafeArea(
+                  bottom: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: isDesktop ? 24 : 12),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              icon: Icon(Icons.arrow_back_rounded, color: theme.primaryText),
+                              onPressed: () => Navigator.of(context).pop(),
+                            ),
+                            Expanded(
+                              child: Text(
+                                widget.nombrePaciente != null
+                                    ? (isEs ? 'Exámenes de ${widget.nombrePaciente}' : '${widget.nombrePaciente}\'s Exams')
+                                    : (isEs ? 'Exámenes y Resultados' : 'Exams & Results'),
+                                style: theme.headlineMd,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              backgroundColor: theme.secondaryBackground,
-              foregroundColor: theme.primaryText,
-              elevation: 0.5,
             )
           : null,
       body: _isLoading || _isUploading
@@ -572,298 +610,513 @@ class _PatientExamsWidgetState extends State<PatientExamsWidget> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const CircularProgressIndicator(),
+                  CircularProgressIndicator(color: theme.primary),
                   const SizedBox(height: 12),
                   Text(
                     _isUploading
                         ? (isEs ? 'Subiendo y optimizando archivo...' : 'Uploading and optimizing file...')
                         : (isEs ? 'Cargando estudios médicos...' : 'Loading medical studies...'),
-                    style: TextStyle(color: theme.secondaryText),
+                    style: theme.bodyMd.copyWith(color: theme.secondaryText),
                   ),
                 ],
               ),
             )
-          : _examenes.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.picture_as_pdf_outlined,
-                          size: 64, color: theme.secondaryText.withValues(alpha: 0.6)),
-                      const SizedBox(height: 12),
-                      Text(
-                        isEs
-                            ? 'No hay exámenes ni estudios médicos registrados.'
-                            : 'No medical exams or studies registered yet.',
-                        style: TextStyle(color: theme.secondaryText),
-                      ),
-                      const SizedBox(height: 16),
-                      if (widget.puedeSubir)
-                        ElevatedButton.icon(
-                          icon: const Icon(Icons.upload_file),
-                          label: Text(isEs ? 'Subir Primer Examen PDF' : 'Upload First Medical Exam'),
-                          onPressed: _subirNuevoExamen,
-                        ),
-                    ],
-                  ),
-                )
-              : Column(
-                  children: [
-                    if (_perfilesFamiliares.length > 1)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              ChoiceChip(
-                                avatar: const Icon(Icons.groups_rounded, size: 15),
-                                label: Text(isEs ? 'Todos' : 'All', style: const TextStyle(fontSize: 12)),
-                                selected: _perfilFiltroId == 'todos',
-                                onSelected: (_) => setState(() => _perfilFiltroId = 'todos'),
-                              ),
-                              const SizedBox(width: 8),
-                              ..._perfilesFamiliares.map((p) {
-                                final pid = p['id']!;
-                                final pnom = p['nombre']!;
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: ChoiceChip(
-                                    avatar: Icon(
-                                      pid == widget.idPaciente
-                                          ? Icons.person_rounded
-                                          : Icons.family_restroom_rounded,
-                                      size: 15,
-                                    ),
-                                    label: Text(pnom, style: const TextStyle(fontSize: 12)),
-                                    selected: _perfilFiltroId == pid,
-                                    onSelected: (_) => setState(() => _perfilFiltroId = pid),
-                                  ),
-                                );
-                              }),
-                            ],
-                          ),
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _searchCtrl,
-                              onChanged: (_) => setState(() {}),
-                              decoration: InputDecoration(
-                                hintText: isEs
-                                    ? 'Buscar por nombre, tipo o especialidad...'
-                                    : 'Search by name, type, or specialty...',
-                                prefixIcon: const Icon(Icons.search, size: 19),
-                                isDense: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 10),
-                                border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(10)),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          DropdownButton<String>(
-                            value: _orden,
-                            underline: const SizedBox.shrink(),
-                            items: [
-                              DropdownMenuItem(
-                                  value: 'fecha_desc',
-                                  child: Text(isEs ? 'Más recientes' : 'Newest',
-                                      style: const TextStyle(fontSize: 12))),
-                              DropdownMenuItem(
-                                  value: 'fecha_asc',
-                                  child: Text(isEs ? 'Más antiguos' : 'Oldest',
-                                      style: const TextStyle(fontSize: 12))),
-                              DropdownMenuItem(
-                                  value: 'nombre_asc',
-                                  child: Text(isEs ? 'Nombre (A-Z)' : 'Name (A-Z)',
-                                      style: const TextStyle(fontSize: 12))),
-                              DropdownMenuItem(
-                                  value: 'tipo_asc',
-                                  child: Text(isEs ? 'Por tipo' : 'By type',
-                                      style: const TextStyle(fontSize: 12))),
-                            ],
-                            onChanged: (v) {
-                              if (v != null) setState(() => _orden = v);
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _examenesFiltrados.length,
-                        itemBuilder: (context, index) {
-                          final ex = _examenesFiltrados[index];
-                          final fmt = (ex.formato ?? '').toLowerCase();
-                          final esPdf = fmt == 'pdf' ||
-                              (ex.archivoUrl?.toLowerCase().contains('.pdf') ??
-                                  false);
-                          final esImagen = fmt == 'imagen';
-
-                          IconData leadingIcon = Icons.insert_drive_file_rounded;
-                          Color leadingFg = Colors.teal;
-                          if (esPdf) {
-                            leadingIcon = Icons.picture_as_pdf_rounded;
-                            leadingFg = Colors.redAccent;
-                          } else if (esImagen) {
-                            leadingIcon = Icons.image_rounded;
-                            leadingFg = const Color(0xFF0284C7);
-                          } else if (fmt == 'dicom' || fmt == 'electro_datos') {
-                            leadingIcon = Icons.monitor_heart_rounded;
-                            leadingFg = Colors.purpleAccent;
-                          }
-                          final leadingBg = leadingFg.withValues(alpha: theme.isDark ? 0.22 : 0.14);
-
-                    return Card(
-                      color: theme.cardSurface,
-                      elevation: theme.isDark ? 0 : 2,
-                      margin: const EdgeInsets.only(bottom: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: theme.borderColor),
-                      ),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: leadingBg,
-                          child: Icon(
-                            leadingIcon,
-                            color: leadingFg,
-                          ),
-                        ),
-                        title: Text(
-                          ex.titulo ?? (isEs ? 'Estudio Médico' : 'Medical Study'),
-                          style: GoogleFonts.mooli(
-                              fontWeight: FontWeight.bold, fontSize: 15, color: theme.primaryText),
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+          : RefreshIndicator(
+              onRefresh: _cargarExamenes,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isDesktop ? 24.0 : 16.0,
+                  vertical: isDesktop ? 32.0 : 20.0,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1200),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Header + Upload CTA
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 16,
+                          runSpacing: 12,
                           children: [
-                            Text(
-                              '${ex.tipoExamen ?? (isEs ? "Examen" : "Exam")} • ${isEs ? "Fecha" : "Date"}: ${ex.fechaEstudio?.toString().split(" ").first ?? (isEs ? "Reciente" : "Recent")}',
-                              style: TextStyle(fontSize: 12, color: theme.secondaryText),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  widget.nombrePaciente != null
+                                      ? (isEs ? 'Exámenes de ${widget.nombrePaciente}' : '${widget.nombrePaciente}\'s Exams')
+                                      : (isEs ? 'Exámenes y Resultados' : 'Exams & Results'),
+                                  style: isDesktop ? theme.displayLg : theme.displayLgMobile,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  isEs
+                                      ? 'Consulta tus resultados clínicos, informes PDF y estudios compartidos.'
+                                      : 'Access your clinical results, PDF reports, and shared studies.',
+                                  style: theme.bodyMd.copyWith(color: theme.secondaryText),
+                                ),
+                              ],
                             ),
-                            if (ex.getField<String>('correo_familiar') != null &&
-                                ex.getField<String>('correo_familiar')!.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 3),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.family_restroom,
-                                        size: 13, color: Color(0xFF0284C7)),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      '${isEs ? "Familiar" : "Relative"}: ${ex.getField<String>('correo_familiar')}',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Color(0xFF0284C7),
-                                        fontWeight: FontWeight.w500,
+                            if (widget.puedeSubir)
+                              ElevatedButton.icon(
+                                onPressed: _subirNuevoExamen,
+                                icon: Icon(Icons.upload_file_outlined, size: 18, color: theme.onPrimary),
+                                label: Text(
+                                  isEs ? (isDesktop ? 'Subir resultado' : 'Subir') : 'Upload result',
+                                  style: theme.labelLg.copyWith(color: theme.onPrimary),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: theme.primary,
+                                  foregroundColor: theme.onPrimary,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 22),
+
+                        // Family profile switcher (when applicable)
+                        if (_perfilesFamiliares.length > 1) ...[
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                Text(
+                                  isEs ? 'Paciente:' : 'Patient:',
+                                  style: theme.labelMd.copyWith(color: theme.secondaryText),
+                                ),
+                                const SizedBox(width: 8),
+                                ChoiceChip(
+                                  label: Text(
+                                    isEs ? 'Todos' : 'All',
+                                    style: theme.labelMd.copyWith(
+                                      color: _perfilFiltroId == 'todos' ? theme.onPrimary : theme.primaryText,
+                                    ),
+                                  ),
+                                  selected: _perfilFiltroId == 'todos',
+                                  selectedColor: theme.primary,
+                                  backgroundColor: theme.cardSurface,
+                                  side: BorderSide(color: theme.borderColor),
+                                  onSelected: (_) => setState(() => _perfilFiltroId = 'todos'),
+                                ),
+                                const SizedBox(width: 8),
+                                ..._perfilesFamiliares.map((p) {
+                                  final pid = p['id']!;
+                                  final pnom = p['nombre']!;
+                                  final sel = _perfilFiltroId == pid;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: ChoiceChip(
+                                      label: Text(
+                                        pnom,
+                                        style: theme.labelMd.copyWith(
+                                          color: sel ? theme.onSecondary : theme.primaryText,
+                                        ),
+                                      ),
+                                      selected: sel,
+                                      selectedColor: theme.secondary,
+                                      backgroundColor: theme.cardSurface,
+                                      side: BorderSide(color: theme.borderColor),
+                                      onSelected: (_) => setState(() => _perfilFiltroId = pid),
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+
+                        // Category pills + search + sort
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          runSpacing: 10,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: categoryOptions.map((cat) {
+                                final sel = _tipoFiltro == cat['id'];
+                                return InkWell(
+                                  onTap: () => setState(() => _tipoFiltro = cat['id']!),
+                                  borderRadius: BorderRadius.circular(9999),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: sel ? theme.primary : theme.cardSurface,
+                                      borderRadius: BorderRadius.circular(9999),
+                                      border: Border.all(color: sel ? theme.primary : theme.borderColor),
+                                    ),
+                                    child: Text(
+                                      cat['label']!,
+                                      style: theme.labelMd.copyWith(
+                                        color: sel ? theme.onPrimary : theme.primaryText,
                                       ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: isDesktop ? 420 : double.infinity),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: SizedBox(
+                                      height: 40,
+                                      child: TextField(
+                                        controller: _searchCtrl,
+                                        onChanged: (_) => setState(() {}),
+                                        style: theme.bodyMd,
+                                        decoration: InputDecoration(
+                                          hintText: isEs ? 'Buscar estudio...' : 'Search study...',
+                                          hintStyle: theme.bodySm,
+                                          prefixIcon: Icon(Icons.search_rounded, size: 18, color: theme.secondaryText),
+                                          filled: true,
+                                          fillColor: theme.cardSurface,
+                                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(8),
+                                            borderSide: BorderSide(color: theme.borderColor),
+                                          ),
+                                          enabledBorder: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(8),
+                                            borderSide: BorderSide(color: theme.borderColor),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    height: 40,
+                                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                                    decoration: BoxDecoration(
+                                      color: theme.cardSurface,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: theme.borderColor),
+                                    ),
+                                    child: DropdownButtonHideUnderline(
+                                      child: DropdownButton<String>(
+                                        value: _orden,
+                                        dropdownColor: theme.cardSurface,
+                                        style: theme.labelMd.copyWith(color: theme.primaryText),
+                                        items: [
+                                          DropdownMenuItem(value: 'fecha_desc', child: Text(isEs ? 'Recientes' : 'Newest')),
+                                          DropdownMenuItem(value: 'fecha_asc', child: Text(isEs ? 'Antiguos' : 'Oldest')),
+                                          DropdownMenuItem(value: 'nombre_asc', child: Text(isEs ? 'A–Z' : 'A–Z')),
+                                          DropdownMenuItem(value: 'tipo_asc', child: Text(isEs ? 'Por tipo' : 'By type')),
+                                        ],
+                                        onChanged: (v) {
+                                          if (v != null) setState(() => _orden = v);
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            if (!(ex.getField<bool>('compartir_con_paciente') ?? true))
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Text(
-                                  isEs ? '🔒 No compartido con el paciente' : '🔒 Not shared with patient',
-                                  style: const TextStyle(
-                                    fontSize: 10.5,
-                                    color: Colors.redAccent,
-                                    fontWeight: FontWeight.w500,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        Divider(height: 1, color: theme.borderColor),
+                        const SizedBox(height: 18),
+
+                        if (filtered.isEmpty)
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 20),
+                            decoration: BoxDecoration(
+                              color: theme.cardSurface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: theme.borderColor),
+                            ),
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 52,
+                                  height: 52,
+                                  decoration: BoxDecoration(
+                                    color: theme.primaryContainer,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(Icons.biotech_outlined, size: 26, color: theme.onPrimaryContainer),
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  isEs
+                                      ? 'No hay exámenes ni estudios médicos para mostrar.'
+                                      : 'No medical exams or studies to display.',
+                                  textAlign: TextAlign.center,
+                                  style: theme.bodyMd.copyWith(color: theme.secondaryText),
+                                ),
+                                if (widget.puedeSubir && _examenes.isEmpty) ...[
+                                  const SizedBox(height: 16),
+                                  ElevatedButton.icon(
+                                    onPressed: _subirNuevoExamen,
+                                    icon: Icon(Icons.upload_file_outlined, size: 18, color: theme.onPrimary),
+                                    label: Text(
+                                      isEs ? 'Subir primer examen' : 'Upload first exam',
+                                      style: theme.labelLg.copyWith(color: theme.onPrimary),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: theme.primary,
+                                      foregroundColor: theme.onPrimary,
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          )
+                        else
+                          Column(
+                            children: filtered.map((ex) {
+                              final fmt = (ex.formato ?? '').toLowerCase();
+                              final esPdf = fmt == 'pdf' || (ex.archivoUrl?.toLowerCase().contains('.pdf') ?? false);
+                              final esImagen = fmt == 'imagen';
+
+                              IconData leadingIcon = Icons.biotech_outlined;
+                              Color leadingBg = theme.secondaryContainer;
+                              Color leadingFg = theme.onSecondaryContainer;
+                              if (esPdf) {
+                                leadingIcon = Icons.picture_as_pdf_outlined;
+                                leadingBg = theme.errorContainer;
+                                leadingFg = theme.onErrorContainer;
+                              } else if (esImagen) {
+                                leadingIcon = Icons.image_outlined;
+                                leadingBg = theme.primaryContainer;
+                                leadingFg = theme.onPrimaryContainer;
+                              } else if (fmt == 'dicom' || fmt == 'electro_datos') {
+                                leadingIcon = Icons.monitor_heart_outlined;
+                                leadingBg = theme.infoContainer;
+                                leadingFg = theme.onInfoContainer;
+                              }
+
+                              final esRevisado = ex.estado == 'revisado';
+                              final fechaTexto = ex.fechaEstudio?.toString().split(' ').first ??
+                                  ex.createdAt.toString().split(' ').first;
+                              final correoFam = ex.getField<String>('correo_familiar') ?? '';
+                              final compartido = ex.getField<bool>('compartir_con_paciente') ?? true;
+
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 14),
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: theme.cardSurface,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: theme.borderColor),
+                                ),
+                                child: InkWell(
+                                  onTap: () {
+                                    MedicalExamViewerDialog.show(
+                                      context,
+                                      examen: ex,
+                                      paciente: widget.nombrePaciente != null
+                                          ? UsuariosRow({'id': widget.idPaciente, 'nombre': widget.nombrePaciente})
+                                          : null,
+                                      onActualizado: _cargarExamenes,
+                                      puedeMarcarRevisado: false,
+                                    );
+                                  },
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Container(
+                                            width: 48,
+                                            height: 48,
+                                            decoration: BoxDecoration(
+                                              color: leadingBg,
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                            child: Icon(leadingIcon, color: leadingFg, size: 22),
+                                          ),
+                                          const SizedBox(width: 14),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Wrap(
+                                                  spacing: 6,
+                                                  runSpacing: 4,
+                                                  children: [
+                                                    Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                                                      decoration: BoxDecoration(
+                                                        color: esRevisado ? theme.successContainer : theme.infoContainer,
+                                                        borderRadius: BorderRadius.circular(9999),
+                                                      ),
+                                                      child: Text(
+                                                        esRevisado
+                                                            ? (isEs ? 'Validado' : 'Reviewed')
+                                                            : (isEs ? 'Disponible' : 'Available'),
+                                                        style: theme.labelSm.copyWith(
+                                                          fontSize: 11,
+                                                          color: esRevisado
+                                                              ? theme.onSuccessContainer
+                                                              : theme.onInfoContainer,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    if (!compartido)
+                                                      Container(
+                                                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                                                        decoration: BoxDecoration(
+                                                          color: theme.errorContainer,
+                                                          borderRadius: BorderRadius.circular(9999),
+                                                        ),
+                                                        child: Text(
+                                                          isEs ? 'Privado' : 'Private',
+                                                          style: theme.labelSm.copyWith(
+                                                            fontSize: 11,
+                                                            color: theme.onErrorContainer,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    if (correoFam.isNotEmpty)
+                                                      Container(
+                                                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                                                        decoration: BoxDecoration(
+                                                          color: theme.secondaryContainer,
+                                                          borderRadius: BorderRadius.circular(9999),
+                                                        ),
+                                                        child: Text(
+                                                          '${isEs ? "Familiar" : "Relative"}: $correoFam',
+                                                          style: theme.labelSm.copyWith(
+                                                            fontSize: 11,
+                                                            color: theme.onSecondaryContainer,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 6),
+                                                Text(
+                                                  ex.titulo ?? (isEs ? 'Estudio Médico' : 'Medical Study'),
+                                                  style: theme.titleMd,
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  '${ex.tipoExamen ?? (isEs ? "Estudio" : "Study")} · $fechaTexto',
+                                                  style: theme.bodySm.copyWith(
+                                                    fontFeatures: const [FontFeature.tabularFigures()],
+                                                  ),
+                                                ),
+                                                if ((ex.hallazgos ?? '').trim().isNotEmpty) ...[
+                                                  const SizedBox(height: 6),
+                                                  Text(
+                                                    ex.hallazgos!.trim(),
+                                                    maxLines: 2,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: theme.bodySm.copyWith(color: theme.primaryText),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Divider(height: 1, color: theme.borderColor),
+                                      const SizedBox(height: 10),
+                                      Wrap(
+                                        alignment: WrapAlignment.end,
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: [
+                                          if (widget.puedeSubir) ...[
+                                            OutlinedButton.icon(
+                                              onPressed: () => _editarExamen(ex),
+                                              icon: Icon(Icons.edit_outlined, size: 15, color: theme.secondaryText),
+                                              label: Text(
+                                                isEs ? 'Editar' : 'Edit',
+                                                style: theme.labelMd.copyWith(color: theme.primaryText),
+                                              ),
+                                              style: OutlinedButton.styleFrom(
+                                                side: BorderSide(color: theme.borderColor),
+                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                              ),
+                                            ),
+                                            OutlinedButton.icon(
+                                              onPressed: () => _eliminarExamen(ex),
+                                              icon: Icon(Icons.delete_outline_rounded, size: 15, color: theme.error),
+                                              label: Text(
+                                                isEs ? 'Eliminar' : 'Delete',
+                                                style: theme.labelMd.copyWith(color: theme.error),
+                                              ),
+                                              style: OutlinedButton.styleFrom(
+                                                side: BorderSide(color: theme.error.withValues(alpha: 0.35)),
+                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                              ),
+                                            ),
+                                          ],
+                                          OutlinedButton.icon(
+                                            onPressed: () {
+                                              if (ex.archivoUrl != null) _abrirDescargarExamen(ex.archivoUrl!);
+                                            },
+                                            icon: Icon(Icons.download_outlined, size: 16, color: theme.primary),
+                                            label: Text(
+                                              isEs ? 'Descargar' : 'Download',
+                                              style: theme.labelMd.copyWith(color: theme.primary),
+                                            ),
+                                            style: OutlinedButton.styleFrom(
+                                              side: BorderSide(color: theme.borderColor),
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                            ),
+                                          ),
+                                          ElevatedButton.icon(
+                                            onPressed: () {
+                                              MedicalExamViewerDialog.show(
+                                                context,
+                                                examen: ex,
+                                                paciente: widget.nombrePaciente != null
+                                                    ? UsuariosRow({'id': widget.idPaciente, 'nombre': widget.nombrePaciente})
+                                                    : null,
+                                                onActualizado: _cargarExamenes,
+                                                puedeMarcarRevisado: false,
+                                              );
+                                            },
+                                            icon: Icon(Icons.visibility_outlined, size: 16, color: theme.onPrimary),
+                                            label: Text(
+                                              isEs ? 'Ver resultado' : 'View result',
+                                              style: theme.labelMd.copyWith(color: theme.onPrimary),
+                                            ),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: theme.primary,
+                                              foregroundColor: theme.onPrimary,
+                                              elevation: 0,
+                                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: isEs ? 'Ver e Imprimir en la Aplicación' : 'View & Print in App',
-                              icon: const Icon(Icons.visibility_rounded,
-                                  color: Color(0xFF0284C7)),
-                              onPressed: () {
-                                MedicalExamViewerDialog.show(
-                                  context,
-                                  examen: ex,
-                                  paciente: widget.nombrePaciente != null
-                                      ? UsuariosRow({
-                                          'id': widget.idPaciente,
-                                          'nombre': widget.nombrePaciente,
-                                        })
-                                      : null,
-                                  onActualizado: _cargarExamenes,
-                                  puedeMarcarRevisado: false,
-                                );
-                              },
-                            ),
-                            IconButton(
-                              tooltip: isEs ? 'Descargar Archivo Original' : 'Download Original File',
-                              icon: const Icon(Icons.download_rounded,
-                                  color: Colors.teal),
-                              onPressed: () {
-                                if (ex.archivoUrl != null) {
-                                  _abrirDescargarExamen(ex.archivoUrl!);
-                                }
-                              },
-                            ),
-                            if (widget.puedeSubir) ...[
-                              IconButton(
-                                tooltip: isEs ? 'Editar examen' : 'Edit exam',
-                                icon: Icon(Icons.edit_outlined,
-                                    color: theme.secondaryText, size: 20),
-                                onPressed: () => _editarExamen(ex),
-                              ),
-                              IconButton(
-                                tooltip: isEs ? 'Eliminar examen' : 'Delete exam',
-                                icon: const Icon(Icons.delete_outline_rounded,
-                                    color: Colors.redAccent, size: 20),
-                                onPressed: () => _eliminarExamen(ex),
-                              ),
-                            ],
-                          ],
-                        ),
-                        onTap: () {
-                          MedicalExamViewerDialog.show(
-                            context,
-                            examen: ex,
-                            paciente: widget.nombrePaciente != null
-                                ? UsuariosRow({
-                                    'id': widget.idPaciente,
-                                    'nombre': widget.nombrePaciente,
-                                  })
-                                : null,
-                            onActualizado: _cargarExamenes,
-                            puedeMarcarRevisado: false,
-                          );
-                        },
-                      ),
-                    );
-                  },
-                ),
+                              );
+                            }).toList(),
+                          ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-      floatingActionButton: widget.puedeSubir
-          ? FloatingActionButton.extended(
-              backgroundColor: FlutterFlowTheme.of(context).primary,
-              icon: const Icon(Icons.upload_file, color: Colors.white),
-              label: Text(
-                isEs ? 'Subir Examen' : 'Upload Exam',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
               ),
-              onPressed: _subirNuevoExamen,
-            )
-          : null,
+            ),
     );
   }
 }

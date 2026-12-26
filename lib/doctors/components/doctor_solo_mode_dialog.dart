@@ -210,7 +210,7 @@ class _DoctorSoloModeDialogState extends State<DoctorSoloModeDialog> {
           Expanded(
             child: Text(
               isEs ? 'Modo Doctor Solo y Enlace' : 'Solo Doctor Mode & Link',
-              style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 17),
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 17),
             ),
           ),
         ],
@@ -237,7 +237,7 @@ class _DoctorSoloModeDialogState extends State<DoctorSoloModeDialog> {
                   activeTrackColor: const Color(0xFF7C3AED),
                   title: Text(
                     isEs ? 'Ocultar del catálogo público (Modo Solo)' : 'Hide from public catalog (Solo Mode)',
-                    style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13.5),
+                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13.5),
                   ),
                   subtitle: Text(
                     modoSoloActivo
@@ -255,7 +255,7 @@ class _DoctorSoloModeDialogState extends State<DoctorSoloModeDialog> {
               const SizedBox(height: 16),
               Text(
                 isEs ? 'Tu alias público (protege tu ID interno):' : 'Your public alias (protects your internal ID):',
-                style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13),
+                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13),
               ),
               const SizedBox(height: 6),
               Row(
@@ -287,7 +287,7 @@ class _DoctorSoloModeDialogState extends State<DoctorSoloModeDialog> {
               const SizedBox(height: 14),
               Text(
                 isEs ? 'Tu enlace exclusivo de agendamiento:' : 'Your exclusive booking link:',
-                style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 13),
+                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13),
               ),
               const SizedBox(height: 6),
               Container(

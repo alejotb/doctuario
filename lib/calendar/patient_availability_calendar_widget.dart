@@ -269,7 +269,7 @@ class _PatientAvailabilityCalendarWidgetState
       appBar: AppBar(
         title: Text(
           'Horarios Disponibles',
-          style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 18),
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         backgroundColor: FlutterFlowTheme.of(context).secondaryBackground,
         foregroundColor: FlutterFlowTheme.of(context).primaryText,
@@ -489,7 +489,7 @@ class _PatientAvailabilityCalendarWidgetState
                               ),
                               title: Text(
                                 horaStr,
-                                style: GoogleFonts.mooli(
+                                style: GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 15,
                                 ),
@@ -598,7 +598,7 @@ class _PatientAvailabilityCalendarWidgetState
               const SizedBox(height: 12),
               Text(
                 'Modalidad por Orden de Llegada',
-                style: GoogleFonts.mooli(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: FlutterFlowTheme.of(context).primaryText,

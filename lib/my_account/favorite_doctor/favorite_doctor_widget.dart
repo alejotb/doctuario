@@ -95,7 +95,7 @@ class _FavoriteDoctorWidgetState extends State<FavoriteDoctorWidget> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: FlutterFlowTheme.of(context).bodyMedium.override(
-                          font: GoogleFonts.mooli(
+                          font: GoogleFonts.plusJakartaSans(
                             fontWeight: FontWeight.bold,
                           ),
                           color: FlutterFlowTheme.of(context).primaryText,
@@ -108,7 +108,7 @@ class _FavoriteDoctorWidgetState extends State<FavoriteDoctorWidget> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: FlutterFlowTheme.of(context).bodyMedium.override(
-                          font: GoogleFonts.mooli(
+                          font: GoogleFonts.plusJakartaSans(
                             fontWeight: FontWeight.w600,
                           ),
                           color: FlutterFlowTheme.of(context).primary,
@@ -130,7 +130,7 @@ class _FavoriteDoctorWidgetState extends State<FavoriteDoctorWidget> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: FlutterFlowTheme.of(context).bodySmall.override(
-                                font: GoogleFonts.mooli(),
+                                font: GoogleFonts.plusJakartaSans(),
                                 color: FlutterFlowTheme.of(context).secondaryText,
                                 fontSize: 11.0,
                               ),
@@ -172,7 +172,7 @@ class _FavoriteDoctorWidgetState extends State<FavoriteDoctorWidget> {
                       child: Text(
                         isSpanish ? 'Agendar Cita' : 'Book Appointment',
                         style: FlutterFlowTheme.of(context).bodySmall.override(
-                              font: GoogleFonts.mooli(
+                              font: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.w600,
                               ),
                               color: FlutterFlowTheme.of(context).secondaryBackground,
@@ -227,7 +227,7 @@ class _FavoriteDoctorWidgetState extends State<FavoriteDoctorWidget> {
                         Text(
                           isSpanish ? 'Médicos Favoritos' : 'Favorite Doctors',
                           style: FlutterFlowTheme.of(context).titleMedium.override(
-                                font: GoogleFonts.mooli(
+                                font: GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.bold,
                                 ),
                                 fontSize: 18.0,
@@ -308,7 +308,7 @@ class _FavoriteDoctorWidgetState extends State<FavoriteDoctorWidget> {
                                 ? 'No tienes médicos en favoritos aún.'
                                 : 'No favorite doctors yet.',
                             style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                  font: GoogleFonts.mooli(),
+                                  font: GoogleFonts.plusJakartaSans(),
                                   color: FlutterFlowTheme.of(context).secondaryText,
                                 ),
                           ),

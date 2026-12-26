@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '/auth/supabase_auth/auth_util.dart';
 import '/backend/supabase/supabase.dart';
@@ -93,14 +92,35 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
 
   Future<void> _confirmarCerrarSesion() async {
     final isEs = I18nService.instance.isSpanish;
+    final theme = FlutterFlowTheme.of(context);
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isEs ? 'Cerrar Sesión' : 'Sign Out', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
-        content: Text(isEs ? '¿Estás seguro de que deseas salir de tu cuenta?' : 'Are you sure you want to log out?', style: GoogleFonts.mooli()),
+        backgroundColor: theme.cardSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: theme.borderColor),
+        ),
+        title: Text(isEs ? 'Cerrar sesión' : 'Sign out', style: theme.titleMd),
+        content: Text(
+          isEs ? '¿Estás seguro de que deseas salir de tu cuenta?' : 'Are you sure you want to log out?',
+          style: theme.bodyMd.copyWith(color: theme.secondaryText),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(isEs ? 'Cancelar' : 'Cancel')),
-          ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white), onPressed: () => Navigator.of(ctx).pop(true), child: Text(isEs ? 'Cerrar Sesión' : 'Sign Out')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(isEs ? 'Cancelar' : 'Cancel', style: theme.labelLg.copyWith(color: theme.secondaryText)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: theme.error,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(isEs ? 'Cerrar sesión' : 'Sign out', style: theme.labelLg.copyWith(color: Colors.white)),
+          ),
         ],
       ),
     );
@@ -119,59 +139,54 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
     final theme = FlutterFlowTheme.of(context);
     final nombre = _usuario?.nombre ?? (currentUserDisplayName.isNotEmpty ? currentUserDisplayName : (isEs ? 'Usuario' : 'User'));
     final email = _usuario?.email ?? currentUserEmail;
-    final telefono = _usuario?.telefono ?? '';
+    final telefono = (_usuario?.telefono ?? '').trim();
     final fotoUrl = (_usuario?.fotoUrl ?? '').trim();
     final rol = (_usuario?.rol ?? '').trim().toLowerCase();
     final isDoctor = rol == 'doctor';
-    final especialidad = _doctorData?.especialidad ?? (isDoctor ? (isEs ? 'Medicina General' : 'General Medicine') : null);
+    final isSec = rol == 'secretaria';
+    final especialidad = (_doctorData?.especialidad ?? '').trim();
+    final colegiatura = (_doctorData?.nroColegiatura ?? '').trim();
+    final isDoctorVerified = (_doctorData?.estaAprobado == true) ||
+        (_doctorData?.estadoVerificacion?.toLowerCase() == 'aprobado');
 
     return Scaffold(
       backgroundColor: theme.primaryBackground,
-      appBar: AppBar(
-        backgroundColor: theme.secondaryBackground,
-        elevation: 0.5,
-        automaticallyImplyLeading: false,
-        title: Text(
-          isEs ? 'Mi Perfil' : 'My Profile',
-          style: theme.titleLarge.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), fontSize: 18.0, color: theme.primaryText),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            tooltip: isEs ? 'Actualizar' : 'Refresh',
-            icon: Icon(Icons.refresh_rounded, color: theme.primaryText),
-            onPressed: _cargarDatos,
-          ),
-        ],
-      ),
       body: _isLoading
           ? Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(theme.primary)))
           : SafeArea(
+              top: false,
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final isDesktop = constraints.maxWidth >= 840;
-                  final padH = isDesktop ? 32.0 : 16.0;
-                  final padV = isDesktop ? 24.0 : 18.0;
+                  final isDesktop = constraints.maxWidth >= 900;
+                  final padH = isDesktop ? 24.0 : 16.0;
+                  final padV = isDesktop ? 32.0 : 20.0;
 
                   final headerCard = _buildProfileHeaderCard(
                     theme: theme,
+                    isEs: isEs,
                     nombre: nombre,
                     email: email,
                     telefono: telefono,
                     fotoUrl: fotoUrl,
                     isDoctor: isDoctor,
-                    especialidad: especialidad,
+                    isSec: isSec,
+                    isDoctorVerified: isDoctorVerified,
+                    especialidad: especialidad.isNotEmpty ? especialidad : null,
+                    colegiatura: colegiatura.isNotEmpty ? colegiatura : null,
                     isDesktop: isDesktop,
                   );
 
                   final editBtn = _buildActionBtn(
                     theme: theme,
                     isOutline: true,
-                    label: isEs ? 'Editar Perfil y Datos Básicos' : 'Edit Profile & Details',
-                    icon: Icons.edit_rounded,
+                    label: isEs ? 'Editar perfil y datos básicos' : 'Edit profile & details',
+                    icon: Icons.edit_outlined,
                     color: theme.primary,
                     onTap: () async {
-                      await context.pushNamed(CreateProfileWidget.routeName, queryParameters: {'rol': isDoctor ? 'Doctor' : (_usuario?.rol ?? 'Paciente'), 'esEdicion': 'true'});
+                      await context.pushNamed(
+                        CreateProfileWidget.routeName,
+                        queryParameters: {'rol': isDoctor ? 'Doctor' : (_usuario?.rol ?? 'Paciente'), 'esEdicion': 'true'},
+                      );
                       _cargarDatos();
                     },
                   );
@@ -179,9 +194,9 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
                   final logoutBtn = _buildActionBtn(
                     theme: theme,
                     isOutline: false,
-                    label: isEs ? 'Cerrar Sesión' : 'Sign Out',
+                    label: isEs ? 'Cerrar sesión' : 'Sign out',
                     icon: Icons.logout_rounded,
-                    color: Colors.redAccent,
+                    color: theme.error,
                     onTap: _confirmarCerrarSesion,
                   );
 
@@ -191,26 +206,47 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (isAdmin) ...[
-                        _buildSectionHeader(theme, isEs ? 'Administración del Sistema' : 'System Administration'),
+                        _buildSectionHeader(theme, isEs ? 'Administración del sistema' : 'System administration'),
                         const SizedBox(height: 8.0),
                         _buildAdminCard(theme, isEs),
-                        const SizedBox(height: 20.0),
+                        const SizedBox(height: 22.0),
                       ],
                       if (isDoctor) ...[
-                        _buildSectionHeader(theme, isEs ? 'Gestión Profesional e IA' : 'Professional & AI Settings'),
+                        _buildSectionHeader(theme, isEs ? 'Identidad médica, IA y consultorio' : 'Medical identity, AI & clinic'),
                         const SizedBox(height: 8.0),
                         _buildProfessionalCard(theme, isEs),
-                        const SizedBox(height: 20.0),
+                        const SizedBox(height: 22.0),
                       ] else ...[
-                        _buildActionBtn(
-                          theme: theme, isOutline: true,
-                          label: isEs ? 'Grupo Familiar y Vincular Expediente' : 'Family Group & Link Records',
-                          icon: Icons.family_restroom_rounded, color: theme.primary,
-                          onTap: () => FamilyLinkingModal.show(context, idUsuario: _usuario?.id ?? currentUserUid, nombreUsuario: nombre, cedulaUsuario: _usuario?.cedula, telefonoUsuario: telefono, emailUsuario: email),
+                        _buildSectionHeader(theme, isEs ? 'Grupo familiar y expedientes' : 'Family group & records'),
+                        const SizedBox(height: 8.0),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: theme.cardSurface,
+                            borderRadius: BorderRadius.circular(12.0),
+                            border: Border.all(color: theme.borderColor),
+                          ),
+                          child: _buildTile(
+                            theme: theme,
+                            icon: Icons.family_restroom_rounded,
+                            iconBg: theme.secondaryContainer,
+                            iconFg: theme.onSecondaryContainer,
+                            title: isEs ? 'Grupo familiar y vincular expediente' : 'Family group & link records',
+                            subtitle: isEs
+                                ? 'Administra hijos, padres o dependientes bajo tu cuenta'
+                                : 'Manage children, parents, or dependents under your account',
+                            onTap: () => FamilyLinkingModal.show(
+                              context,
+                              idUsuario: _usuario?.id ?? currentUserUid,
+                              nombreUsuario: nombre,
+                              cedulaUsuario: _usuario?.cedula,
+                              telefonoUsuario: telefono,
+                              emailUsuario: email,
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 20.0),
+                        const SizedBox(height: 22.0),
                       ],
-                      _buildSectionHeader(theme, isEs ? 'Ajustes de la Aplicación' : 'App Preferences'),
+                      _buildSectionHeader(theme, isEs ? 'Seguridad y preferencias' : 'Security & preferences'),
                       const SizedBox(height: 8.0),
                       _buildPreferencesCard(theme, isEs),
                     ],
@@ -218,36 +254,78 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
 
                   return SingleChildScrollView(
                     padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (isDesktop) ...[
-                          Text(
-                            isEs ? 'Panel de Perfil y Configuración' : 'Profile & Settings Dashboard',
-                            style: theme.headlineSmall.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), color: theme.primaryText),
-                          ),
-                          const SizedBox(height: 4.0),
-                          Text(
-                            isEs ? 'Administra tu identidad, herramientas profesionales y ajustes de la cuenta.' : 'Manage your identity, professional tools and account settings.',
-                            style: theme.bodyMedium.override(font: GoogleFonts.mooli(), color: theme.secondaryText),
-                          ),
-                          const SizedBox(height: 20.0),
-                          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Expanded(flex: 4, child: Column(children: [headerCard, const SizedBox(height: 16.0), editBtn, const SizedBox(height: 12.0), logoutBtn])),
-                            const SizedBox(width: 24.0),
-                            Expanded(flex: 6, child: settingsCol),
-                          ]),
-                        ] else ...[
-                          headerCard,
-                          const SizedBox(height: 16.0),
-                          editBtn,
-                          const SizedBox(height: 20.0),
-                          settingsCol,
-                          const SizedBox(height: 24.0),
-                          logoutBtn,
-                          const SizedBox(height: 28.0),
-                        ],
-                      ],
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1200),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isEs ? 'Mi cuenta' : 'My account',
+                                        style: isDesktop ? theme.displayLg : theme.displayLgMobile,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        isDoctor
+                                            ? (isEs
+                                                ? 'Perfil profesional, identidad médica, asistente IA y seguridad.'
+                                                : 'Professional profile, medical identity, AI assistant, and security.')
+                                            : (isEs
+                                                ? 'Administra tus datos personales, grupo familiar y ajustes de la cuenta.'
+                                                : 'Manage your personal details, family group, and account settings.'),
+                                        style: theme.bodyMd.copyWith(color: theme.secondaryText),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: isEs ? 'Actualizar' : 'Refresh',
+                                  icon: Icon(Icons.refresh_rounded, color: theme.secondaryText),
+                                  onPressed: _cargarDatos,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 24.0),
+                            if (isDesktop)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 4,
+                                    child: Column(
+                                      children: [
+                                        headerCard,
+                                        const SizedBox(height: 14.0),
+                                        editBtn,
+                                        const SizedBox(height: 10.0),
+                                        logoutBtn,
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 24.0),
+                                  Expanded(flex: 8, child: settingsCol),
+                                ],
+                              )
+                            else ...[
+                              headerCard,
+                              const SizedBox(height: 14.0),
+                              editBtn,
+                              const SizedBox(height: 22.0),
+                              settingsCol,
+                              const SizedBox(height: 22.0),
+                              logoutBtn,
+                              const SizedBox(height: 28.0),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
                   );
                 },
@@ -258,31 +336,42 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
 
   Widget _buildProfileHeaderCard({
     required FlutterFlowTheme theme,
+    required bool isEs,
     required String nombre,
     required String email,
     required String telefono,
     required String fotoUrl,
     required bool isDoctor,
+    required bool isSec,
+    required bool isDoctorVerified,
     String? especialidad,
+    String? colegiatura,
     required bool isDesktop,
   }) {
-    final accentBlue = theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
     final avatar = Stack(
       children: [
         InkWell(
-          borderRadius: BorderRadius.circular(48.0),
+          borderRadius: BorderRadius.circular(9999.0),
           onTap: () async {
             await context.pushNamed(ProfileImageWidget.routeName);
             _cargarDatos();
           },
           child: Container(
-            width: isDesktop ? 96.0 : 76.0,
-            height: isDesktop ? 96.0 : 76.0,
+            width: isDesktop ? 84.0 : 68.0,
+            height: isDesktop ? 84.0 : 68.0,
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: theme.primary, width: 2.5), color: theme.primary.withValues(alpha: 0.1)),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: theme.borderColor, width: 1.5),
+              color: theme.primaryContainer,
+            ),
             child: fotoUrl.isNotEmpty
-                ? Image.network(fotoUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(Icons.person_rounded, size: 44.0, color: theme.primary))
-                : Icon(Icons.person_rounded, size: 44.0, color: theme.primary),
+                ? Image.network(
+                    fotoUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Icon(Icons.person_outline_rounded, size: 38.0, color: theme.onPrimaryContainer),
+                  )
+                : Icon(Icons.person_outline_rounded, size: 38.0, color: theme.onPrimaryContainer),
           ),
         ),
         Positioned(
@@ -290,61 +379,157 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
           right: 0,
           child: Container(
             padding: const EdgeInsets.all(5.0),
-            decoration: BoxDecoration(color: theme.primary, shape: BoxShape.circle),
-            child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 13.0),
+            decoration: BoxDecoration(
+              color: theme.primary,
+              shape: BoxShape.circle,
+              border: Border.all(color: theme.cardSurface, width: 2.0),
+            ),
+            child: Icon(Icons.camera_alt_outlined, color: theme.onPrimary, size: 12.0),
           ),
         ),
       ],
     );
 
+    final roleLabel = isDoctor
+        ? (isEs ? 'Médico' : 'Doctor')
+        : (isSec ? (isEs ? 'Secretaria' : 'Secretary') : (isEs ? 'Paciente' : 'Patient'));
+
     final details = [
-      Text(nombre, style: (isDesktop ? theme.titleLarge : theme.titleMedium).override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), fontSize: isDesktop ? 18.0 : 17.0, color: theme.primaryText), textAlign: isDesktop ? TextAlign.center : TextAlign.start, maxLines: 2, overflow: TextOverflow.ellipsis),
-      const SizedBox(height: 4.0),
-      if (isDoctor && especialidad != null) ...[
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.5),
-          decoration: BoxDecoration(color: const Color(0xFF0284C7).withValues(alpha: theme.isDark ? 0.20 : 0.1), borderRadius: BorderRadius.circular(6.0)),
-          child: Text(especialidad, style: GoogleFonts.mooli(fontSize: 11.5, fontWeight: FontWeight.w600, color: accentBlue)),
+      Wrap(
+        alignment: isDesktop ? WrapAlignment.center : WrapAlignment.start,
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              color: isSec ? theme.primaryContainer : theme.secondaryContainer,
+              borderRadius: BorderRadius.circular(9999),
+            ),
+            child: Text(
+              roleLabel,
+              style: theme.labelSm.copyWith(
+                fontSize: 11,
+                color: isSec ? theme.onPrimaryContainer : theme.onSecondaryContainer,
+              ),
+            ),
+          ),
+          if (isDoctor && isDoctorVerified)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: theme.successContainer,
+                borderRadius: BorderRadius.circular(9999),
+              ),
+              child: Text(
+                isEs ? 'Verificado' : 'Verified',
+                style: theme.labelSm.copyWith(fontSize: 11, color: theme.onSuccessContainer),
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8.0),
+      Text(
+        nombre,
+        style: theme.headlineMd.copyWith(fontSize: 18),
+        textAlign: isDesktop ? TextAlign.center : TextAlign.start,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      if (isDoctor && (especialidad != null || colegiatura != null)) ...[
+        const SizedBox(height: 3.0),
+        Text(
+          [
+            if (especialidad != null) especialidad,
+            if (colegiatura != null) 'CM $colegiatura',
+          ].join(' · '),
+          style: theme.labelMd.copyWith(
+            color: theme.primary,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+          textAlign: isDesktop ? TextAlign.center : TextAlign.start,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 6.0),
       ],
-      Text(email, style: theme.bodySmall.override(font: GoogleFonts.mooli(), color: theme.secondaryText, fontSize: 13.0), textAlign: isDesktop ? TextAlign.center : TextAlign.start, maxLines: 1, overflow: TextOverflow.ellipsis),
+      const SizedBox(height: 6.0),
+      Text(
+        email,
+        style: theme.bodySm,
+        textAlign: isDesktop ? TextAlign.center : TextAlign.start,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       if (telefono.isNotEmpty) ...[
-        const SizedBox(height: 4.0),
-        Row(mainAxisAlignment: isDesktop ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
-          Icon(Icons.phone_outlined, size: 12.0, color: theme.secondaryText),
-          const SizedBox(width: 4.0),
-          Text(telefono, style: theme.bodySmall.override(font: GoogleFonts.mooli(), color: theme.secondaryText, fontSize: 12.0)),
-        ]),
+        const SizedBox(height: 3.0),
+        Row(
+          mainAxisAlignment: isDesktop ? MainAxisAlignment.center : MainAxisAlignment.start,
+          children: [
+            Icon(Icons.phone_outlined, size: 13.0, color: theme.secondaryText),
+            const SizedBox(width: 4.0),
+            Text(
+              telefono,
+              style: theme.bodySm.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
+          ],
+        ),
       ],
     ];
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(isDesktop ? 22.0 : 18.0),
-      decoration: BoxDecoration(color: theme.cardSurface, borderRadius: BorderRadius.circular(16.0), border: Border.all(color: theme.borderColor, width: 1.0)),
+      padding: const EdgeInsets.all(20.0),
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
+        borderRadius: BorderRadius.circular(12.0),
+        border: Border.all(color: theme.borderColor, width: 1.0),
+      ),
       child: isDesktop
           ? Column(crossAxisAlignment: CrossAxisAlignment.center, children: [avatar, const SizedBox(height: 14.0), ...details])
-          : Row(crossAxisAlignment: CrossAxisAlignment.center, children: [avatar, const SizedBox(width: 16.0), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: details))]),
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                avatar,
+                const SizedBox(width: 16.0),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: details)),
+              ],
+            ),
     );
   }
 
-  Widget _buildActionBtn({required FlutterFlowTheme theme, required bool isOutline, required String label, required IconData icon, required Color color, required VoidCallback onTap}) {
+  Widget _buildActionBtn({
+    required FlutterFlowTheme theme,
+    required bool isOutline,
+    required String label,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
     return SizedBox(
       width: double.infinity,
-      height: 46.0,
+      height: 42.0,
       child: isOutline
           ? OutlinedButton.icon(
               onPressed: onTap,
-              icon: Icon(icon, color: color, size: 18.0),
-              label: Text(label, style: GoogleFonts.mooli(fontSize: 14.0, fontWeight: FontWeight.bold, color: color)),
-              style: OutlinedButton.styleFrom(side: BorderSide(color: color, width: 1.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)), backgroundColor: color.withValues(alpha: theme.isDark ? 0.12 : 0.05)),
+              icon: Icon(icon, color: color, size: 17.0),
+              label: Text(label, style: theme.labelLg.copyWith(color: color)),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: theme.cardSurface,
+                side: BorderSide(color: theme.borderColor),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.0)),
+              ),
             )
           : TextButton.icon(
               onPressed: onTap,
-              icon: Icon(icon, color: color, size: 19.0),
-              label: Text(label, style: GoogleFonts.mooli(fontSize: 14.0, fontWeight: FontWeight.bold, color: color)),
-              style: TextButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0), side: BorderSide(color: color.withValues(alpha: 0.35))), backgroundColor: color.withValues(alpha: theme.isDark ? 0.12 : 0.05)),
+              icon: Icon(icon, color: theme.onErrorContainer, size: 18.0),
+              label: Text(label, style: theme.labelLg.copyWith(color: theme.onErrorContainer)),
+              style: TextButton.styleFrom(
+                backgroundColor: theme.errorContainer,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8.0),
+                  side: BorderSide(color: theme.error.withValues(alpha: 0.25)),
+                ),
+              ),
             ),
     );
   }
@@ -353,25 +538,27 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
     return Container(
       decoration: BoxDecoration(
         color: theme.cardSurface,
-        borderRadius: BorderRadius.circular(14.0),
-        border: Border.all(color: const Color(0xFF249689).withValues(alpha: 0.35), width: 1.0),
+        borderRadius: BorderRadius.circular(12.0),
+        border: Border.all(color: theme.borderColor, width: 1.0),
       ),
       child: Column(
         children: [
           _buildTile(
             theme: theme,
-            icon: Icons.dashboard_customize_rounded,
-            iconColor: const Color(0xFF3B82F6),
-            title: isEs ? 'Panel y Control de Cuentas' : 'Accounts Dashboard',
+            icon: Icons.dashboard_customize_outlined,
+            iconBg: theme.primaryContainer,
+            iconFg: theme.onPrimaryContainer,
+            title: isEs ? 'Panel y control de cuentas' : 'Accounts dashboard',
             subtitle: isEs ? 'Estadísticas, usuarios, suspender y roles' : 'Metrics, users, roles & control',
             onTap: () => context.goNamed(AdminAccountsDashboardWidget.routeName),
           ),
-          Divider(height: 1.0, indent: 56.0, color: theme.borderColor),
+          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
           _buildTile(
             theme: theme,
-            icon: Icons.admin_panel_settings_rounded,
-            iconColor: const Color(0xFF249689),
-            title: isEs ? 'Aprobación de Consultorios' : 'Clinics & Tenants Approval',
+            icon: Icons.admin_panel_settings_outlined,
+            iconBg: theme.secondaryContainer,
+            iconFg: theme.onSecondaryContainer,
+            title: isEs ? 'Aprobación de consultorios' : 'Clinics & tenants approval',
             subtitle: _conteoPendientesAdmin > 0
                 ? (isEs ? '$_conteoPendientesAdmin doctores por activar' : '$_conteoPendientesAdmin pending')
                 : (isEs ? 'Todos los consultorios activados' : 'All clinics active'),
@@ -381,11 +568,17 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
                 if (_conteoPendientesAdmin > 0)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
-                    decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(12.0)),
-                    child: Text('$_conteoPendientesAdmin', style: const TextStyle(color: Colors.white, fontSize: 11.0, fontWeight: FontWeight.bold)),
+                    decoration: BoxDecoration(
+                      color: theme.error,
+                      borderRadius: BorderRadius.circular(9999.0),
+                    ),
+                    child: Text(
+                      '$_conteoPendientesAdmin',
+                      style: theme.labelSm.copyWith(color: Colors.white),
+                    ),
                   ),
                 const SizedBox(width: 6.0),
-                Icon(Icons.arrow_forward_ios_rounded, size: 14.0, color: theme.secondaryText),
+                Icon(Icons.chevron_right_rounded, size: 18.0, color: theme.secondaryText),
               ],
             ),
             onTap: () => context.goNamed(AdminDoctorTenantsWidget.routeName),
@@ -401,69 +594,90 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
     return Container(
       decoration: BoxDecoration(
         color: theme.cardSurface,
-        borderRadius: BorderRadius.circular(14.0),
+        borderRadius: BorderRadius.circular(12.0),
         border: Border.all(color: theme.borderColor, width: 1.0),
       ),
       child: Column(
         children: [
           _buildTile(
             theme: theme,
-            icon: Icons.auto_awesome_rounded,
-            iconColor: const Color(0xFF4F46E5),
+            icon: Icons.auto_awesome_outlined,
+            iconBg: theme.primaryContainer,
+            iconFg: theme.onPrimaryContainer,
             title: GeminiAiService.instance.activeModelDisplay,
             subtitle: hasGemini
-                ? (isEs ? 'Clave activa • Modelo más reciente automático' : 'Key active • Auto-latest model')
-                : (isEs ? 'Configura tu clave para IA' : 'Configure key for AI'),
-            onTap: () async { await DoctorGeminiConfigDialog.show(context); setState(() {}); },
+                ? (isEs ? 'Clave activa · Modelo más reciente automático' : 'Key active · Auto-latest model')
+                : (isEs ? 'Configura tu clave para el asistente IA' : 'Configure key for AI assistant'),
+            onTap: () async {
+              await DoctorGeminiConfigDialog.show(context);
+              setState(() {});
+            },
           ),
-          Divider(height: 1.0, indent: 56.0, color: theme.borderColor),
+          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
           _buildTile(
             theme: theme,
-            icon: Icons.business_rounded,
-            iconColor: const Color(0xFF0284C7),
-            title: isEs ? 'Membrete y Logotipo Médico' : 'Medical Letterhead / Logo',
-            subtitle: isEs ? 'Personaliza encabezados para recetas e informes' : 'Customize headers for reports',
-            onTap: () { if (uid.isNotEmpty) DoctorLogoConfigDialog.show(context, idDoctor: uid); },
+            icon: Icons.badge_outlined,
+            iconBg: theme.infoContainer,
+            iconFg: theme.onInfoContainer,
+            title: isEs ? 'Membrete y logotipo médico' : 'Medical letterhead / logo',
+            subtitle: isEs ? 'Personaliza encabezados para récipes e informes' : 'Customize headers for reports',
+            onTap: () {
+              if (uid.isNotEmpty) DoctorLogoConfigDialog.show(context, idDoctor: uid);
+            },
           ),
-          Divider(height: 1.0, indent: 56.0, color: theme.borderColor),
+          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
           _buildTile(
             theme: theme,
-            icon: Icons.biotech_rounded,
-            iconColor: const Color(0xFF10B981),
-            title: isEs ? 'Estudios y Procedimientos en Consulta' : 'In-Office Studies & Procedures',
+            icon: Icons.biotech_outlined,
+            iconBg: theme.successContainer,
+            iconFg: theme.onSuccessContainer,
+            title: isEs ? 'Estudios y procedimientos en consulta' : 'In-office studies & procedures',
             subtitle: isEs ? 'Configura qué estudios realizas y el tiempo que suman' : 'Configure procedures & additional time',
-            onTap: () { if (uid.isNotEmpty) DoctorStudiesConfigDialog.show(context, idDoctor: uid); },
+            onTap: () {
+              if (uid.isNotEmpty) DoctorStudiesConfigDialog.show(context, idDoctor: uid);
+            },
           ),
-          Divider(height: 1.0, indent: 56.0, color: theme.borderColor),
+          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
           _buildTile(
             theme: theme,
-            icon: Icons.account_balance_wallet_rounded,
-            iconColor: const Color(0xFF0D9488),
-            title: isEs ? 'Datos de Pago (Pago Móvil / Transferencia / Zelle)' : 'Clinic Payment Methods',
+            icon: Icons.account_balance_wallet_outlined,
+            iconBg: theme.secondaryContainer,
+            iconFg: theme.onSecondaryContainer,
+            title: isEs ? 'Datos de pago (Pago Móvil / Transferencia / Zelle)' : 'Clinic payment methods',
             subtitle: isEs ? 'Opcional: cuentas para que el paciente adjunte comprobante' : 'Optional: payment details for patient receipts',
-            onTap: () { if (uid.isNotEmpty) DoctorPaymentConfigDialog.show(context, idDoctor: uid); },
+            onTap: () {
+              if (uid.isNotEmpty) DoctorPaymentConfigDialog.show(context, idDoctor: uid);
+            },
           ),
-          Divider(height: 1.0, indent: 56.0, color: theme.borderColor),
+          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
           _buildTile(
             theme: theme,
-            icon: (_doctorData?.visibleEnCatalogo ?? true) ? Icons.public_rounded : Icons.visibility_off_rounded,
-            iconColor: const Color(0xFF7C3AED),
-            title: isEs ? 'Modo Doctor Solo y Enlace Privado' : 'Solo Doctor Mode & Private Link',
+            icon: (_doctorData?.visibleEnCatalogo ?? true) ? Icons.public_outlined : Icons.visibility_off_outlined,
+            iconBg: theme.surfaceVariant,
+            iconFg: theme.primaryText,
+            title: isEs ? 'Modo Doctor Solo y enlace privado' : 'Solo Doctor Mode & private link',
             subtitle: (_doctorData?.visibleEnCatalogo ?? true)
-                ? (isEs ? 'Visible en catálogo público • Toca para configurar' : 'Visible in public catalog • Tap to configure')
+                ? (isEs ? 'Visible en el catálogo público · Toca para configurar' : 'Visible in public catalog · Tap to configure')
                 : (isEs ? 'Modo Solo activo (oculto del catálogo)' : 'Solo Mode active (hidden from catalog)'),
             onTap: () async {
               if (uid.isEmpty) return;
-              await DoctorSoloModeDialog.show(context, idDoctor: uid, initialVisible: _doctorData?.visibleEnCatalogo ?? true, doctorUsuario: _usuario, doctorInfo: _doctorData);
+              await DoctorSoloModeDialog.show(
+                context,
+                idDoctor: uid,
+                initialVisible: _doctorData?.visibleEnCatalogo ?? true,
+                doctorUsuario: _usuario,
+                doctorInfo: _doctorData,
+              );
               _cargarDatos();
             },
           ),
-          Divider(height: 1.0, indent: 56.0, color: theme.borderColor),
+          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
           _buildTile(
             theme: theme,
             icon: Icons.support_agent_rounded,
-            iconColor: const Color(0xFF0F766E),
-            title: isEs ? 'Soporte Técnico y Reportes' : 'Technical Support & Bug Reports',
+            iconBg: theme.secondaryContainer,
+            iconFg: theme.onSecondaryContainer,
+            title: isEs ? 'Soporte técnico y reportes' : 'Technical support & bug reports',
             subtitle: isEs ? 'Envía un ticket o reporte al administrador' : 'Send a support ticket to admin',
             onTap: () {
               if (uid.isEmpty) return;
@@ -492,10 +706,13 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
           final theme = FlutterFlowTheme.of(ctx);
           return AlertDialog(
             backgroundColor: theme.cardSurface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16.0),
+              side: BorderSide(color: theme.borderColor),
+            ),
             title: Text(
-              isEs ? 'Vincularme como Secretaria' : 'Link as a Secretary',
-              style: GoogleFonts.mooli(fontWeight: FontWeight.bold, fontSize: 17.0, color: theme.primaryText),
+              isEs ? 'Vincularme como secretaria' : 'Link as a secretary',
+              style: theme.titleMd,
             ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -505,17 +722,19 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
                   isEs
                       ? 'Ingresa el correo del médico con quien trabajas. El médico recibirá tu solicitud y, al aceptarla, se habilitará tu panel de Recepción.'
                       : 'Enter the email of the doctor you work with. Once the doctor approves your request, your Reception dashboard will be enabled.',
-                  style: GoogleFonts.mooli(fontSize: 12.5, color: theme.secondaryText),
+                  style: theme.bodySm,
                 ),
                 const SizedBox(height: 14.0),
                 TextField(
                   controller: emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  style: TextStyle(color: theme.primaryText),
+                  style: theme.bodyMd,
                   decoration: InputDecoration(
                     labelText: isEs ? 'Correo del médico' : 'Doctor email',
                     hintText: isEs ? 'doctor@ejemplo.com' : 'doctor@example.com',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0)),
+                    filled: true,
+                    fillColor: theme.primaryBackground,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.0)),
                   ),
                 ),
               ],
@@ -523,13 +742,14 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
             actions: [
               TextButton(
                 onPressed: enviando ? null : () => Navigator.of(ctx).pop(),
-                child: Text(isEs ? 'Cancelar' : 'Cancel', style: GoogleFonts.mooli()),
+                child: Text(isEs ? 'Cancelar' : 'Cancel', style: theme.labelLg.copyWith(color: theme.secondaryText)),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F766E),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
+                  backgroundColor: theme.secondary,
+                  foregroundColor: theme.onSecondary,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.0)),
                 ),
                 onPressed: enviando
                     ? null
@@ -546,7 +766,7 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                backgroundColor: const Color(0xFF0F766E),
+                                backgroundColor: theme.secondary,
                                 content: Text(
                                   isEs
                                       ? 'Solicitud enviada. Cuando el médico la acepte tendrás acceso al panel de secretaria.'
@@ -560,7 +780,7 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                backgroundColor: Colors.redAccent,
+                                backgroundColor: theme.error,
                                 content: Text(e.toString().replaceFirst('Exception: ', '')),
                               ),
                             );
@@ -568,12 +788,12 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
                         }
                       },
                 child: enviando
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: theme.onSecondary),
                       )
-                    : Text(isEs ? 'Enviar solicitud' : 'Send request', style: GoogleFonts.mooli(fontWeight: FontWeight.bold)),
+                    : Text(isEs ? 'Enviar solicitud' : 'Send request', style: theme.labelLg.copyWith(color: theme.onSecondary)),
               ),
             ],
           );
@@ -588,53 +808,136 @@ class _MyAccountWidgetState extends State<MyAccountWidget> {
     final rolActual = (_usuario?.rol ?? '').trim().toLowerCase();
     final puedeSolicitarSecretaria = rolActual != 'doctor' && rolActual != 'admin' && rolActual != 'administrador';
     return Container(
-      decoration: BoxDecoration(color: theme.cardSurface, borderRadius: BorderRadius.circular(14.0), border: Border.all(color: theme.borderColor, width: 1.0)),
-      child: Column(children: [
-        if (puedeSolicitarSecretaria) ...[
+      decoration: BoxDecoration(
+        color: theme.cardSurface,
+        borderRadius: BorderRadius.circular(12.0),
+        border: Border.all(color: theme.borderColor, width: 1.0),
+      ),
+      child: Column(
+        children: [
+          if (puedeSolicitarSecretaria) ...[
+            _buildTile(
+              theme: theme,
+              icon: Icons.support_agent_rounded,
+              iconBg: theme.secondaryContainer,
+              iconFg: theme.onSecondaryContainer,
+              title: isEs ? 'Trabajar como secretaria de un médico' : 'Work as a doctor\'s secretary',
+              subtitle: isEs
+                  ? 'Envía solicitud a uno o más doctores para gestionar su agenda'
+                  : 'Send a request to one or more doctors to manage their schedule',
+              onTap: () => _mostrarDialogoSolicitarSecretaria(isEs),
+            ),
+            Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
+          ],
           _buildTile(
             theme: theme,
-            icon: Icons.support_agent_rounded,
-            iconColor: const Color(0xFF0F766E),
-            title: isEs ? 'Trabajar como Secretaria de un Médico' : 'Work as a Doctor\'s Secretary',
-            subtitle: isEs ? 'Envía solicitud a uno o más doctores para gestionar su agenda' : 'Send a request to one or more doctors to manage their schedule',
-            onTap: () => _mostrarDialogoSolicitarSecretaria(isEs),
+            icon: Icons.lock_outline_rounded,
+            iconBg: theme.primaryContainer,
+            iconFg: theme.onPrimaryContainer,
+            title: isEs ? 'Cambiar contraseña' : 'Change password',
+            subtitle: isEs ? 'Actualizar contraseña de acceso' : 'Update account password',
+            onTap: () => ChangePasswordDialog.show(context),
           ),
-          Divider(height: 1.0, indent: 56.0, color: theme.borderColor),
+          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
+          _buildTile(
+            theme: theme,
+            icon: Icons.notifications_outlined,
+            iconBg: theme.warningContainer,
+            iconFg: theme.onWarningContainer,
+            title: isEs ? 'Preferencias de notificaciones' : 'Notification preferences',
+            subtitle: isEs ? 'Configurar qué alertas recibir' : 'Configure alert preferences',
+            onTap: () => NotificationPreferencesDialog.show(context, isDoctor: rolActual == 'doctor'),
+          ),
+          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
+          _buildTile(
+            theme: theme,
+            icon: Icons.language_rounded,
+            iconBg: theme.successContainer,
+            iconFg: theme.onSuccessContainer,
+            title: isEs ? 'Idioma del sistema' : 'System language',
+            subtitle: isEs ? 'Español' : 'English',
+            trailing: OutlinedButton(
+              onPressed: () async {
+                await I18nService.instance.setLanguage(isEs ? 'en' : 'es');
+                setState(() {});
+              },
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: theme.borderColor),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              child: Text(
+                isEs ? 'Cambiar a EN' : 'Switch to ES',
+                style: theme.labelMd.copyWith(color: theme.primary),
+              ),
+            ),
+          ),
+          Divider(height: 1.0, indent: 64.0, color: theme.borderColor),
+          ListTile(
+            leading: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: theme.surfaceVariant,
+                borderRadius: BorderRadius.circular(8.0),
+              ),
+              child: Icon(
+                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                color: theme.primaryText,
+                size: 20.0,
+              ),
+            ),
+            title: Text(isEs ? 'Modo oscuro' : 'Dark mode', style: theme.labelLg),
+            subtitle: Text(
+              isDark ? (isEs ? 'Activado' : 'Enabled') : (isEs ? 'Desactivado' : 'Disabled'),
+              style: theme.bodySm,
+            ),
+            trailing: Switch.adaptive(
+              value: isDark,
+              activeTrackColor: theme.primary,
+              onChanged: (val) {
+                MyApp.of(context).setThemeMode(val ? ThemeMode.dark : ThemeMode.light);
+                setState(() {});
+              },
+            ),
+          ),
         ],
-        _buildTile(theme: theme, icon: Icons.lock_reset_rounded, iconColor: const Color(0xFF0284C7), title: isEs ? 'Cambiar Contraseña' : 'Change Password', subtitle: isEs ? 'Actualizar contraseña de acceso' : 'Update account password', onTap: () => ChangePasswordDialog.show(context)),
-        Divider(height: 1.0, indent: 56.0, color: theme.borderColor),
-        _buildTile(theme: theme, icon: Icons.tune_rounded, iconColor: const Color(0xFFEAB308), title: isEs ? 'Preferencias de Notificaciones' : 'Notification Preferences', subtitle: isEs ? 'Configurar qué alertas recibir' : 'Configure alert preferences', onTap: () => NotificationPreferencesDialog.show(context, isDoctor: rolActual == 'doctor')),
-        Divider(height: 1.0, indent: 56.0, color: theme.borderColor),
-        _buildTile(
-          theme: theme,
-          icon: Icons.language_rounded, iconColor: const Color(0xFF10B981), title: isEs ? 'Idioma del Sistema' : 'System Language', subtitle: isEs ? 'Español' : 'English',
-          trailing: TextButton(onPressed: () async { await I18nService.instance.setLanguage(isEs ? 'en' : 'es'); setState(() {}); }, child: Text(isEs ? 'Cambiar a EN' : 'Switch to ES', style: GoogleFonts.mooli(fontWeight: FontWeight.bold, color: theme.primary))),
-        ),
-        Divider(height: 1.0, indent: 56.0, color: theme.borderColor),
-        ListTile(
-          leading: Container(padding: const EdgeInsets.all(8.0), decoration: BoxDecoration(color: const Color(0xFF6366F1).withValues(alpha: theme.isDark ? 0.20 : 0.1), shape: BoxShape.circle), child: const Icon(Icons.dark_mode_outlined, color: Color(0xFF6366F1), size: 20.0)),
-          title: Text(isEs ? 'Modo Oscuro' : 'Dark Mode', style: GoogleFonts.mooli(fontWeight: FontWeight.w600, fontSize: 14.0, color: theme.primaryText)),
-          subtitle: Text(isDark ? (isEs ? 'Activado' : 'Enabled') : (isEs ? 'Desactivado' : 'Disabled'), style: GoogleFonts.mooli(fontSize: 12.0, color: theme.secondaryText)),
-          trailing: Switch.adaptive(value: isDark, activeTrackColor: theme.primary, onChanged: (val) { MyApp.of(context).setThemeMode(val ? ThemeMode.dark : ThemeMode.light); setState(() {}); }),
-        ),
-      ]),
+      ),
     );
   }
 
   Widget _buildSectionHeader(FlutterFlowTheme theme, String title) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4.0),
-      child: Text(title, style: theme.labelMedium.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), color: theme.secondaryText, fontSize: 12.0)),
+      padding: const EdgeInsets.only(left: 2.0),
+      child: Text(title, style: theme.titleMd),
     );
   }
 
-  Widget _buildTile({required FlutterFlowTheme theme, required IconData icon, required Color iconColor, required String title, String? subtitle, Widget? trailing, VoidCallback? onTap}) {
+  Widget _buildTile({
+    required FlutterFlowTheme theme,
+    required IconData icon,
+    required Color iconBg,
+    required Color iconFg,
+    required String title,
+    String? subtitle,
+    Widget? trailing,
+    VoidCallback? onTap,
+  }) {
     return ListTile(
       onTap: onTap,
-      leading: Container(padding: const EdgeInsets.all(8.0), decoration: BoxDecoration(color: iconColor.withValues(alpha: theme.isDark ? 0.20 : 0.1), shape: BoxShape.circle), child: Icon(icon, color: iconColor, size: 20.0)),
-      title: Text(title, style: GoogleFonts.mooli(fontWeight: FontWeight.w600, fontSize: 14.0, color: theme.primaryText)),
-      subtitle: subtitle != null ? Text(subtitle, style: GoogleFonts.mooli(fontSize: 12.0, color: theme.secondaryText)) : null,
-      trailing: trailing ?? Icon(Icons.arrow_forward_ios_rounded, size: 15.0, color: theme.secondaryText),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: iconBg,
+          borderRadius: BorderRadius.circular(8.0),
+        ),
+        child: Icon(icon, color: iconFg, size: 20.0),
+      ),
+      title: Text(title, style: theme.labelLg),
+      subtitle: subtitle != null ? Text(subtitle, style: theme.bodySm) : null,
+      trailing: trailing ?? Icon(Icons.chevron_right_rounded, size: 18.0, color: theme.secondaryText),
     );
   }
 }

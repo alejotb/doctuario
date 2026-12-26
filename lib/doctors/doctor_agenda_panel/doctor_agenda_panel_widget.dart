@@ -13,7 +13,6 @@ import 'dialogs/manual_appointment_dialog.dart';
 import 'dialogs/doctor_delay_broadcast_dialog.dart';
 import 'dialogs/clinical_history_quick_modal.dart';
 import 'dialogs/review_lab_exam_dialog.dart';
-import '../doctor_consultas_realizadas/doctor_consultas_realizadas_widget.dart';
 import '../../services/doctor_patient_sync_service.dart';
 import '../../services/doctor_subscription_service.dart';
 import '../../services/doctor_vacation_service.dart';
@@ -219,7 +218,7 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
           final isEs = I18nService.instance.isSpanish;
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(isEs ? 'Acceso restringido: Esta vista es exclusiva para doctores.' : 'Restricted access: This view is exclusive to doctors.'),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: FlutterFlowTheme.of(context).error,
           ));
           context.goNamedAuth(HomeWidget.routeName, mounted);
         }
@@ -394,7 +393,7 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
         content: Text(isEs
             ? 'El doctor no estará disponible el ${DateFormat('dd/MM/yyyy').format(fecha)}.'
             : 'Date ${DateFormat('dd/MM/yyyy').format(fecha)} is blocked for vacation or time off.'),
-        backgroundColor: const Color(0xFFD97706),
+        backgroundColor: FlutterFlowTheme.of(context).warning,
       ));
       return;
     }
@@ -408,9 +407,17 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
     final isEs = context.isEs;
     final loc = context.dateLocale;
     final finSemana = _inicioSemana.add(const Duration(days: 6));
-    final tituloMes = DateFormat('MMMM yyyy', loc).format(_fechaSeleccionada).toUpperCase();
+    final tituloMes = DateFormat('MMMM yyyy', loc).format(_fechaSeleccionada);
     final rangoSemanaStr =
-        '${_inicioSemana.day} - ${finSemana.day} ${DateFormat('MMM', loc).format(finSemana)}';
+        '${_inicioSemana.day} – ${finSemana.day} ${DateFormat('MMM', loc).format(finSemana)}';
+    final fechaLarga = DateFormat("EEEE, d 'de' MMMM", loc).format(_fechaSeleccionada);
+    final subtitleParts = <String>[
+      fechaLarga[0].toUpperCase() + fechaLarga.substring(1),
+      if (_doctorEspecialidad != null && _doctorEspecialidad!.trim().isNotEmpty)
+        _doctorEspecialidad!.trim(),
+      if (_sedeActual?.nombreSede != null && _sedeActual!.nombreSede!.trim().isNotEmpty)
+        _sedeActual!.nombreSede!.trim(),
+    ];
 
     return Scaffold(
       backgroundColor: theme.primaryBackground,
@@ -421,127 +428,167 @@ class _DoctorAgendaPanelWidgetState extends State<DoctorAgendaPanelWidget>
                 final isDesktop = constraints.maxWidth >= 1000;
                 return RefreshIndicator(
                   onRefresh: _cargarDatos,
-                  child: ListView(
-                    padding: EdgeInsets.symmetric(horizontal: isDesktop ? 24 : 14, vertical: 16),
-                    children: [
-                      const DoctorReadOnlyBannerWidget(),
-                      AgendaMetricsStrip(
-                        citasDelDia: _citasDelDia, examenesPendientes: _examenesPendientes,
-                        fechaSeleccionada: _fechaSeleccionada, isDesktop: isDesktop,
-                        sedes: _sedes, sedeSeleccionadaId: _sedeSeleccionadaId,
-                        onSedeChanged: (val) { setState(() => _sedeSeleccionadaId = val); _cargarDatos(); },
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isDesktop ? 24 : 16,
+                      vertical: isDesktop ? 24 : 16,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1280),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const DoctorReadOnlyBannerWidget(),
+                            // Stitch Page Header + Quick Actions
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      isEs ? 'Agenda médica' : 'Medical schedule',
+                                      style: isDesktop ? theme.displayLg : theme.displayLgMobile,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      subtitleParts.join(' · '),
+                                      style: theme.bodyMd.copyWith(color: theme.secondaryText),
+                                    ),
+                                  ],
+                                ),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    OutlinedButton.icon(
+                                      onPressed: () => DoctorDelayBroadcastDialog.show(
+                                        context,
+                                        idDoctor: widget.idDoctor,
+                                        onNotificado: _cargarDatos,
+                                      ),
+                                      icon: Icon(Icons.campaign_outlined, size: 17, color: theme.onWarningContainer),
+                                      label: Text(
+                                        isEs ? 'Notificar retraso' : 'Notify delay',
+                                        style: theme.labelMd.copyWith(color: theme.onWarningContainer),
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        backgroundColor: theme.warningContainer,
+                                        side: BorderSide(color: theme.warning.withValues(alpha: 0.4)),
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      ),
+                                    ),
+                                    ElevatedButton.icon(
+                                      onPressed: () => _mostrarDialogoNuevaCita(),
+                                      icon: const Icon(Icons.add_rounded, size: 17),
+                                      label: Text(
+                                        isEs ? 'Agregar consulta' : 'Add appointment',
+                                        style: theme.labelMd.copyWith(color: theme.onPrimary),
+                                      ),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: theme.primary,
+                                        foregroundColor: theme.onPrimary,
+                                        elevation: 0,
+                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      ),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: () => _mostrarDialogoNuevaCita(esEmergencia: true),
+                                      icon: Icon(Icons.emergency_outlined, size: 17, color: theme.onErrorContainer),
+                                      label: Text(
+                                        isEs ? 'Emergencia' : 'Emergency',
+                                        style: theme.labelMd.copyWith(color: theme.onErrorContainer),
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        backgroundColor: theme.errorContainer,
+                                        side: BorderSide(color: theme.error.withValues(alpha: 0.35)),
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 18),
+                            AgendaMetricsStrip(
+                              citasDelDia: _citasDelDia,
+                              examenesPendientes: _examenesPendientes,
+                              fechaSeleccionada: _fechaSeleccionada,
+                              isDesktop: isDesktop,
+                              sedes: _sedes,
+                              sedeSeleccionadaId: _sedeSeleccionadaId,
+                              onSedeChanged: (val) {
+                                setState(() => _sedeSeleccionadaId = val);
+                                _cargarDatos();
+                              },
+                            ),
+                            const SizedBox(height: 18),
+                            AgendaResponsiveContent(
+                              isDesktop: isDesktop,
+                              tituloMes: tituloMes,
+                              rangoSemanaStr: rangoSemanaStr,
+                              inicioSemana: _inicioSemana,
+                              fechaSeleccionada: _fechaSeleccionada,
+                              citasDeLaSemana: _citasDeLaSemana,
+                              citasDelDia: _citasDelDia,
+                              pacientesMap: _pacientesMap,
+                              citaSeleccionada: _citaSeleccionada,
+                              pacienteSeleccionado: _pacienteSeleccionado,
+                              pacienteDetalleSeleccionado: _pacienteDetalleSeleccionado,
+                              cargandoHistoriaPaciente: _cargandoHistoriaPaciente,
+                              historiasPreviasPaciente: _historiasPreviasPaciente,
+                              examenesPendientes: _examenesPendientes,
+                              pacientesExamenesMap: _pacientesExamenesMap,
+                              filtroEstado: _filtroEstado,
+                              idDoctor: widget.idDoctor,
+                              diasBloqueados: _diasBloqueados,
+                              sedeActual: _sedeActual,
+                              limitePacientesDia: _doctorLimitePacientesDia,
+                              modoSeleccionTurno: _modoSeleccionTurno,
+                              onCancelarModoTurno: _cancelarModoTurno,
+                              onActivarModoTurno: _iniciarModoNuevaCita,
+                              onIrAHoy: _irAHoy,
+                              onCambiarSemana: _cambiarSemana,
+                              onSeleccionarDia: _seleccionarDia,
+                              onFiltroChanged: (val) => setState(() => _filtroEstado = val),
+                              onSeleccionarCita: _seleccionarCita,
+                              onEditarCita: _mostrarDialogoEditarCita,
+                              onMarcarLlegada: _marcarLlegadaCita,
+                              onCambiarEstado: _cambiarEstadoCita,
+                              onAbrirHistoria: (c, p) => ClinicalHistoryQuickModal.show(
+                                context,
+                                idDoctor: widget.idDoctor,
+                                cita: c,
+                                paciente: p,
+                                onConsultaFinalizada: _cargarDatos,
+                              ),
+                              onExtenderDuracion: _extenderDuracionCita,
+                              onRevisarExamen: (e, p) => ReviewLabExamDialog.show(
+                                context,
+                                examen: e,
+                                paciente: p,
+                                onExamenRevisado: _cargarDatos,
+                              ),
+                              onNuevaCita: _iniciarModoNuevaCita,
+                              onAgendarEnHorario: _agendarEnHorario,
+                              onVitalsActualizados: _cargarDatos,
+                              onDiasBloqueadosActualizados: _cargarDatos,
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: () => _mostrarDialogoNuevaCita(esEmergencia: true),
-                            icon: Icon(
-                              Icons.emergency_rounded,
-                              size: 16,
-                              color: theme.isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
-                            ),
-                            label: Text(
-                              isEs ? 'Ingresar Urgencia' : 'Emergency Admission',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: theme.isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C),
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: const Color(0xFFE11D48)
-                                  .withValues(alpha: theme.isDark ? 0.18 : 0.08),
-                              side: BorderSide(
-                                color: const Color(0xFFE11D48)
-                                    .withValues(alpha: theme.isDark ? 0.40 : 0.28),
-                              ),
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: () => DoctorDelayBroadcastDialog.show(context, idDoctor: widget.idDoctor, onNotificado: _cargarDatos),
-                            icon: Icon(
-                              Icons.campaign_rounded,
-                              size: 16,
-                              color: theme.isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
-                            ),
-                            label: Text(
-                              isEs ? 'Avisar Retraso / Salida' : 'Broadcast Delay / Exit',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: theme.isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: const Color(0xFFD97706)
-                                  .withValues(alpha: theme.isDark ? 0.18 : 0.10),
-                              side: BorderSide(
-                                color: const Color(0xFFD97706)
-                                    .withValues(alpha: theme.isDark ? 0.40 : 0.30),
-                              ),
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      AgendaResponsiveContent(
-                        isDesktop: isDesktop, tituloMes: tituloMes, rangoSemanaStr: rangoSemanaStr,
-                        inicioSemana: _inicioSemana, fechaSeleccionada: _fechaSeleccionada,
-                        citasDeLaSemana: _citasDeLaSemana, citasDelDia: _citasDelDia, pacientesMap: _pacientesMap,
-                        citaSeleccionada: _citaSeleccionada, pacienteSeleccionado: _pacienteSeleccionado,
-                        pacienteDetalleSeleccionado: _pacienteDetalleSeleccionado,
-                        cargandoHistoriaPaciente: _cargandoHistoriaPaciente,
-                        historiasPreviasPaciente: _historiasPreviasPaciente,
-                        examenesPendientes: _examenesPendientes, pacientesExamenesMap: _pacientesExamenesMap,
-                        filtroEstado: _filtroEstado, idDoctor: widget.idDoctor, diasBloqueados: _diasBloqueados,
-                        sedeActual: _sedeActual, limitePacientesDia: _doctorLimitePacientesDia,
-                        modoSeleccionTurno: _modoSeleccionTurno, onCancelarModoTurno: _cancelarModoTurno,
-                        onActivarModoTurno: _iniciarModoNuevaCita, onIrAHoy: _irAHoy,
-                        onCambiarSemana: _cambiarSemana, onSeleccionarDia: _seleccionarDia,
-                        onFiltroChanged: (val) => setState(() => _filtroEstado = val),
-                        onSeleccionarCita: _seleccionarCita, onEditarCita: _mostrarDialogoEditarCita,
-                        onMarcarLlegada: _marcarLlegadaCita, onCambiarEstado: _cambiarEstadoCita,
-                        onAbrirHistoria: (c, p) => ClinicalHistoryQuickModal.show(context, idDoctor: widget.idDoctor, cita: c, paciente: p, onConsultaFinalizada: _cargarDatos),
-                        onExtenderDuracion: _extenderDuracionCita,
-                        onRevisarExamen: (e, p) => ReviewLabExamDialog.show(context, examen: e, paciente: p, onExamenRevisado: _cargarDatos),
-                        onNuevaCita: _iniciarModoNuevaCita, onAgendarEnHorario: _agendarEnHorario,
-                        onVitalsActualizados: _cargarDatos, onDiasBloqueadosActualizados: _cargarDatos,
-                      ),
-                    ],
+                    ),
                   ),
                 );
               },
-            ),
-      bottomNavigationBar: MediaQuery.of(context).size.width >= 900
-          ? null
-          : BottomNavigationBar(
-              currentIndex: 0,
-              selectedItemColor: theme.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
-              unselectedItemColor: theme.secondaryText,
-              backgroundColor: theme.secondaryBackground,
-              type: BottomNavigationBarType.fixed,
-              onTap: (idx) {
-                if (idx == 1) {
-                  DoctorConsultasRealizadasWidget.open(context, idDoctor: widget.idDoctor);
-                }
-              },
-              items: [
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.calendar_today_rounded),
-                  label: isEs ? 'Agenda' : 'Schedule',
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.assignment_turned_in_rounded),
-                  label: isEs ? 'Consultas' : 'Consultations',
-                ),
-              ],
             ),
     );
   }

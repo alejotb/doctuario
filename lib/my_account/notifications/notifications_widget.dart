@@ -98,7 +98,7 @@ class _NotificationsWidgetState extends State<NotificationsWidget> {
           ),
           title: Text(
             isEs ? 'Notificaciones' : 'Notifications',
-            style: GoogleFonts.mooli(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 18.0,
               fontWeight: FontWeight.bold,
               color: theme.primaryText,
@@ -111,7 +111,7 @@ class _NotificationsWidgetState extends State<NotificationsWidget> {
                 icon: const Icon(Icons.done_all_rounded, size: 18.0, color: Color(0xFF0284C7)),
                 label: Text(
                   isEs ? 'Marcar leídas' : 'Mark all read',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 13.0,
                     fontWeight: FontWeight.w600,
                     color: const Color(0xFF0284C7),
@@ -198,7 +198,7 @@ class _NotificationsWidgetState extends State<NotificationsWidget> {
                       children: [
                         Text(
                           item.titulo ?? (isEs ? 'Aviso del Sistema' : 'System Notice'),
-                          style: GoogleFonts.mooli(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 14.0,
                             fontWeight: isUnread ? FontWeight.bold : FontWeight.w600,
                             color: theme.primaryText,
@@ -207,7 +207,7 @@ class _NotificationsWidgetState extends State<NotificationsWidget> {
                         const SizedBox(height: 4.0),
                         Text(
                           item.mensaje ?? '',
-                          style: GoogleFonts.mooli(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 13.0,
                             color: isUnread ? const Color(0xFF1E293B) : theme.secondaryText,
                             height: 1.35,
@@ -269,7 +269,7 @@ class _NotificationsWidgetState extends State<NotificationsWidget> {
             const SizedBox(height: 16.0),
             Text(
               isEs ? 'No tienes notificaciones' : 'No notifications yet',
-              style: GoogleFonts.mooli(
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: 17.0,
                 fontWeight: FontWeight.bold,
                 color: theme.primaryText,
@@ -281,7 +281,7 @@ class _NotificationsWidgetState extends State<NotificationsWidget> {
                   ? 'Te notificaremos aquí cuando ocurra alguna novedad en tus citas o cuenta médica.'
                   : 'We will notify you here when there are updates on your appointments or account.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.mooli(
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: 13.0,
                 color: theme.secondaryText,
                 height: 1.4,

@@ -49,7 +49,7 @@ class CreateProfilePhotoSection extends StatelessWidget {
                       Text(
                         i18n.isSpanish ? 'Foto de Perfil' : 'Profile Photo',
                         style: theme.titleMedium.override(
-                          font: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                          font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
                           fontSize: 18.0,
                         ),
                       ),
@@ -249,7 +249,7 @@ class CreateProfilePhotoSection extends StatelessWidget {
                   Text(
                     i18n.isSpanish ? 'Ver foto completa' : 'View full photo',
                     style: theme.bodySmall.override(
-                      font: GoogleFonts.mooli(fontWeight: FontWeight.w600),
+                      font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
                       color: theme.primary,
                       fontSize: 12.0,
                     ),
@@ -333,7 +333,7 @@ class CreateProfileDesktopBanner extends StatelessWidget {
                         ? (i18n.isSpanish ? 'Perfil Profesional Médico' : 'Professional Medical Profile')
                         : (i18n.isSpanish ? 'Tu Expediente de Salud' : 'Your Healthcare Profile'),
                     style: theme.titleMedium.override(
-                      font: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+                      font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
                       fontSize: 18.0,
                     ),
                     textAlign: TextAlign.center,
@@ -348,7 +348,7 @@ class CreateProfileDesktopBanner extends StatelessWidget {
                             ? 'Mantén tus datos actualizados para agendar citas y recibir tus informes médicos al instante.'
                             : 'Keep your details updated to book appointments and receive medical reports instantly.'),
                     style: theme.bodyMedium.override(
-                      font: GoogleFonts.mooli(),
+                      font: GoogleFonts.plusJakartaSans(),
                       color: theme.secondaryText,
                       fontSize: 13.0,
                     ),
@@ -408,7 +408,7 @@ class CreateProfileHeaderSection extends StatelessWidget {
                   children: [
                     Text(
                       i18n.isSpanish ? '🇪🇸 ES' : '🇺🇸 EN',
-                      style: theme.bodySmall.override(font: GoogleFonts.mooli(fontWeight: FontWeight.w600)),
+                      style: theme.bodySmall.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
                     ),
                     const SizedBox(width: 4.0),
                     Icon(Icons.arrow_drop_down, size: 18.0, color: theme.secondaryText),
@@ -439,7 +439,7 @@ class CreateProfileHeaderSection extends StatelessWidget {
                 esEdicion
                     ? (i18n.isSpanish ? 'Actualizar Perfil ($userRole)' : 'Update Profile ($userRole)')
                     : (i18n.isSpanish ? 'Completar Perfil ($userRole)' : 'Complete Profile ($userRole)'),
-                style: theme.titleLarge.override(font: GoogleFonts.mooli(fontWeight: FontWeight.bold), fontSize: 22.0),
+                style: theme.titleLarge.override(font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold), fontSize: 22.0),
               ),
             ),
           ],
@@ -449,7 +449,7 @@ class CreateProfileHeaderSection extends StatelessWidget {
           i18n.isSpanish
               ? 'Ingresa tus datos personales y profesionales para finalizar tu cuenta.'
               : 'Enter your personal and professional details to finalize your account.',
-          style: theme.bodyMedium.override(font: GoogleFonts.mooli(), color: theme.secondaryText, fontSize: 13.0),
+          style: theme.bodyMedium.override(font: GoogleFonts.plusJakartaSans(), color: theme.secondaryText, fontSize: 13.0),
         ),
       ],
     );
@@ -488,7 +488,7 @@ class CreateProfileSaveButton extends StatelessWidget {
                 ? (i18n.isSpanish ? 'Guardar Cambios' : 'Save Changes')
                 : (i18n.isSpanish ? 'Guardar y Continuar' : 'Save & Continue'),
             style: theme.bodyMedium.override(
-              font: GoogleFonts.mooli(fontWeight: FontWeight.bold),
+              font: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
               color: Colors.white,
               fontSize: 15.0,
             ),

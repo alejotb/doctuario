@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../flutter_flow/flutter_flow_theme.dart';
 import '../../../services/i18n_service.dart';
 
-/// Tarjeta oscura de accesos directos médicos: Nueva Cita, Orden Médica, Reposo, Interconsulta.
+/// Tarjeta de accesos directos médicos: Nueva Cita, Orden Médica, Reposo, Interconsulta.
 class QuickShortcutsCard extends StatelessWidget {
   final VoidCallback onNuevaCita;
   final VoidCallback onOrdenMedica;
@@ -25,38 +24,23 @@ class QuickShortcutsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: theme.isDark ? Border.all(color: theme.borderColor) : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: theme.isDark ? 0.24 : 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: theme.cardSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isEs ? 'Acciones Médicas Frecuentes' : 'Quick Clinical Actions',
-            style: GoogleFonts.mooli(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
+            isEs ? 'Acciones médicas frecuentes' : 'Quick clinical actions',
+            style: theme.titleMd,
           ),
           const SizedBox(height: 2),
           Text(
             isEs
-                ? 'Acceso ágil a emisión de órdenes y certificados'
+                ? 'Emisión ágil de órdenes, certificados e interconsultas'
                 : 'Fast access to medical orders and certificates',
-            style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+            style: theme.bodySm,
           ),
           const SizedBox(height: 12),
           GridView.count(
@@ -68,29 +52,37 @@ class QuickShortcutsCard extends StatelessWidget {
             childAspectRatio: 2.2,
             children: [
               _buildShortcutButton(
-                icon: Icons.add_circle_outline,
-                iconColor: const Color(0xFF38BDF8),
-                title: isEs ? 'Nueva Cita' : 'New Appt',
+                theme: theme,
+                icon: Icons.add_circle_outline_rounded,
+                iconBg: theme.primaryContainer,
+                iconFg: theme.onPrimaryContainer,
+                title: isEs ? 'Nueva cita' : 'New appt',
                 subtitle: isEs ? 'Cupo adicional' : 'Extra slot',
                 onTap: onNuevaCita,
               ),
               _buildShortcutButton(
-                icon: Icons.description_outlined,
-                iconColor: const Color(0xFF34D399),
-                title: isEs ? 'Orden Médica' : 'Lab Order',
+                theme: theme,
+                icon: Icons.biotech_outlined,
+                iconBg: theme.successContainer,
+                iconFg: theme.onSuccessContainer,
+                title: isEs ? 'Orden médica' : 'Lab order',
                 subtitle: isEs ? 'Lab / Rayos X' : 'Lab / X-Ray',
                 onTap: onOrdenMedica,
               ),
               _buildShortcutButton(
+                theme: theme,
                 icon: Icons.assignment_turned_in_outlined,
-                iconColor: const Color(0xFFA78BFA),
-                title: isEs ? 'Reposo Médico' : 'Medical Leave',
+                iconBg: theme.warningContainer,
+                iconFg: theme.onWarningContainer,
+                title: isEs ? 'Reposo médico' : 'Medical leave',
                 subtitle: isEs ? 'Incapacidad' : 'Rest note',
                 onTap: onReposoMedico,
               ),
               _buildShortcutButton(
+                theme: theme,
                 icon: Icons.alt_route_rounded,
-                iconColor: const Color(0xFF2DD4BF),
+                iconBg: theme.secondaryContainer,
+                iconFg: theme.onSecondaryContainer,
                 title: isEs ? 'Interconsulta' : 'Referral',
                 subtitle: isEs ? 'Especialidades' : 'Specialists',
                 onTap: onInterconsulta,
@@ -103,8 +95,10 @@ class QuickShortcutsCard extends StatelessWidget {
   }
 
   Widget _buildShortcutButton({
+    required FlutterFlowTheme theme,
     required IconData icon,
-    required Color iconColor,
+    required Color iconBg,
+    required Color iconFg,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
@@ -113,23 +107,23 @@ class QuickShortcutsCard extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFF334155).withValues(alpha: 0.6),
+          color: theme.surfaceVariant,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFF334155)),
+          border: Border.all(color: theme.borderColor),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.15),
+                color: iconBg,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(icon, color: iconColor, size: 16),
+              child: Icon(icon, color: iconFg, size: 16),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,17 +131,12 @@ class QuickShortcutsCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
+                    style: theme.labelMd,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                        fontSize: 9, color: Color(0xFF94A3B8)),
+                    style: theme.bodySm.copyWith(fontSize: 10.5),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],

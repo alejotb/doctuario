@@ -56,7 +56,7 @@ class DoctorSetupCardWrapper extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: GoogleFonts.mooli(
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 15.5,
                         fontWeight: FontWeight.bold,
                         color: theme.primaryText,
@@ -199,7 +199,7 @@ class DoctorSetupTimePickerBox extends StatelessWidget {
                 ),
                 Text(
                   timeStr,
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: theme.primaryText,
@@ -269,7 +269,7 @@ class DoctorSetupWelcomeBanner extends StatelessWidget {
                   isEs
                       ? '¡Ahora terminemos de configurar tu página de doctor!'
                       : 'Let\'s finish setting up your doctor page!',
-                  style: GoogleFonts.mooli(
+                  style: GoogleFonts.plusJakartaSans(
                     color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -343,7 +343,7 @@ class DoctorSetupSubmitButton extends StatelessWidget {
                   Flexible(
                     child: Text(
                       isEs ? 'Guardar y Entrar a mi Panel Médico' : 'Save & Open My Doctor Panel',
-                      style: GoogleFonts.mooli(fontSize: 15.5, fontWeight: FontWeight.bold),
+                      style: GoogleFonts.plusJakartaSans(fontSize: 15.5, fontWeight: FontWeight.bold),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

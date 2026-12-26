@@ -221,7 +221,7 @@ class _ProfileImageWidgetState extends State<ProfileImageWidget> {
         title: Text(
           isSpanish ? 'Foto de Perfil' : 'Profile Image',
           style: FlutterFlowTheme.of(context).titleLarge.override(
-                font: GoogleFonts.mooli(
+                font: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -343,7 +343,7 @@ class _ProfileImageWidgetState extends State<ProfileImageWidget> {
                                     ? (isSpanish ? 'Cambiar Imagen' : 'Change Image')
                                     : (isSpanish ? 'Subir Imagen' : 'Upload Image'),
                                 style: FlutterFlowTheme.of(context).bodyMedium.override(
-                                      font: GoogleFonts.mooli(
+                                      font: GoogleFonts.plusJakartaSans(
                                         fontWeight: FontWeight.w600,
                                       ),
                                       color: Colors.white,
@@ -382,7 +382,7 @@ class _ProfileImageWidgetState extends State<ProfileImageWidget> {
                         iconPadding: EdgeInsets.zero,
                         color: FlutterFlowTheme.of(context).secondaryBackground,
                         textStyle: FlutterFlowTheme.of(context).titleSmall.override(
-                              font: GoogleFonts.mooli(
+                              font: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.bold,
                               ),
                               color: FlutterFlowTheme.of(context).primary,

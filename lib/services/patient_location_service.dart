@@ -143,7 +143,7 @@ class PatientLocationService {
                               children: [
                                 Text(
                                   i18n.isSpanish ? 'Ubicación de Atención' : 'Healthcare Location',
-                                  style: GoogleFonts.mooli(
+                                  style: GoogleFonts.plusJakartaSans(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 15.5,
                                     color: FlutterFlowTheme.of(context).primaryText,
@@ -207,7 +207,7 @@ class PatientLocationService {
                                     filtro = val;
                                   });
                                 },
-                                style: GoogleFonts.mooli(fontSize: 13.5),
+                                style: GoogleFonts.plusJakartaSans(fontSize: 13.5),
                                 decoration: InputDecoration(
                                   hintText: i18n.isSpanish
                                       ? 'Buscar ciudad o estado...'
@@ -296,7 +296,7 @@ class PatientLocationService {
                                         Expanded(
                                           child: Text(
                                             loc,
-                                            style: GoogleFonts.mooli(
+                                            style: GoogleFonts.plusJakartaSans(
                                               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                                               fontSize: 13.5,
                                               color: isSelected
